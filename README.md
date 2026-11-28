@@ -9,9 +9,8 @@ This repository serves as a central archive for the source code, datasets, and s
 
 | Paper Title | Venue / arXiv | Directory | Description |
 | :--- | :--- | :--- | :--- |
+| **[Computation of Eigenvalues and Eigenvectors in Mesh Problems: Algorithms and Error Estimates (English Translation of the 1986 Russian Monograph)]** | [arXiv:YYYY.YYYYY](https://arxiv.org) | [`./2026_Computation_of_Eigenvalues_and_Eigenvectors_in_Mesh_Problems_1986/](./2026_Computation_of_Eigenvalues_and_Eigenvectors_in_Mesh_Problems_1986/) | [This monograph is an authorized English translation of the author's 1986 Russian book published by the Department of Numerical Mathematics of the USSR Academy of Sciences (Moscow, 1986, LCCN~87157255). Methods for solving symmetric algebraic eigenvalue problems arising from the mesh discretization of continuous problems are studied. For various vector iteration methods, subspace iteration methods, and their counterparts with auxiliary operators, convergence rate estimates are proved that help clarify the efficiency of these methods. Asymptotic properties are investigated and error estimates are proved for the Temple--Lehmann method for computing two-sided eigenvalue bounds and for the Rayleigh--Ritz method. An extensive bibliography of works devoted to various aspects of solving symmetric eigenvalue problems is provided.] |
 | **[Majorization-type cluster robust bounds for block filters and eigensolvers]** | [arXiv:2201.04517](https://arxiv.org) | [`./2023_Majorization-type_cluster_robust_bounds_for_block_filters_and_eigensolvers/`](./2023_Majorization-type_cluster_robust_bounds_for_block_filters_and_eigensolvers/) | [MATLAB codes] |
-| **[Paper Two Title]** | [arXiv:YYYY.YYYYY](https://arxiv.org) | [`./paper-two/`](./paper-two/) | [Brief 1-sentence summary of Paper Two] |
-| **[Paper Three Title]** | [arXiv:ZZZZ.ZZZZZ](https://arxiv.org) | [`./paper-three/`](./paper-three/) | [Brief 1-sentence summary of Paper Three] |
 
 ## Getting Started
 
