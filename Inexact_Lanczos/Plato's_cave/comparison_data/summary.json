@@ -1,0 +1,14 @@
+{
+  "reference_orthogonality": 9.896789893344013e-101,
+  "reference_ritz_relative": 8.572405434617062e-101,
+  "reference_recurrence_relative": 3.95822747622637e-101,
+  "lift_orthogonality": 7.446808371551696e-18,
+  "lift_recurrence_relative": 1.052155110640695e-18,
+  "observation_error": 1.2481641741705996e-18,
+  "compression_error_relative": 3.939270129960371e-19,
+  "scale_equivariance_raw_max": 0.0,
+  "scale_equivariance_coeff_max": 0.0,
+  "min_overlap": 0.9999984138822418,
+  "max_radius_local_ratio": 197651.9772388086,
+  "max_reference_100_160_difference": 4.643386277084242e-101
+}

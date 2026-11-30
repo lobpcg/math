@@ -1,0 +1,8 @@
+{
+  "main_cases_checked": 54,
+  "interval_certificates_checked": 8,
+  "independent_lifted_runs_checked": 2,
+  "maximum_angle_bound_excess_binary64": 0.0,
+  "maximum_overlap_bound_excess_binary64": 2.220446049250313e-16,
+  "status": "passed explicit numerical tolerances and rational endpoint comparisons"
+}
