@@ -1,19 +1,3 @@
-Ran verify all 5 GitHub uploads and read current README.md
-
-First, quick upload check via the GitHub Git Trees API — **all 5 directories (231 / 231 files total) match local files 100% byte-for-byte** (`0` missing, `0` extra, `0` mismatches):
-- `Plato's_cave`: **120 / 120**
-- `Backward_error_improved`: **70 / 70**
-- `Sheet_tail_bounds`: **14 / 14**
-- `Stein_horizon_growth`: **14 / 14**
-- `Stiefel_tighter_lifts`: **13 / 13**
-
----
-
-### Suggested Replacement for `Inexact_Lanczos/README.md`
-
-This removes the leftover template placeholders (`[tbd]`, unrelated arXiv/LOBPCG example text, and duplicate title) and indexes all five self-contained directories cleanly:
-
-````markdown
 # Inexact Lanczos — Papers, Companion Notes, and Reproducible Software
 
 Source manuscripts (LaTeX and compiled PDFs), numerical verification suites, exact-rational and multi-precision certificates, and preserved floating-point trajectories for research on finite-precision unreorthogonalized symmetric and block Lanczos methods by **Andrew V. Knyazev**.
