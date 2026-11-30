@@ -17,3 +17,6 @@ __pycache__/
 # Local copyrighted reference PDFs
 Greenbaum_1989.pdf
 /references/
+
+# Local copies of ArXiv submissions
+arxiv_platos_cave_lanczos.zip
