@@ -32,6 +32,10 @@ Here is a concise, academic-standard **AI Disclosure** section you can paste dir
 
 Portions of the LaTeX editing, proof auditing, figure plotting, and Python verification scripts in this repository were prepared with the assistance of AI tools under the author's direction. The author reviewed and takes full responsibility for all mathematical results, proofs, code, and reported data.
 
+
+## Correctness & Accuracy
+The posted material is in a live editing mode in various stages of verification and may as well contain critical errors. Provided for educational and entertainment purposes only. 
+
 ## Integrity & Citation
 
 Each directory includes a `SHA256SUMS.txt` manifest verified by its local test suite. Please cite the corresponding manuscript or technical note from its BibTeX metadata once arXiv/journal identifiers are posted.
