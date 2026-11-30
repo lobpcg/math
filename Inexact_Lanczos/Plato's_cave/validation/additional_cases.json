@@ -1,0 +1,115 @@
+{
+  "cases": [
+    {
+      "family": "dense_clustered",
+      "seed": 101,
+      "backend": "software",
+      "k": 16,
+      "reference_steps": 8,
+      "reference_orthogonality": "3.928077642431135419008288e-81",
+      "diagnostic_norm_E_F": 6.642533064894627e-06
+    },
+    {
+      "family": "dense_clustered",
+      "seed": 101,
+      "backend": "numpy",
+      "k": 16,
+      "reference_steps": 8,
+      "reference_orthogonality": "3.928077642431135419008288e-81",
+      "diagnostic_norm_E_F": 4.703932926316846e-06
+    },
+    {
+      "family": "dense_clustered",
+      "seed": 202,
+      "backend": "software",
+      "k": 16,
+      "reference_steps": 8,
+      "reference_orthogonality": "6.463641662239408654521333e-81",
+      "diagnostic_norm_E_F": 7.835350693184069e-06
+    },
+    {
+      "family": "dense_clustered",
+      "seed": 202,
+      "backend": "numpy",
+      "k": 16,
+      "reference_steps": 8,
+      "reference_orthogonality": "5.939515514985740659531369e-81",
+      "diagnostic_norm_E_F": 6.608807770603646e-06
+    },
+    {
+      "family": "dense_clustered",
+      "seed": 303,
+      "backend": "software",
+      "k": 16,
+      "reference_steps": 8,
+      "reference_orthogonality": "3.934719071531743912275293e-81",
+      "diagnostic_norm_E_F": 1.4004836071291274e-05
+    },
+    {
+      "family": "dense_clustered",
+      "seed": 303,
+      "backend": "numpy",
+      "k": 16,
+      "reference_steps": 8,
+      "reference_orthogonality": "3.934719071531743912275293e-81",
+      "diagnostic_norm_E_F": 6.9598216363206324e-06
+    },
+    {
+      "family": "sparse_tridiagonal",
+      "seed": 101,
+      "backend": "software",
+      "k": 16,
+      "reference_steps": 8,
+      "reference_orthogonality": "4.283394242527294558212046e-81",
+      "diagnostic_norm_E_F": 9.714811664351812e-07
+    },
+    {
+      "family": "sparse_tridiagonal",
+      "seed": 101,
+      "backend": "numpy",
+      "k": 16,
+      "reference_steps": 8,
+      "reference_orthogonality": "4.283394242527294558212046e-81",
+      "diagnostic_norm_E_F": 1.448191734089938e-06
+    },
+    {
+      "family": "sparse_tridiagonal",
+      "seed": 202,
+      "backend": "software",
+      "k": 16,
+      "reference_steps": 8,
+      "reference_orthogonality": "3.420110168919892557638203e-81",
+      "diagnostic_norm_E_F": 1.6653267990241083e-06
+    },
+    {
+      "family": "sparse_tridiagonal",
+      "seed": 202,
+      "backend": "numpy",
+      "k": 16,
+      "reference_steps": 8,
+      "reference_orthogonality": "5.180864654856226646499757e-81",
+      "diagnostic_norm_E_F": 1.2022999752243726e-06
+    },
+    {
+      "family": "sparse_tridiagonal",
+      "seed": 303,
+      "backend": "software",
+      "k": 16,
+      "reference_steps": 8,
+      "reference_orthogonality": "3.927347288688567969072397e-81",
+      "diagnostic_norm_E_F": 1.116256244680864e-06
+    },
+    {
+      "family": "sparse_tridiagonal",
+      "seed": 303,
+      "backend": "numpy",
+      "k": 16,
+      "reference_steps": 8,
+      "reference_orthogonality": "3.927347288688567969072397e-81",
+      "diagnostic_norm_E_F": 1.0782080830795026e-06
+    }
+  ],
+  "status": "passed",
+  "spectral_inputs": "Computed eigenvalues are not used for certification.",
+  "horizon": "Only the prescribed finite prefixes were checked; compatible infinite-history models are not asserted."
+}

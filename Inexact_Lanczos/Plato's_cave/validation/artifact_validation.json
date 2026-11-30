@@ -1,0 +1,103 @@
+{
+  "inexact_lanczos_hilbert_report": {
+    "pages": 53,
+    "words_outside_page": 0,
+    "inspector": "PyMuPDF",
+    "inspector_version": "1.26.6",
+    "raster_image_resources": 0,
+    "displayed_raster_images": 0,
+    "has_raster_images": false
+  },
+  "platos_cave_theorem": {
+    "pages": 2,
+    "words_outside_page": 0,
+    "inspector": "PyMuPDF",
+    "inspector_version": "1.26.6",
+    "raster_image_resources": 0,
+    "displayed_raster_images": 0,
+    "has_raster_images": false
+  },
+  "simax_platos_cave_lanczos": {
+    "pages": 22,
+    "words_outside_page": 0,
+    "inspector": "PyMuPDF",
+    "inspector_version": "1.26.6",
+    "raster_image_resources": 0,
+    "displayed_raster_images": 0,
+    "has_raster_images": false
+  },
+  "linked_bibliography_entries": {
+    "simax_platos_cave_lanczos": 18,
+    "platos_cave_theorem": 5,
+    "inexact_lanczos_hilbert_report": 18
+  },
+  "shared_bib_entries_with_doi_or_url": 18,
+  "vector_figure_inspection": {
+    "comparison_data/duplicates_projection.pdf": {
+      "pages": 1,
+      "words_outside_page": 0,
+      "inspector": "PyMuPDF",
+      "inspector_version": "1.26.6",
+      "raster_image_resources": 0,
+      "displayed_raster_images": 0,
+      "has_raster_images": false,
+      "svg_companion_passed": true
+    },
+    "comparison_data/norm_radius.pdf": {
+      "pages": 1,
+      "words_outside_page": 0,
+      "inspector": "PyMuPDF",
+      "inspector_version": "1.26.6",
+      "raster_image_resources": 0,
+      "displayed_raster_images": 0,
+      "has_raster_images": false,
+      "svg_companion_passed": true
+    },
+    "comparison_data/orthogonality_ghosts.pdf": {
+      "pages": 1,
+      "words_outside_page": 0,
+      "inspector": "PyMuPDF",
+      "inspector_version": "1.26.6",
+      "raster_image_resources": 0,
+      "displayed_raster_images": 0,
+      "has_raster_images": false,
+      "svg_companion_passed": true
+    },
+    "comparison_data/precision_radius.pdf": {
+      "pages": 1,
+      "words_outside_page": 0,
+      "inspector": "PyMuPDF",
+      "inspector_version": "1.26.6",
+      "raster_image_resources": 0,
+      "displayed_raster_images": 0,
+      "has_raster_images": false,
+      "svg_companion_passed": true
+    },
+    "continuous_example/density.pdf": {
+      "pages": 1,
+      "words_outside_page": 0,
+      "inspector": "PyMuPDF",
+      "inspector_version": "1.26.6",
+      "raster_image_resources": 0,
+      "displayed_raster_images": 0,
+      "has_raster_images": false,
+      "svg_companion_passed": true
+    },
+    "lanczos_ghosts.pdf": {
+      "pages": 1,
+      "words_outside_page": 0,
+      "inspector": "PyMuPDF",
+      "inspector_version": "1.26.6",
+      "raster_image_resources": 0,
+      "displayed_raster_images": 0,
+      "has_raster_images": false,
+      "svg_companion_passed": true
+    }
+  },
+  "vector_figures_without_embedded_images": 6,
+  "normalized_target_interval_endpoints_checked": true,
+  "approximate_model_displayed_bounds_rationally_checked": true,
+  "historical_full_width": "0.0000832",
+  "continuous_example_norm": 1431,
+  "status": "passed structural, exact-rational and optional preservation checks"
+}
