@@ -1,0 +1,7 @@
+# Enforce LF line endings across platforms so SHA256SUMS.txt manifests
+# and unit tests pass identically on Windows, macOS, and Linux.
+* text=auto eol=lf
+*.csv -text !eol
+*.pdf binary
+*.npz binary
+*.png binary

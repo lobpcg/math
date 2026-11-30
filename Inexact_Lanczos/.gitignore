@@ -13,3 +13,7 @@ __pycache__/
 *.synctex.gz
 *.thm
 *.toc
+
+# Local copyrighted reference PDFs
+Greenbaum_1989.pdf
+/references/
