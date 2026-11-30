@@ -101,10 +101,20 @@ def main():
     assert out['platos_cave_theorem']['pages']==2
     assert out['simax_platos_cave_lanczos']['pages']<=22
     simax=(ROOT/'simax_platos_cave_lanczos.tex').read_text(encoding='utf-8')
-    assert ('\\documentclass[review,onefignum,onetabnum]{siamart250211}' in simax
+    assert ('\\documentclass[final,onefignum,onetabnum]{siamart250211}' in simax
+            and '% \\documentclass[review,onefignum,onetabnum]{siamart250211}' in simax
             and '\\bibliographystyle{siamplain}' in simax
             and '\\bibliography{references}' in simax
-            and 'AI tools have been extensively used at all studies of related work and manuscript preparations. The author assumes responsibility for all content.' in simax)
+            and '\\includegraphics[width=0.92\\textwidth]{precision_radius.pdf}' in simax
+            and "https://github.com/lobpcg/math/tree/main/Inexact_Lanczos/Plato's_cave" in simax
+            and 'OpenAI ChatGPT and Google Gemini via Google Antigravity' in simax
+            and 'assumes full responsibility for all content.' in simax)
+    m_abs = re.search(r'\\begin\{abstract\}(.*?)\\end\{abstract\}', simax, re.S)
+    assert m_abs is not None
+    abs_txt = m_abs.group(1).strip()
+    abs_plain = abs_txt.replace("``", '"').replace("''", '"').replace('~', ' ')
+    assert len(abs_txt.split()) <= 250 and len(abs_plain) <= 1920 and '$' not in abs_txt and '\\' not in abs_txt
+    assert (ROOT/'precision_radius.pdf').read_bytes() == (ROOT/'comparison_data/precision_radius.pdf').read_bytes()
     s=(ROOT/'platos_cave_theorem.tex').read_text(encoding='utf-8')
     assert ('\\bibliography{references}' in s and '\\bibliographystyle{abbrvurl}' in s
             and '\\bibitem{' not in s and '\\mathcal S' in s and '\\date' not in s)

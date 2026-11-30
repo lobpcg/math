@@ -25,14 +25,32 @@ def main():
     data=json.loads((D/'comparison_results.json').read_text());rows=data['rows'];extra=data['extra']
     base=[r for r in rows if r['norm_exponent']==0]
     # Radius dependence: all families/sizes, measured certificates vs precision.
-    fig,ax=plt.subplots(1,2,figsize=(10.2,3.8),sharey=True)
-    for side,family in zip(ax,['diagonal','hadamard']):
-        for n,c in [(8,'#216e9a'),(16,'#b55235'),(32,'#6846a0')]:
-            rr=sorted([r for r in base if r['family']==family and r['n']==n],key=lambda x:x['precision_bits'])
-            side.semilogy([r['precision_bits'] for r in rr],[r['radius_F_relative'] for r in rr],'-o',color=c,label=f'N={n}, k={2*n}')
-        side.set_xticks([11,24,53]);side.set_xlabel('Significand precision p (bits)');side.set_title(family.capitalize());side.grid(alpha=.2)
-    ax[0].set_ylabel(r'Diagnostic radius $\|E\|_F/\|A\|_2$');ax[1].legend(fontsize=9)
-    save(fig,'precision_radius')
+    # Colorblind-safe Okabe-Ito palette double-encoded with distinct linestyles and markers.
+    with plt.rc_context({
+        'font.size': 12.0,
+        'axes.titlesize': 12.5,
+        'axes.labelsize': 12.0,
+        'xtick.labelsize': 11.0,
+        'ytick.labelsize': 11.0,
+        'legend.fontsize': 10.5,
+    }):
+        fig,ax=plt.subplots(1,2,figsize=(7.2,3.05),sharey=True)
+        styles=[(8,'#0072B2','-','o',6.8,3),(16,'#D55E00','--','s',6.2,4),(32,'#009E73','-.','^',7.2,5)]
+        for side,family in zip(ax,['diagonal','hadamard']):
+            for n,c,ls,mk,ms,zo in styles:
+                rr=sorted([r for r in base if r['family']==family and r['n']==n],key=lambda x:x['precision_bits'])
+                side.semilogy(
+                    [r['precision_bits'] for r in rr],[r['radius_F_relative'] for r in rr],
+                    linestyle=ls,marker=mk,markersize=ms,linewidth=1.8,color=c,
+                    markeredgecolor='white',markeredgewidth=0.65,zorder=zo,
+                    label=rf'$N={n},\ k={2*n}$'
+                )
+            side.set_xticks([11,24,53]);side.set_xlabel(r'Significand precision $p$ (bits)')
+            side.set_title(family.capitalize());side.grid(alpha=.25,linestyle=':')
+        ax[0].set_ylabel(r'Diagnostic radius $\|E\|_F/\|A\|_2$')
+        ax[1].legend(loc='upper right',frameon=True,framealpha=0.92,edgecolor='#cccccc')
+        save(fig,'precision_radius')
+    (D.parent/'precision_radius.pdf').write_bytes((D/'precision_radius.pdf').read_bytes())
     # Norm dependence explicitly paired with exact power-of-two homogeneity.
     fig,ax=plt.subplots(figsize=(6.8,3.8))
     for family,sty in [('diagonal','-'),('hadamard','--')]:
