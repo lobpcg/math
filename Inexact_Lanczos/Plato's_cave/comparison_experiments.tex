@@ -1,0 +1,582 @@
+\subsection{Comparison suite: algorithms, arithmetic, and reproducible inputs}
+\label{sec:comparison-suite}
+\textbf{Purpose and attribution.} The new experiments test the finite lift
+of Lemma~\ref{lem:lift} and Theorems~\ref{thm:finite}--\ref{thm:optimal}, the actual observation
+maps~\eqref{eq:sum}--\eqref{eq:orthproj}, the balanced compression and leakage
+of Theorem~\ref{thm:balanced}, and the continuous-model width and conditioning
+statements of Corollary~\ref{cor:sim-width} and
+Theorem~\ref{thm:obstruction}. The algorithms use the standard three-term
+Lanczos recurrence, full reorthogonalization for the reference, and the
+explicit constructions already attributed above.
+These are new reproducible computations for this report, not new
+orthogonalization algorithms or proofs by experiment.
+
+The core comparison implementation uses five Python files:
+\begin{itemize}
+\item \texttt{lanczos\_experiments.py}: reusable arithmetic, reference,
+projection, finite-model, interval, and rational-obstruction functions;
+\item \texttt{run\_lanczos\_comparisons.py}: parameter sweep and preservation
+of inputs, vectors, coefficients, and diagnostics;
+\item \texttt{make\_lanczos\_figures.py}: tables and vector PDF/SVG figures;
+\item \texttt{test\_lanczos\_experiments.py}: nine tests of the functions,
+including breakdown, projection identities, and an independent lifted run;
+\item \texttt{validate\_comparison\_results.py}: checks of all preserved
+sweep results, interval endpoints, and residual/gap inequalities.
+\end{itemize}
+
+\textbf{High-precision reference.} The function
+\texttt{lanczos\_exact(A,q0,steps=None,dps=100)} uses a private mpmath
+context with a fixed 100 decimal digits throughout a run. The name
+``exact'' denotes an approximation to exact arithmetic; no symbolic-exact
+claim is made. Each step first forms the three-term residual and then
+performs \emph{two complete passes of modified Gram--Schmidt} against all
+previous columns. The function records the discarded terminal $\beta$,
+measures the resulting three-term residual including reorthogonalization
+corrections, and stops after at most $N$ independent vectors. With $p_{\rm ref}$
+the context's binary precision and $\norm A_\infty$ the maximum absolute row sum, it also stops when
+\[
+ \beta_j\le 100N\,2^{-p_{\rm ref}}
+                   \max(1,\norm A_\infty).
+\]
+There is
+no restart or arbitrary completion after breakdown. Six representative
+runs are independently repeated at 160 decimal digits. An operator
+callback allows the \emph{same reference routine} to run on the lifted
+operator $B$, rather than merely returning the analytically constructed
+columns $U_+$.
+
+\textbf{Inexact arithmetic.} The function
+\texttt{lanczos\_inexact(A,q0,steps,precision\_bits=p)} uses no
+reorthogonalization. Its default software backend rounds each scalar
+product, addition, subtraction, division, and square root at precision
+$p$, with sequential dot products. It deliberately avoids accurate
+multi-term summation in the low-precision reductions. The mpmath context
+provides arbitrary binary precision and nearest rounding for these basic
+operations; higher-level operations are not generally correctly rounded.
+The exponent range is unbounded:
+$p=11$ models binary16 \emph{significand precision}, not the IEEE binary16
+exponent limits. The tested norm scales are thus not subject to simulated
+underflow or overflow. A list of step precisions is also accepted; the
+stored scalar/vector state is rounded when the precision changes.
+The matrix is rounded once on input and then held fixed.
+
+An optional \texttt{backend='numpy'} uses genuine NumPy binary32 or
+binary64 arrays and native reductions. Its reduction order can differ
+from the software backend. SciPy's \texttt{eigh\_tridiagonal}, with the
+explicit driver \texttt{stev}, computes diagnostic Ritz pairs. All high-precision reference runs use exactly the
+\emph{stored matrix and starting direction} of their corresponding
+inexact run. The starting vector is renormalized at reference precision.
+This separates iteration error from a change in the input problem.
+
+\textbf{Matrices and sweep.} Set $N\in\{8,16,32\}$ and define
+\begin{equation}\label{eq:sweep-spectrum}
+ \lambda^{(0)}=\frac1{4N}(1,2,\ldots,N-2,2N,4N),\qquad
+ a\in\{2^{-20},1,2^{20}\}.
+\end{equation}
+Let $H_N$ be the integer Sylvester--Hadamard matrix defined by $H_1=[1]$ and
+$H_{2n}=\begin{bmatrix}H_n&H_n\\H_n&-H_n\end{bmatrix}$. The two matrix families are
+\[
+ A_{\rm D}=a\diag(\lambda^{(0)}),\qquad
+ A_{\rm H}=\frac aN H_N\diag(\lambda^{(0)})H_N^T,
+ \qquad H_NH_N^T=NI_N.
+\]
+Both have simple
+spectrum, norm $a$, and minimum gap $a/(4N)$. Their entries are dyadic and
+are exactly representable at every precision used here, including
+$p=11$. Thus changing $p$ does not change these matrices. The Hadamard
+family supplies dense matrix-vector products while retaining a known
+spectrum and eigenbasis. Its eigenvectors are $H_N/\sqrt N$; this
+normalization is evaluated numerically only for diagnostics.
+
+The starting entries are generated by the following NumPy calls:
+\begin{quote}\small\ttfamily
+rng = default\_rng(20261116+N)\\
+q0 = rng.integers(1,10,size=N)
+\end{quote}
+(Here the Python variable \texttt{q0} denotes the unnormalized initial input
+vector, distinct from the formal boundary placeholder $\beta_0q_0=0$ in~\eqref{eq:rec}.)
+This same vector is
+used for both families and all precisions/scales at that $N$. All selected
+starts have nonzero components along every eigenvector. The main sweep
+uses $p\in\{11,24,53\}$, unit roundoff $u=2^{-p}$, and $k=2N$ steps:
+$2\times3\times3\times3=54$ inexact runs and 54 matched 100-digit
+reference runs on $A$. There are additionally six native NumPy runs,
+one $24$-to-$53$-bit run, six 160-digit reference cross-checks, and two
+independent 100-digit runs on $B$.
+
+\textbf{Storage and verification levels.} All 54 main input matrices and
+recorded runs are preserved as lossless binary64 NPZ arrays; this export
+is exact for their recorded values because $p\le53$. The Python kernel
+itself retains mpmath values for higher precision, but the sweep driver
+rejects $p>53$ to avoid silently losing information in this export.
+The large lifted matrices are represented through blocks and a correction
+of rank at most $2k$, avoiding an $[N(k+1)]^2$ dense allocation in the
+main sweep. Lift diagnostics use NumPy long double, with a 64-bit
+significand in the recorded environment (falling back automatically to
+binary64 double-double on platforms where long double has 53 bits).
+They are not interval certificates. The cancellation-sensitive reduced
+norm routine now uses a private 80-digit context; its interval counterpart
+encloses the reduced trace expression. Both expose the arithmetic used. Selected width computations instead use 50-decimal-digit
+interval arithmetic through the \emph{entire} normalization, triangular
+inverse, nilpotent powers, and residual. Polynomial obstruction tests use
+\texttt{Fraction} exact rational arithmetic. Trajectory generation and this revised analysis used Linux, Python
+3.12.14, NumPy 2.3.5, SciPy 1.17.0, and mpmath 1.3.0; BLAS and OpenMP
+thread counts were set to one. The intervening GA reanalysis used Windows,
+Python 3.14.5, NumPy 2.4.6, SciPy 1.17.1, mpmath 1.4.1, and double-double
+finite-model diagnostics. The JSON retains these provenance records
+separately. All 62 pre-existing NPZ files remain byte-for-byte unchanged.
+
+\subsection{Comparison on the original matrix: orthogonality and duplicates}
+\label{sec:sweep-results}
+Every 100-digit reference run on $A$ stopped after $N$ vectors. Denoting its
+computed $N$-column basis, $N\times N$ tridiagonal matrix, and sorted Ritz
+values by $Q_{\rm ref}$, $T_{\rm ref}$, and $\theta_1^{\rm ref}<\cdots<\theta_N^{\rm ref}$,
+across the 54 cases the largest measured values satisfied
+\begin{align*}
+ \norm{Q_{\rm ref}^TQ_{\rm ref}-I}_F&<10^{-100},\\
+ \max_i|\theta_i^{\rm ref}-\lambda_i|/a&<10^{-100},\\
+ \norm{AQ_{\rm ref}-Q_{\rm ref}T_{\rm ref}}_F/a
+   &<5\cdot10^{-101}.
+\end{align*}
+The largest relative difference of diagonal Lanczos coefficients between
+the six matched 100- and 160-digit runs was below
+$5\cdot10^{-101}$. These are precision-convergence diagnostics, not
+outward-rounded error bounds for the reference algorithms.
+
+For a unit Ritz vector $T_k y=\theta y$ with $\widehat Q_k y\ne0$, define
+\[
+ x=\widehat Q_ky,\qquad z=x/\norm x,\qquad
+ \rho_\theta=\norm{Az-\theta z}/a.
+\]
+Assign it to the closest original eigenvalue $\lambda_i$.
+An approximation is counted as \emph{accepted} only if
+\begin{equation}\label{eq:accepted-ghost}
+ \rho_\theta\le10^{-4},\qquad |\theta-\lambda_i|/a\le10^{-4}.
+\end{equation}
+If $h_i$ accepted approximations are assigned to eigenvalue $i$, the
+reported ghost count is $\sum_i\max(0,h_i-1)$. The fixed tolerance permits
+comparison across precision; it is a reporting criterion, not a theorem
+parameter. In particular, zero accepted ghosts at $p=11$ does not mean
+there are no repeated inaccurate Ritz approximations.
+
+Table~\ref{tab:sweep} reports the 18 distinct unit-norm cases. Write
+$G=\norm{Q^TQ-I}_{2}$ for the unit-column matrix, and define
+\[
+ d_F=\norm E_F/a,\qquad
+ d_L=2k\left[f+2\sqrt{\frac{4k^2+3k-1}{3}}\,\mu\right]/a,
+ \qquad d_{\rm apr}=C_k\eps.
+\]
+These formulas use the norm-preserving correction of Theorem~\ref{thm:optimal}.
+The first two are diagnostic evaluations of valid certificate formulas;
+the rigorously enclosed cases appear separately in
+Table~\ref{tab:sweep-interval}. A dash under $d_{\rm apr}$ means that the
+sufficient assumptions~\eqref{eq:epsu} fail, so the displayed a priori
+formula is not used as a theorem guarantee.
+\begin{table}[htbp]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}crrrrrrrr@{}}\toprule
+Family&$N$&$p$&$G$&$d_F$&$d_L$&$d_{\rm apr}$&Ghosts&Min. overlap\\\midrule
+\csname @@input\endcsname comparison_data/sweep_table.tex 
+\bottomrule\end{tabular}
+\caption{All unit-norm main cases, $k=2N$. D: diagonal; H: Hadamard-dense.
+``Min. overlap'' is the minimum absolute inner product of two accepted,
+normalized physical Ritz vectors assigned to the same eigenvalue.
+Values printed as $1.00000000$ are rounded displays, not assertions of
+exact equality. The three norm scales give identical normalized results.}
+\label{tab:sweep}
+\end{table}
+
+All accepted duplicate pairs have absolute overlap at least
+$0.9999984138$. For every Ritz vector in the unit-norm cases we checked
+$\sin\angle(x,v_i)\le a\rho_\theta/g_i(\theta)$ from Theorem~\ref{thm:residual},
+using the measured residual of $z=x/\norm x$ and
+$g_i(\theta)=\min_{\ell\ne i}|\lambda_\ell-\theta|$. No positive violation was
+observed in binary64 with tolerance $10^{-13}$. The norm of the component
+orthogonal to the associated eigenvector is computed directly, avoiding
+cancellation in $\sqrt{1-|v_i^Tz|^2}$. The smallest computed pairwise overlap lower bound from
+Corollary~\ref{cor:overlap} is $0.9999212154$; every tested pair obeys
+its own bound within $10^{-13}$. This tests the physical residual
+explanation independently of the existence of an enlarged model. The historical benchmark in
+Figure~\ref{fig:ghosts} also evaluates the two terms in the raw recurrence bound
+for $\norm{(A-\theta I)x}$.
+
+\begin{figure}[p]\centering
+\includegraphics[width=\textwidth]{comparison_data/orthogonality_ghosts.pdf}
+\caption{Dense $N=32$, $a=1$ comparison. Left: spectral norm of the
+inexact-prefix Gram defect, and Frobenius norm for the 100-digit reference.
+The reference ends at $N=32$; inexact runs continue to $2N=64$.
+Exactly zero diagnostic Gram defects are omitted from the logarithmic plot.
+Right: extra accepted approximations under~\eqref{eq:accepted-ghost}.
+The count need not be monotone with precision or iteration: an approximation
+can enter or leave the fixed acceptance set.}
+\label{fig:sweep-orth}
+\end{figure}
+\begin{figure}[p]\centering
+\includegraphics[width=\textwidth]{comparison_data/duplicates_projection.pdf}
+\caption{Diagonal $N=16$, $p=24$, $a=1$. The high-precision terminal run
+has one approximation to each eigenvalue. The inexact $k=32$ run has
+seven extra accepted approximations. The inner-product matrix on the
+right shows repeated physical directions; each axis label is the
+associated original eigenvalue index. Distinct columns of the matrix $Y$ of selected unit tridiagonal eigenvectors
+remain orthogonal, whereas the recovered vectors
+$\widehat Q_kY$ need not be.}
+\label{fig:sweep-duplicates}
+\end{figure}
+
+Increasing precision delays visible loss of orthogonality but does not
+eliminate ghosts at a fixed long horizon $k=2N$. For example, the diagonal
+$N=32$ counts are 17 at $p=24$ and 19 at $p=53$. This is compatible with
+Paige's analysis and with the proposed projection interpretation: a more
+accurate long run can have more approximations meeting a fixed residual
+threshold. The experiments do not establish a universal ghost-count law.
+
+\subsection{Precision, matrix norm, and rigorous interval widths}
+\label{sec:sweep-widths}
+The radius $d_F$ is between $4.262\cdot10^{-7}$ and
+$1.930\cdot10^{-6}$ at $p=24$, and between $4.646\cdot10^{-16}$ and
+$2.506\cdot10^{-15}$ at $p=53$.
+Figure~\ref{fig:sweep-precision} shows the precision dependence for both
+families and all three sizes. No fitted universal constant or uniform
+linear-in-$u$ theorem is inferred from these finite samples.
+The coarse local-error certificate is much less sharp: the largest
+observed ratio $d_L/d_F$ is about $2\cdot10^5$.
+The generic a priori radius is vacuous at $p=24$ for these examples,
+although its assumptions hold. At $p=53$ it is small enough for disjoint
+bands in these selected matrices, while still greatly exceeding $d_F$.
+
+\begin{figure}[p]\centering
+\includegraphics[width=\textwidth]{comparison_data/precision_radius.pdf}
+\caption{Diagnostic Frobenius radius versus significand precision.
+Every point uses the complete $k=2N$ run. The connected points guide the
+eye; the report does not infer a continuous precision-response function.
+Interval verification of eight points is given in
+Table~\ref{tab:sweep-interval}.}
+\label{fig:sweep-precision}
+\end{figure}
+\begin{figure}[p]\centering
+\includegraphics[width=.88\textwidth]{comparison_data/norm_radius.pdf}
+\caption{Absolute radius versus matrix norm for $p=24$.
+Powers-of-two scaling is exactly equivariant for the software arithmetic
+in the absence of exponent limits. Hence the observed proportionality is
+also an implementation check of this homogeneity, not three independent
+statistical confirmations of a norm-growth hypothesis.}
+\label{fig:sweep-norm}
+\end{figure}
+
+For every matched scale triple, the stored Lanczos vectors agree
+\emph{bit for bit}; $\alpha_j/a$ and $\beta_j/a$ also agree exactly.
+Thus $\norm E_F$ scales by $a$ and $d_F=\norm E_F/a$ remains unchanged, as shown in
+Figure~\ref{fig:sweep-norm}. All corresponding gap ratios and exact
+polynomial obstruction bounds are scale invariant. This property permits
+rigorous scaling of the unit-norm interval certificates to the other two
+norms: multiplication by a power of two is exact for the stored data and
+for the mathematical definition of $E$.
+
+\begin{table}[htbp]\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}crrlll@{}}\toprule
+Family&$N$&$p$&Certified $\overline\delta$&Full width $2r$&Necessary $\norm P$\\\midrule
+\csname @@input\endcsname comparison_data/interval_table.tex 
+\bottomrule\end{tabular}
+\caption{Outward interval certificates at $a=1$, with
+$r=5\overline\delta/4$ and $\eta=\overline\delta/4$.
+All digits in $\overline\delta$ define its exact decimal rational value;
+the full widths are rounded for display. All eight band systems are
+disjoint. The strict multi-band Chebyshev projection-norm lower bounds are
+proved for both diagonal and dense Hadamard families by exact rational
+comparisons.}
+\label{tab:sweep-interval}
+\end{table}
+
+The interval calculation encloses $\norm E_F$ by rational endpoints
+$[\delta_-,\delta_+]$ and chooses a 12-significant-digit decimal rational
+$\overline\delta>\delta_+$. The validation script checks these inequalities
+with exact rational arithmetic. Because
+$2r<1/(4N)$ in all eight cases, Theorem~\ref{thm:simultaneous} applies
+with these exact radii. There is one and the same continuous operator and
+projection for all identities in that theorem. This conclusion follows
+from the proved existence theorem and the certified hypotheses. The sweep
+does not construct those continuous observations; a separate small
+constructive example is given below.
+
+For all eight certified cases, the code evaluates the multi-band $\ell^2$
+Chebyshev bound~\eqref{eq:chebyshev-multiband} across all bands and degrees
+$0\le d\le k$, using the raw stored vectors, exact rational coefficients,
+the exact integer Hadamard eigenbasis (via squared rational inner products
+dividing by $N$, without irrational square roots), and the certified $r$.
+It proves $\norm P>10^b$ by comparing the exact rational sum of squares
+with $10^{2b}$, without a floating-point logarithm. The largest displayed
+obstruction is $\norm P>10^{389}$ for $N=32$, $p=24$, $k=64$ and
+$2r=2.2922892588675\cdot10^{-6}$. These are necessary bounds for
+\emph{every} exact-band realization satisfying the stated identities,
+not just the particular construction of this report.
+
+\subsection{Independent lifted runs and the actual projection function}
+\label{sec:sweep-projection}
+The Python function \texttt{projection(x,n,blocks,mode)} applies the
+following maps without forming dense projectors, where $m=k+1$:
+\begin{align*}
+ \texttt{sum}:&\quad Dx=\sum_{r=0}^{m-1}x_r,\qquad
+ \texttt{orthogonal}:\quad J^*x=m^{-1/2}\sum_{r=0}^{m-1}x_r,\\
+ \texttt{oblique}:&\quad P_0x=(Dx,0,\ldots,0),\\
+ \texttt{balanced}:&\quad J_{\rm b}^*(x_0,\ldots,x_{m-1},y)
+            =\frac{m^{-1/2}\sum_r x_r+y}{\sqrt2}.
+\end{align*}
+The additional mode \texttt{balanced\_orthogonal} returns
+$J_{\rm b}J_{\rm b}^*x$ in ambient coordinates. The coordinate observations
+$D,J^*,J_{\rm b}^*$ are not themselves square projections;
+$P_0$ and $J_{\rm b}J_{\rm b}^*$ are idempotent, and the latter is
+orthogonal. These functions recover the \emph{normalized} stored columns
+via $DU_+=Q$ and $J_{\rm b}^*U_{\rm b}=Q/\sqrt{2m}$.
+They implement the finite models of Section~\ref{sec:dilation}, not the
+continuous exact-band projector of Theorem~\ref{thm:simultaneous}.
+
+A minimal use pattern is:
+\begin{quote}\begin{minipage}{\linewidth}\small\ttfamily
+run = lanczos\_inexact(A, q0, steps=2*N, precision\_bits=24)\\
+A, raw, alpha, beta = run.arrays()\\
+ref = lanczos\_exact(A, raw[:,0], dps=100)\\
+model = finite\_model(A, raw, alpha, beta)\\
+Q\_recovered = projection(model['Uplus'], N, 2*N+1, 'sum')
+\end{minipage}\end{quote}
+For $N=8$, $p=24$ in both families, the code constructs the padded completion
+$B_d=I_m\otimes A+\Delta_d$ at 100 decimal digits. With
+$\varepsilon_{\rm mp}$ the mpmath context epsilon, the completion formula uses
+$d=(1+\sqrt{\varepsilon_{\rm mp}})\norm E_2$; the relative padding is about
+$4\cdot10^{-51}$. The fully reorthogonalized reference algorithm runs on $B_d$
+for $k=16$ steps from the prescribed lifted start. The ambient dimension is $8\cdot17=136$. Table~\ref{tab:lifted-run}
+compares the independently generated columns $\widetilde U_+$ and
+coefficients with the recorded coefficients and constructed $U_+$.
+\begin{table}[htbp]\centering\small
+\begin{tabular}{@{}lrrrr@{}}\toprule
+Family&$\max|\widetilde\alpha-\alpha|/a$
+&$\max|\widetilde\beta-\beta|/a$
+&$\norm{\widetilde U_+-U_+}_F$&$\norm{D\widetilde U_+-Q}_F$\\\midrule
+\csname @@input\endcsname comparison_data/lifted_table.tex 
+\bottomrule\end{tabular}
+\caption{Independent 100-digit Lanczos computations on the larger
+operator $B_d$. These are high-precision agreement tests, not interval
+certificates of the displayed errors. Here $a=1$ for both families.}
+\label{tab:lifted-run}
+\end{table}
+This is a direct algorithmic test of both coefficient reproduction and
+normalized-column recovery. Comparing only the ordinary reference run on $A$ with
+the inexact run could not test the lifted recurrence: its relevant exact
+operator is the padded $B_d$, and the exact run on $A$ has already
+terminated after $N$ steps.
+
+Across all 54 main cases, the largest extended-precision
+\emph{zero-block-model} diagnostic defects satisfied
+\begin{align*}
+ \norm{U_+^TU_+-I}_F&<8\cdot10^{-18},&
+ \norm{BU-U_+\Tb}_F/a&<2\cdot10^{-18},\\
+ \norm{DU_+-Q}_F&<2\cdot10^{-18},&
+ \norm{J_{\rm b}^TB_{\rm b}J_{\rm b}-A}_F/a&<5\cdot10^{-19}
+\end{align*}
+in 64-significand-bit \texttt{longdouble} on Linux (and $<2\cdot10^{-30}$
+across all four in double-double arithmetic on Windows, retained in
+\texttt{legacy\_ga/}).
+They support the implemented identities. They do not replace the exact
+algebraic proofs or provide formal software verification.
+
+\subsection{Spectral-subspace checks, native arithmetic, and limits}
+\label{sec:sweep-band-check}
+For comparison, using the original zero-block correction,
+for $N\in\{8,16\}$ the balanced operator was explicitly materialized and
+diagonalized in binary64. Its dimensions are 144 and 544, respectively.
+Since the completion adds one further $N$-dimensional block, a disjoint
+band has $m+1=k+2$ eigenvalues, counting multiplicity. The observed counts
+were exactly 18 and 34. Table~\ref{tab:balanced-sweep} reports the
+$p=24$ cases, for which the certified scale is comfortably above the
+binary64 eigenanalysis error. The pairing error compares sorted eigenvalues
+with sorted copies of the original spectrum; it is not a Ritz error.
+For leakage, set
+\[
+ L_i=\norm{(I-E_i^{\rm b})J_{\rm b}v_i},\qquad
+ b_i=\frac{\delta_F}{g_i-\delta_F},\quad \delta_F=\frac{2}{\sqrt3}\norm E_F.
+\]
+The last column compares each $L_i$ with its own bound before taking a
+maximum; it is not the ratio of the two separate maxima.
+\begin{table}[htbp]\centering\small
+\begin{tabular}{@{}crrrrr@{}}\toprule
+Family&$N$&Pairing error$/a$&$\max_iL_i$&$\max_ib_i$&$\max_iL_i/b_i$\\\midrule
+\csname @@input\endcsname comparison_data/balanced_table.tex 
+\bottomrule\end{tabular}
+\caption{Diagnostic spectral checks of the same balanced operator and
+embedding that reproduce the run and compress to $A$, with $p=24$, $a=1$.
+Theorem~\ref{thm:balanced} guarantees approximate band correspondence;
+the leakage is generally nonzero.}
+\label{tab:balanced-sweep}
+\end{table}
+
+At $p=11$, the $N=16$ diagnostic Frobenius bands overlap, so the spectral
+leakage test is omitted rather than applying a disjoint-band theorem
+outside its assumptions. At $p=53$, the true model perturbations are near
+the error of a binary64 eigensolve. One such diagnostic pairing ratio was
+about $2$: the measured binary64 eigenvalue displacement ($8\cdot2^{-53}\approx9\cdot10^{-16}$)
+exceeded the sharp diagnostic radius ($\approx5\cdot10^{-16}$) by about
+$4\cdot10^{-16}$ (diagonal $N=8$). The diagonalization includes rounding of the
+materialized operator and its eigenvalues, so it does not resolve the
+exact spectral comparison at this scale. We do not count this as a
+verified theorem violation or as a successful containment certificate.
+The interval residual certificates avoid this eigensolver limitation and,
+together with the analytic perturbation theorem, certify containment for
+the exact mathematical construction.
+
+The six native NumPy runs exhibit the same qualitative behavior, but
+individual coefficients and ghost counts differ with reduction order.
+For the dense $N=32$ case, NumPy gives 18 and 20 accepted ghosts at
+$p=24$ and 53, respectively, versus 20 and 18 in the software runs.
+Its diagnostic radii on the recorded native runs are about $9\cdot10^{-7}$ and
+$2\cdot10^{-15}$, respectively. These differences justify preserving
+recorded arrays and reporting the arithmetic implementation, rather than
+assuming one universal binary32 or binary64 trajectory.
+
+The mixed-precision diagonal $N=16$ run uses 24 bits for steps 1--16 and
+53 bits for steps 17--32. Its diagnostic radius is about
+$8\cdot10^{-7}$ and it has seven accepted ghosts. Increasing
+precision later does not remove the earlier Gram defect; the final
+radius remains close to the fixed-24-bit value
+($\approx9\cdot10^{-7}$), rather than the fixed-53-bit value
+($\approx10^{-15}$). No a priori mixed-precision theorem is asserted;
+the measured-residual finite construction remains applicable.
+
+\textbf{Interpretation.} The suite distinguishes three claims with
+different evidence: ordinary high-precision Lanczos on $A$ produces one
+terminal approximation per eigenvalue; independent high-precision Lanczos
+on the padded $B_d$ reproduces the recorded coefficients and normalized columns
+to the precision shown in Table~\ref{tab:lifted-run}; and
+a continuous realization with exact band correspondence exists by the
+proved theorem with rigorously certified width, but may require an
+extremely large projection norm. The stable balanced model numerically
+illustrates exact compression and small \emph{approximate} correspondence.
+The experiments do not produce a moderately conditioned continuous
+exact-band model, a universal ghost-count formula, or a sharper general
+roundoff theorem.
+
+The fixed-operator theorem (Theorem~\ref{thm:fixed-operator}) is an additional
+analytic conclusion. The finite matrices $B$ constructed in these tests
+are run-dependent; the code does not assert that they are identical for
+different histories. The large sweep does not construct the densities $w_s$
+and starts $b_s$ in the common multiplication model; the separate
+two-step construction does so explicitly. The interval
+certificates establish admissible bands; the theorem then supplies the
+common exact operator and run-dependent observations. This distinction
+preserves the difference between a proved realization and a directly
+computed one.
+
+\subsection{A constructed scalar continuous model, with exact checks}
+\label{sec:constructed-density}
+\textbf{Attribution and scope.} This is a constructive instance of
+Theorem~\ref{thm:fixed-operator}, using its bandwise Gram-interpolation and moment-matching
+structure. It is a new checked example,
+not a new general representation theorem. The script
+\texttt{construct\_continuous\_example.py} supplies the density and all
+functions defining $J,W,L,D$ in \texttt{continuous\_example/construction.json}.
+The multiplication operator remains exactly $(M_tf)(t)=tf(t)$ on scalar $L^2(\Lambda,dt)$;
+no discretized matrix is substituted for that operator.
+
+Use the diagonal family~\eqref{eq:sweep-spectrum} with $N=4$, the same seed
+rule, $p=24$, and $k=2$. The centers are $1/16,1/8,1/2,1$ and the radius is
+$r=1/50$, so the bands are disjoint. A verified lifted-residual certificate
+is smaller than $r$. Each band is divided into 24 equal rational cells.
+The density has a uniform positive baseline of total mass $10^{-6}$ and
+additional constant densities on five selected cells. A floating-point
+linear program selects the cells only. A rational linear solve then
+calculates their masses and verifies strictly positive masses and exactly
+matching moments of degrees zero through four. The target moments are
+$e_1^TZ_3^de_1$ from the recorded coefficients; the last diagonal entry of
+$Z_3$ cannot affect these moments. Consequently the polynomials
+\[
+ p_0=1,\quad p_1=(t-\alpha_1)/\beta_1,\quad
+ p_2=((t-\alpha_2)p_1-\beta_1)/\beta_2
+\]
+are exactly orthonormal for $w(t)dt$ and reproduce the stored two-step
+recurrence. The lifted start is $b=\sqrt w$.
+
+For each band, the rational Gram matrix $G_i=\int_{I_i}pp^Tw$ is inverted
+exactly. The interpolating part is $h_i^0=c\sqrt w\,p^TG_i^{-1}z_i$ on
+$I_i$, with $z_i$ the raw stored row. Each of the four correction functions
+is a shifted Legendre polynomial of degree four on a rational subinterval
+where the density is constant, and zero elsewhere. Its squared normalizing
+factor is $9/|K|$. Direct rational integration verifies orthogonality to
+all polynomials through degree three, unit norm, and centroid equal to the
+subinterval midpoint. Thus it is orthogonal both to the required Lanczos
+functions and to their degree-three products with $t$. The scalar formulas
+in Theorem~\ref{thm:fixed-operator} then give $h_i$, $W$, $L=cJ+\sqrt{1-c^2}W$,
+$D=J^*/c$, and $P=LD$, with every cross term accounted for.
+
+The scale is chosen as $c=1/d$, where $d$ is the least positive integer
+satisfying $d^2\ge5\max(1,H_1,\ldots,H_4)$. Here $d=1431$, so the
+construction has the \emph{exact} observation and projection norm
+\[
+ \norm D=\norm P=1431.
+\]
+All nonnegative correction weights, interpolation identities, norms, and
+centroids are checked with fractions. The report does not claim that 1431
+is the smallest attainable norm.
+
+\begin{center}\small
+\begin{tabular}{@{}rrrr@{}}\toprule
+Band & $H_i$ (diagnostic) & Certified lower bound for $\lambda_{\min}(G_i)$
+& $\lambda_{\min}(G_i)$ (diagnostic)\\\midrule
+1 & $1.6076\cdot10^2$ & $2.3754\cdot10^{-9}$ & $3.2292\cdot10^{-9}$\\
+2 & $4.0900\cdot10^5$ & $4.7331\cdot10^{-12}$ & $6.3305\cdot10^{-12}$\\
+3 & $2.1556\cdot10^5$ & $3.2556\cdot10^{-12}$ & $4.4278\cdot10^{-12}$\\
+4 & $3.6757\cdot10^4$ & $1.5392\cdot10^{-13}$ & $1.9590\cdot10^{-13}$\\\bottomrule
+\end{tabular}
+\end{center}
+Here $\lambda_{\min}(G_i)$ denotes the smallest eigenvalue of $G_i$, and
+$\norm{M}_\infty=\max_r\sum_c|M_{rc}|$ denotes the induced row-sum norm.
+The certified entries are downward-rounded versions of the exact rational
+bounds $1/\norm{G_i^{-1}}_\infty$; symmetry implies
+$\norm{G_i^{-1}}_2\le\norm{G_i^{-1}}_\infty$. The JSON also gives the exact
+rational condition-number upper bounds
+$\norm{G_i}_\infty\norm{G_i^{-1}}_\infty$. The displayed eigenvalue
+approximations use 80 decimal digits and are labelled diagnostics.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=\textwidth]{continuous_example/density.pdf}
+\caption{Actual positive piecewise-constant representing density for the
+recorded two-step run. The small baseline preserves support on every band;
+additional mass occupies five cells. All density values and cell endpoints
+are provided as exact rational numbers.}
+\end{figure}
+
+The same script implements a pilot optimization over quadratic polynomials
+on each band. A grid linear program proposes a polynomial, its coefficients
+are converted to rational numbers, and its exact maximum absolute value
+on $[-1,1]$ is found at the endpoints and any interior stationary point.
+Rescaling by that maximum gives a verified feasible polynomial and hence
+an exact rational obstruction. This is validity verification, not a
+certificate of global optimality of the linear program. The best candidate
+is compared with, and never replaces a stronger member of, the original
+Chebyshev family. In this example the new candidates do not improve the
+Chebyshev bounds, either at $r=1/50$ or at the smaller interval-certified
+test radius. At $r=1/50$ the multi-band lower bound is approximately
+$1.0000111$, leaving a large gap from the constructed norm 1431.
+Optimizing the density and scale, and extending validated polynomial
+optimization to high degrees, remain genuine research tasks.
+
+\subsection{Additional arithmetic and matrix checks}
+The script \texttt{run\_additional\_checks.py} adds 12 inexact runs:
+two $8\times8$ matrix families, three independently seeded starts, and two
+reduction backends (sequential software and native NumPy), all at 24 bits
+and $k=16$. The first matrix uses a general random orthogonal eigenbasis
+with target eigenvalues $1,1.0001,1.0002,2,3,4,7,12$, then stores the
+symmetrized binary64 matrix. The three target values near 1 have minimum
+gap $10^{-4}$ and span $2\cdot10^{-4}$. The second is an irreducible tridiagonal
+matrix with diagonal $j/4$ and off-diagonals $1/8$. Each reference uses
+its corresponding stored matrix after input rounding. All 80-digit
+references have Gram defects below $10^{-76}$, and six sparse-index
+callback references agree with the corresponding dense references in
+all diagonal coefficients within $10^{-70}$. Reduced norms are evaluated
+at 70 digits. The target gaps describe the construction only. These 12 runs
+supply diagnostics for the reduced norms, reference orthogonality and
+callback agreement; the interval and Chebyshev certificates above concern
+the eight selected main-sweep cases.
+The nine unit tests separately cover binary53 cancellation, exact scalar
+imports, callback validation, high-dynamic-range starts, private contexts,
+interval reduced norms, and norm-preserving completion. Only finite
+prefixes are tested; no horizon-compatibility conclusion is inferred.

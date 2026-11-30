@@ -1,0 +1,2588 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,amsthm,mathtools,bm}
+\usepackage{graphicx,booktabs,array,enumitem,xcolor,fancyhdr,xurl}
+\usepackage[colorlinks=true,linkcolor=blue!45!black,citecolor=blue!45!black,urlcolor=blue!45!black]{hyperref}
+\usepackage[nameinlink,noabbrev]{cleveref}
+\hypersetup{pdftitle={Repeated Lanczos Eigenvectors: Plato's Cave, Controlled Leakage, and Explicit Certificates},pdfauthor={Research report prepared for Andrew Knyazev}}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{2em}
+\setlist{itemsep=3pt,topsep=5pt}
+\numberwithin{equation}{section}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}\newtheorem{remark}[theorem]{Remark}
+\newcommand{\R}{\mathbb R}
+\newcommand{\Hh}{\mathcal H}
+\newcommand{\Acal}{\mathcal A}
+\newcommand{\norm}[1]{\left\lVert#1\right\rVert}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\spec}{\operatorname{spec}}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\col}{\operatorname{col}}
+\newcommand{\ran}{\operatorname{ran}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\triu}{\operatorname{triu}}
+\newcommand{\tridiag}{\operatorname{tridiag}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\Tb}{\underline T_k}
+\newcommand{\resultorigin}[1]{\textnormal{\small #1}\par\nobreak\smallskip}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small Inexact Lanczos: Plato's cave and controlled leakage}
+\fancyhead[R]{\small November 20, 2026}
+\fancyfoot[C]{\thepage}
+\setlength{\headheight}{14pt}
+\hypersetup{pageanchor=false}
+\begin{document}
+\begin{titlepage}
+\vspace*{0.15in}
+{\large INEXACT LANCZOS REPEATED EIGENVECTORS\par}
+\vspace{0.15in}
+{\LARGE\bfseries Repeated Lanczos eigenvectors:\\[5pt]
+Plato's cave, controlled leakage, and explicit spectral certificates\par}
+\vspace{0.16in}
+{\large Exact Hilbert-space realizations, conditioning obstructions, and quantitative tradeoffs\par}
+\vspace{0.15in}
+{November 20, 2026\par}
+\vspace{0.15in}
+\textbf{Principal conclusions (two complementary regimes).}
+Fix a real symmetric $N\times N$ matrix $A=A^T$ with simple eigenvalues
+$\lambda_1<\cdots<\lambda_N$, orthonormal eigenvectors $v_i$ ($\Pi_i=v_iv_i^T$),
+and spectral norm $a=\norm A>0$, and consider $k$-step finite-precision Lanczos
+runs with stored vectors $\widehat Q=[\widehat q_1,\ldots,\widehat q_{k+1}]$.
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt,topsep=2pt]
+\item \emph{Pure Plato's Cave (zero cross-band leakage).} For any class $\mathcal S$
+of nonterminated $k$-step runs with finite-lift radii $\delta_s$, choose
+$r>\sup_{s\in\mathcal S}\delta_s$ so that the common bands
+$I_i=[\lambda_i-r,\lambda_i+r]$ are disjoint, and put $\Lambda=\bigcup_{i=1}^N I_i$. Then
+one self-adjoint operator $\Acal_*$ can be fixed in advance as multiplication by $t$ on
+scalar Lebesgue $L^2(\Lambda,dt)$ (minimal spectral multiplicity one), with band
+indicator projections $E_i$. For each run $s\in\mathcal S$, a lifted initial
+state $b_s$, linear observation $D_s$, isometry $L_s$, and rank-$N$ projection
+$P_s=L_sD_s$ reproduce the raw recorded vectors and coefficients, map every band
+strictly onto its matching eigenline ($D_sE_i=\Pi_iD_s$), and compress $\Acal_*$
+exactly to $A$.
+\item \emph{Conditioning obstruction and controlled-leakage companion.} Exact
+band isolation forces each degree-$d$ ($1\le d\le k$) recurrence defect---which
+equals a polynomially weighted combination of local recurrence residuals---to
+come solely from a band component bounded by $(r/a)^d$. On a preserved 24-step
+binary32 run with certified full widths $2r=8.32\cdot10^{-5}$, exact rational
+evaluation proves $\norm{P_s}>1.5610\cdot10^{151}$ for raw-column recovery.
+In a zero-width Jordan realization with orthogonal band projections and
+quasinilpotent blocks, the defects constrain the block powers and resolvent. A separate run-dependent self-adjoint
+balanced dilation recovers the normalized columns with observation norm
+$\sqrt{2(k+1)}$, exact compression to $A$, and explicit Ritz bounds.
+\end{enumerate}
+
+\textbf{Conceptual origin.}
+Following Andrew Knyazev's proposal, Plato's cave supplies the motivating
+image: exact Hilbert-space states belong to an ideal mathematical reality,
+and finite-precision vectors are their observed shadows. Keeping both the
+zero-leak universal realization and the leaky balanced realization separates
+exact ontological unification from quantitative physical conditioning.
+
+\textbf{Organization.}
+Following a streamlined paper structure, the main body presents motivation,
+notation, main theorem statements, comparative literature discussion, and
+numerical validation; all auxiliary technical lemmas and all mathematical
+proofs are collected in the structured appendices.
+
+\vfill
+\textbf{Scope.} Real symmetric matrices with simple spectrum; scalar Lanczos
+without reorthogonalization; a specified finite iteration horizon; explicit
+distinction between floating-point diagnostics and outward-interval or
+exact-rational certificates.
+\end{titlepage}
+\hypersetup{pageanchor=true}
+
+\begin{abstract}
+Inspired by Plato's \emph{Allegory of the Cave}, we study exact Hilbert-space
+realizations of finite-precision symmetric Lanczos computations on a real
+symmetric matrix $A=A^T\in\R^{N\times N}$ with simple eigenvalues
+$\lambda_1<\cdots<\lambda_N$, orthonormal eigenvectors $v_i$, spectral norm
+$a=\norm A>0$ (Euclidean/spectral norm $\norm{\cdot}$, Frobenius norm
+$\norm{\cdot}_F$, Hilbert-space adjoint $^*$, identity $I$), and eigenvalue gaps
+$g_i=\min_{j\ne i}|\lambda_j-\lambda_i|$ for $N\ge2$ (set $g_1=+\infty$ for $N=1$). For a $k$-step run with nonzero stored
+vectors $\widehat Q=[\widehat q_1,\ldots,\widehat q_{k+1}]\in\R^{N\times(k+1)}$
+and recurrence coefficients $(\alpha_j,\beta_j)_{j=1}^k$, we establish and
+contrast two complementary self-adjoint realizations: a \emph{pure zero-leak
+continuous realization} and a \emph{controlled-leakage balanced realization}.
+
+First, for any nonterminated $k$-step run with certified perturbation radius
+$\delta\ge0$ and disjoint bands $I_i=[\lambda_i-r,\lambda_i+r]$ ($r=\delta+\eta$,
+$\eta>0$, $\Lambda=\bigcup_{i=1}^N I_i$), we construct a purely
+absolutely continuous self-adjoint operator $\Acal$ on a real Hilbert space $\Hh$
+(with spectral band projections $E_i$), orthonormal exact Lanczos vectors
+$\phi_1,\ldots,\phi_{k+1}$ from unit start $b=\phi_1$, isometries $J,L:\R^N\to\Hh$,
+scale $0<c<1$, observation $D=J^*/c$, and rank-$N$ oblique projection $P=LD$
+($\norm P=\norm D=1/c$) satisfying exact raw-vector recovery $D\phi_j=\widehat q_j$,
+exact compression $L^*\Acal L=D\Acal L=A$, and exact zero-leak band
+correspondence $DE_i=v_iv_i^TD$. For an entire class $\mathcal S$ of runs
+with certified radii uniformly below $r$, the space and operator can be fixed as scalar
+$L^2(\Lambda,dt)$ and $(\Acal_*f)(t)=tf(t)$ (uniform spectral multiplicity one).
+Distinct coefficient histories require different lifted starts $b_s$. The
+observations $D_s$ may also depend on the run. Norm-preserving symmetric
+completion of the lifted recurrence residual $E$ yields the admissible
+certificate $\delta=\norm E_F$, evaluable by $k\times k$ Gram reductions without forming the $N(k+1)$-dimensional lift.
+Under the relative kernel-error model with $\eps\le1/(100k)$ the construction
+has the a priori bound $\delta_k=64k^2(1+4\sqrt{2/3}\,k(k+1))\eps a$.
+
+Second, we prove model-independent Chebyshev and monomial lower bounds on
+$\kappa:=\norm D=\norm P$ under zero cross-band leakage. For degrees $1$ through
+$k$, each recurrence moment defect is a polynomially weighted combination of
+local recurrence residuals, so its observed size is an a posteriori quantity.
+On a preserved 24-step binary32 run
+with certified full width $2r=8.32\cdot10^{-5}$, exact rational arithmetic
+proves $\norm P>1.5610\cdot10^{151}$ for the raw columns. The bound also
+applies in the presence of infinite-dimensional self-adjoint eigenspaces.
+For a non-self-adjoint realization with commuting band projections we bound the product of the observation
+norm, the norm of the band component of the start, and the norm of a power
+of the shifted band operator. For self-adjoint realizations the monomial
+inequality gives a necessary condition on incoming leakage at prescribed
+observation norm. A separate run-dependent finite balanced completion
+$B_{\mathrm b}$ achieves exact compression to $A$ and normalized-column recovery
+at norm $\kappa_{\mathrm b}=\sqrt{2(k+1)}$. When $N\ge2$ and
+$2\delta<\min_i g_i$, its incoming leakage into eigenline $i$ is at most
+$\kappa_{\mathrm b}\delta/(g_i-\delta)$, where $\delta$ bounds the perturbation
+of the chosen finite lift. For every $j$-step unit tridiagonal Ritz pair
+$(\theta,y)$, let $e_j$ be the $j$th coordinate vector. Its distance to the
+spectrum $\spec A$ satisfies $\dist(\theta,\spec A)\le\delta+\beta_j|e_j^Ty|$.
+We give Ritz-vector angle bounds and an absolutely continuous companion. All technical lemmas and proofs are placed in structured appendices,
+and a 54-case multi-precision sweep plus a rational two-step scalar density
+construction illustrate these results.
+\end{abstract}
+\clearpage
+\setcounter{tocdepth}{2}
+\begingroup
+\small
+\setlength{\parskip}{0pt}
+\tableofcontents
+\endgroup
+\newpage
+
+\section{Introduction}
+\label{sec:assessment}
+
+In finite-precision arithmetic without reorthogonalization, the symmetric
+Lanczos process with rounding errors~\cite[eqs.~(15)--(23)]{Paige1976} can lose global orthogonality among
+its computed basis vectors and still produce accurate approximations to
+the simple eigenvalues $\lambda_1<\cdots<\lambda_N$ (with orthonormal
+eigenvectors $Av_i=\lambda_i v_i$ and gaps $g_i=\min_{j\ne i}|\lambda_j-\lambda_i|$)
+of $A=A^T\in\R^{N\times N}$~\cite[Theorem~3.1 and p.~256]{Paige1980}. Multiple ``ghost'' Ritz values can
+cluster near an already converged simple eigenvalue. Greenbaum describes this
+observation and leaves its frequency open~\cite[pp.~8, 61]{Greenbaum1989}.
+Three distinct vector families participate in this phenomenon: the stored
+Lanczos vectors $\widehat q_1,\ldots,\widehat q_{k+1}\in\R^N$ (which lose
+orthogonality and can continue past $k>N$, with leading $k$-column matrix
+$\widehat Q_k=[\widehat q_1,\ldots,\widehat q_k]$), the eigenvectors $y$ of the
+computed symmetric tridiagonal matrix $T_k$ (which remain orthonormal in
+$\R^k$), and the physical recovered Ritz vectors $\widehat Q_k y\in\R^N$
+(which need not be orthogonal and can repeat the same simple physical
+eigenvector $v_i$ of $A$ to high accuracy).
+
+Just as Hermitian Rayleigh--Ritz error analysis separates \emph{a priori}
+subspace bounds from \emph{a posteriori} residual bounds and mixed
+residual-and-geometry estimates, explaining
+inexact Lanczos requires separating \emph{a priori} floating-point growth bounds
+from sharp \emph{a posteriori} certificates computed directly from the recorded
+arrays, while tracking how an observation map transfers ideal Hilbert-space
+localization back to $\R^N$.
+
+Following a conceptual proposal of Andrew Knyazev inspired by Plato's
+\emph{Allegory of the Cave} (\emph{Republic}, Book~VII, 514a--517c), we view
+the recorded finite-precision run as the projected shadow of an \emph{exact}
+orthonormal Lanczos process driven by an ideal self-adjoint operator $\Acal$ in
+a larger Hilbert space $\Hh$ under a bounded observation $D:\Hh\to\R^N$ and
+ambient rank-$N$ projection $P$. Pursuing this question rigorously reveals a
+sharp dichotomy between two exact self-adjoint paradigms, both of which are
+developed and retained in this report:
+\begin{enumerate}
+\item \textbf{Pure Plato's Cave (zero cross-band leakage).} For band radius
+$r>0$ strictly above the supremum of the runs' certified radii, disjoint intervals $I_i=[\lambda_i-r,\lambda_i+r]$, band union
+$\Lambda=\bigcup_{i=1}^N I_i$, and spectral band projections $E_i$, we prove
+that exact reproduction of the raw stored vectors, exact compression to $A$, and
+\emph{exact} spectral-band-to-eigenvector correspondence ($DE_i=v_iv_i^TD$, zero
+cross-band leakage) are simultaneously achievable on $I_1,\ldots,I_N$. Even stronger, one single predetermined scalar
+multiplication operator $(\Acal_*f)(t)=tf(t)$ on $L^2(\Lambda,dt)$ (minimal
+spectral multiplicity one) serves an entire class $\mathcal S$ of admissible
+runs---and even arbitrary target matrices $V_s\in\R^{N\times(k+1)}$ for the
+same recorded scalar recurrence---simultaneously
+(Theorem~\ref{thm:fixed-operator}): what gives the theorem mathematical content
+is satisfying zero-leak band intertwining, isometric right-invertibility, and
+exact compression to $A$ simultaneously on one fixed operator (within $\sqrt{5}$
+of the least zero-leak observation norm for a fixed representing density), while
+leaving physical Ritz directions undetermined unless the observation norm or
+physical residual is bounded. Paired with Theorem~\ref{thm:fixed-operator},
+exact polynomial and Chebyshev certificates (Theorem~\ref{thm:obstruction}) prove
+that zero cross-band leakage on genuine floating-point runs can force extreme projection amplification
+($\norm P>1.5610\cdot10^{151}$ at certified full width $2r=8.32\cdot10^{-5}$ on a
+24-step binary32 run, where $\norm{\cdot}$ denotes Euclidean vector or spectral
+operator norm). In Plato's analogy, the infinite-dimensional ideal world can map
+onto an arbitrary finite-dimensional physical reality, yet ironically, mapping
+onto the actually observed reality at zero leakage comes with prohibitive costs,
+casting a quantitative shadow on Plato's pure cave concept itself.
+\item \textbf{Controlled-leakage realizations (quantitative stability).} We
+prove an exact recurrence-defect identity and an incoming-leakage inequality
+at fixed observation norm. Self-adjoint eigenvalue multiplicity preserves the
+obstruction. For Jordan blocks the corresponding bound involves the powers
+of the shifted blocks and the band projections of the initial state
+(Theorem~\ref{thm:leak-jordan}). For the prescribed finite lift with certified
+perturbation radius $\delta\ge0$, we construct a run-dependent self-adjoint
+balanced completion $B_{\mathrm b}$
+with exact compression, moderate observation norm $\sqrt{2(k+1)}$, explicit
+$\delta/(g_i-\delta)$ leakage scaling, and quantitative Ritz-value and Ritz-vector
+angle bounds (Theorem~\ref{thm:balanced} and Corollary~\ref{cor:balanced-ritz}),
+alongside an absolutely continuous smearing companion
+(Proposition~\ref{prop:continuous-balanced}).
+\end{enumerate}
+
+\textbf{Prior work and novelty boundaries.}
+For a slightly perturbed recurrence, Greenbaum constructs a finite symmetric
+tridiagonal extension of $T_k$ whose spectrum lies near that of $A$
+\cite[Theorem~1, eq.~(4.7), and Theorem~1$'$, eq.~(7.31)]{Greenbaum1989}.
+Its spectral measure at the first coordinate reproduces the diagonal through
+$\alpha_k$ and the subdiagonal through $\beta_{k-1}$. The continuation projects
+the outgoing residual, so its norm can differ from the recorded $\beta_k$
+\cite[eq.~(7.12), pp.~45, 48]{Greenbaum1989}. For a positive $\beta_k$, applying the theorem after one further admissible step
+places $\beta_k$ inside $T_{k+1}$ and uses the radius for that longer prefix.
+Under the separation condition, Greenbaum compares each squared physical
+component with the sum of the corresponding squared exact components in its
+cluster~\cite[eqs.~(8.2)--(8.4) and (8.21)]{Greenbaum1989}. An unrestricted linear map
+also recovers the physical columns. With $T=S\Theta S^T$ ($S$ orthogonal, $\Theta$ diagonal) the extension and
+$Q_{\rm ext}$ its continued physical array, the map $Q_{\rm ext}S$ takes the
+exact basis $S^T$ to $Q_{\rm ext}$. Exact band intertwining and compression impose additional conditions on
+the realization. Paige~\cite[eqs.~(15)--(23)]{Paige1976}, \cite[eq.~(3.9) and Theorem~3.1]{Paige1980}, and \cite[Theorem~2.1]{Paige2009}
+relate local roundoff, orthogonality loss and Ritz convergence, and give a
+triangular Gram augmentation for unit columns. Paige's augmented process
+already admits physical-column recovery~\cite[Corollary~3.2, eqs.~(3.24)--(3.25)]{Paige2010}. Chen~\cite{Chen2026}
+iterates the augmentation over repeated copies of $A$. Summing the lifted
+blocks recovers the normalized columns. We use the relative floating-point
+kernel estimates of Higham~\cite{Higham2002}.
+Davis~\cite{Davis1984} supplies explicit norm-preserving symmetric completions;
+Sch\"affer~\cite{Schaeffer1955} supplies defect-operator isometric dilations;
+and Golub--Welsch~\cite{GolubWelsch1969}, Teschl~\cite{Teschl2009},
+Wang--Xu~\cite{WangXu2021}, di~Dio~\cite{diDio2025}, and Chebyshev polynomial
+identities~\cite{DLMF} supply the Jacobi-moment, multiplication-operator,
+minimum-norm Hilbert-space interpolation, smooth truncated-moment, and
+extremal-polynomial ingredients used below.
+Chen--Trogdon give a nearby positive scalar measure
+matching moments through degree $2k-1$ under their smallness condition on the
+density perturbation~\cite[Theorem~3.1]{ChenTrogdon2023}. With the original starting vector's spectral measure as reference and sufficiently small error,
+they reproduce the computed quadrature in exact arithmetic by perturbing the starting vector on the same matrix~\cite[Corollary~3.2]{ChenTrogdon2023}.
+Sinha~\cite[Section~7.7, Corollary~7]{Sinha} bounds the numerical rank of a group of physical Ritz vectors
+near an isolated eigenspace. Here the common scalar operator realizes the
+moments through $2k$, including the terminal $\beta_k$, and simultaneously
+permits raw recovery, band intertwining and exact compression for each run.
+Every numbered result carries an explicit \texttt{\textbackslash resultorigin} line and a detailed
+attribution paragraph in the appendices, separating classical ingredients and
+quantitative adaptations from our candidate contributions (the simultaneous
+band-compatible continuous realization and its universal scalar strengthening,
+the Chebyshev/monomial conditioning obstruction and its local-error/leakage/Jordan
+tradeoffs, and the balanced exact-compression companions). No verified claim of
+first historical priority is made.
+
+\textbf{Organization of the report.}
+The main text is organized for direct, uninterrupted reading, with all
+auxiliary technical lemmas and all proofs deferred to structured appendices.
+Section~\ref{sec:plato} develops the conceptual Cave analogy, an elementary
+continuous-band model, and the intuitive mechanism linking zero leakage,
+projection blowup, and controlled leakage. Section~\ref{sec:notation} fixes
+notation, recorded-run quantities, and leakage definitions.
+Section~\ref{sec:main-results} states all main theorems without technical
+digressions: finite dilations and certificates (Section~\ref{sec:dilation}),
+controlled-leakage balanced realizations and Ritz-vector accuracy
+(Section~\ref{sec:duplicates}), pure zero-leak continuous and universal scalar
+realizations (Section~\ref{sec:simultaneous}), and conditioning obstructions,
+leakage/Jordan tradeoffs, and continuous smearing (Section~\ref{sec:obstruction}).
+Section~\ref{sec:discussion} compares our results systematically with the
+literature, explains why controlled leakage preserves the explanatory power of
+exact lifted models, and states the practical certificate procedure
+(Section~\ref{sec:procedure}). Section~\ref{sec:numerics} presents reproducible
+numerical validation across the historical 24-step run, a 54-case precision/size/norm
+sweep, an exact-rational two-step continuous density construction, and 12
+additional stress runs. Section~\ref{sec:conclusion} summarizes conclusions and
+open problems. Appendix~\ref{app:prelim} collects all auxiliary lemmas and
+preliminary constructions with proofs; Appendices~\ref{app:proofs-finite}--\ref{app:proofs-obstruction}
+give the complete proofs and step-by-step attributions of the main results; and
+Appendix~\ref{app:reference} tabulates constants, reproduction commands, and
+the 25-result attribution index.
+
+\section{Motivation and conceptual picture: Plato's cave and controlled leakage}
+\label{sec:plato}
+
+\subsection{Plato's cave and the shadow dictionary}
+In Plato's \emph{Republic}, Book~VII, 514a--517c, prisoners facing a cave wall observe only the
+projected shadows of ideal objects moving behind them. Adopting Andrew
+Knyazev's analogy, an enlarged Hilbert space $\Hh$ (with inner product
+$\ip{\cdot}{\cdot}$ and operator adjoint $^*$) and an exact self-adjoint operator
+$\Acal$ represent the ideal mathematical realm where the three-term Lanczos
+recurrence with coefficients $(\alpha_j,\beta_j)_{j=1}^k$ from a unit start
+$b=\phi_1$ generates strictly orthonormal vectors $\phi_j$ (indexed by
+$s\in\mathcal S$ across a family of runs, or denoted $u_{\mathrm b,j}$ in our
+finite balanced dilation $B_{\mathrm b}$), whereas the physical coordinate
+space $\R^N$ and stored finite-precision vectors $\widehat q_j$ (with unit
+normalizations $q_j=\widehat q_j/\norm{\widehat q_j}$) are shadows cast
+through a linear observation map $D:\Hh\to\R^N$ and, given an isometric right
+inverse $L:\R^N\to\Hh$ ($DL=I_N$, $I_N$ the $N\times N$ identity), an ambient
+rank-$N$ projection $P=LD$.
+
+\begin{center}
+\small\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{.29\textwidth}>{\raggedright\arraybackslash}p{.65\textwidth}@{}}
+\toprule
+Image in the analogy & Mathematical role in this project\\\midrule
+Ideal intelligible reality & Fixed Hilbert space, inner product, and self-adjoint operator $\Acal_*$ (or run-dependent dilation $B_{\mathrm b}$).\\
+Ideal states and their relations & Exact orthonormal Lanczos vectors $\phi_j^{(s)}$ and spectral band subspaces $E_i\Hh$.\\
+Wall and visible appearances & Physical space $\R^N$ and recorded vectors $\widehat q_j^{(s)}=D_s\phi_j^{(s)}$ (or normalized $q_j=D_{\mathrm b}u_{\mathrm b,j}$).\\
+Casting a shadow & Linear observation $D_s$ and ambient projection $P_s=L_sD_s$.\\
+Distinct objects with similar shadows & Orthogonal ideal Ritz vectors localized in band $I_i$ whose normalized physical images approximate $\pm v_i$ when the angle bound in~\eqref{eq:samemodellocal} is small.\\
+Different observed histories & Different lifted starts $b_s$ and observation/embedding maps under fixed $\Acal_*$.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Two structural facts shape this analogy. First, an \emph{unscaled orthogonal
+projection} cannot map orthonormal vectors $\phi_j$ to unit vectors $q_j$ that
+have lost orthogonality: by the Pythagorean theorem and Cauchy--Schwarz
+(Proposition~\ref{prop:obstruction} in Appendix~\ref{app:prelim}),
+$\norm{P\phi_j}=1$ for an orthogonal projection $P$ forces $P\phi_j=\phi_j$ and
+preserves exact orthogonality. Thus an exact realization of nonorthogonal unit
+vectors can either observe \emph{scaled} orthogonal projections $J^*\phi_j=cq_j$
+for an isometry $J:\R^N\to\Hh$ with $0<c<1$ or use an \emph{oblique} projection $P=LD$ of norm $1/c>1$
+(Proposition~\ref{prop:frame}). Second, fixing both $\Acal_*$ and the lifted
+starting vector $b_s$ uniquely fixes all nonterminated Lanczos coefficients
+(Proposition~\ref{prop:fixed-start}); hence matching distinct coefficient
+histories sharing a common physical initial vector $q_{\mathrm{init}}\in\R^N$
+under one fixed operator $\Acal_*$ requires varying $b_s$ (satisfying
+$D_sb_s=q_{\mathrm{init}}$, rather than the rigid prescription
+$b_s=L_sq_{\mathrm{init}}$).
+
+\subsection{Toy continuous-band geometry with exact compression}
+\label{sec:ideal}
+Before matching a recorded floating-point trajectory, an elementary
+direct-sum multiplication model~\cite[Theorem~3.1 and the spectral-measure discussion at eqs.~(3.62)--(3.64)]{Teschl2009}
+shows how continuous bands naturally reconcile orthogonal ideal states with
+repeated physical eigenvectors. Let $\nu$ be uniform probability measure on
+$[-1,1]$, and form the orthogonal Hilbert-space direct sum
+\begin{equation}\label{eq:ideal}
+ \Hh=\bigoplus_{i=1}^N L^2([-1,1],\nu),\qquad
+ (\Acal_\delta f)_i(t)=(\lambda_i+\delta t)f_i(t),\qquad \delta>0,
+\end{equation}
+with constant-function isometric embedding $(Jx)_i(t)=v_i^Tx$. Direct
+integration gives purely absolutely continuous spectrum and exact compression:
+\begin{equation}\label{eq:idealcompression}
+ J^*\Acal_\delta J=A,\qquad
+ \spec(\Acal_\delta)=\bigcup_{i=1}^N[\lambda_i-\delta,\lambda_i+\delta],
+\end{equation}
+together with small intertwining defect
+\begin{equation}\label{eq:idealintertwine}
+ \norm{J^*\Acal_\delta-AJ^*}\le\delta.
+\end{equation}
+Inside band $i$, the two affine functions $f_\pm(t)=(1\pm\sqrt3\,t)/\sqrt2$ are
+orthonormal in $\Hh$, have small eigenvalue residuals $\delta\sqrt{7/15}$ at
+$\lambda_i$, and both project under $J^*$ to $v_i/\sqrt2$---hence both normalize
+to the exact physical eigenvector $v_i$ without violating Bessel's inequality.
+However,~\eqref{eq:ideal} alone does \emph{not} reproduce a prescribed
+floating-point run $(\widehat Q,T_k,\beta_k)$. Enforcing exact trajectory
+reproduction simultaneously with~\eqref{eq:idealcompression} is what exposes
+the conditioning tension at the center of this work.
+
+\subsection{Why zero leakage forces huge amplification, and how leakage resolves it}
+Suppose a self-adjoint realization $(\Hh,\Acal,b,D)$ has bands
+$I_i=[\lambda_i-r,\lambda_i+r]$ ($0<r<a=\norm A$) with spectral projections
+$E_i=\mathbf1_{I_i}(\Acal)$ (where $\mathbf1_{I_i}$ is the indicator of $I_i$),
+reproduces $\widehat Q=[\widehat q_1,\ldots,\widehat q_{k+1}]$ via
+$D\phi_j=\widehat q_j$ ($1\le j\le k+1$), and obeys \emph{exact band isolation}
+$v_i^TD=v_i^TDE_i$. Applying the scaled monomial $h(t)=((t-\lambda_i)/a)^k$ to
+the unit start $b=\phi_1$ produces an ideal state
+$h(\Acal)b=\sum_{j=1}^{k+1}z_j\phi_j$ ($z=(z_1,\ldots,z_{k+1})^T\in\R^{k+1}$)
+whose $i$th band component has tiny norm $\norm{E_ih(\Acal)b}\le(r/a)^k$.
+Exact isolation blocks spectral components outside $I_i$ from contributing
+to $v_i^TDh(\Acal)b$, forcing
+\[
+ |\ell_{i,k}|:=|v_i^T\widehat Q z|=|v_i^TDE_ih(\Acal)b|\le\norm D\left(\frac r a\right)^k
+ \quad\Longrightarrow\quad
+ \norm D\ge|\ell_{i,k}|\left(\frac a r\right)^k.
+\]
+As proved in Theorem~\ref{thm:leak-jordan}(i),
+$\ell_{i,k}=-\tfrac1a v_i^T\widehat F w_{1:k}$ is an exact polynomially
+weighted combination (with degree-$(k-1)$ recurrence weight vector $w_{1:k}\in\R^k$)
+of the raw local recurrence residuals $\widehat F=[\widehat f_1,\ldots,\widehat f_k]$
+($\widehat f_j=A\widehat q_j-\beta_{j-1}\widehat q_{j-1}-\alpha_j\widehat q_j-\beta_j\widehat q_{j+1}$,
+$\beta_0=0$). While roundoff upper bounds
+cannot exclude accidental cancellation \emph{a priori}, \emph{a posteriori} exact
+rational evaluation on recorded runs typically finds $|\ell_{i,k}|>0$ near
+roundoff scale, whence $(a/r)^k$ forces astronomical amplification $\norm D$.
+Allowing incoming leakage $\eps_i=\norm{v_i^TD(I-E_i)}$ adds
+$\eps_i\norm z_2$ to the upper bound on $|\ell_{i,k}|$
+(Theorem~\ref{thm:leak-jordan}(ii)). This gives a necessary condition on
+leakage at a prescribed observation norm. The separate balanced construction
+in Theorem~\ref{thm:balanced} gives an upper bound in terms of perturbation and gap.
+
+\section{Notation, recorded-run framework, and leakage definitions}
+\label{sec:notation}
+
+Throughout, $A=A^T\in\R^{N\times N}$ has simple eigenvalues and orthonormal
+eigenvectors ($\delta_{ij}$ denoting the Kronecker delta)
+\[
+ Av_i=\lambda_i v_i,\qquad \lambda_1<\cdots<\lambda_N,\qquad
+ v_i^Tv_j=\delta_{ij},\qquad \Pi_i=v_iv_i^T,\qquad a=\norm A_2>0.
+\]
+Put $g_i=\min_{j\ne i}|\lambda_j-\lambda_i|$ and $g=\min_i g_i$ (with
+$g_1=g=+\infty$ when $N=1$). Unmarked vector and operator norms $\norm{\cdot}=\norm{\cdot}_2$
+denote the Euclidean norm and induced spectral $2$-norm; the Frobenius norm is
+$\norm{\cdot}_F$, and $|A|$ denotes the entrywise absolute value of $A$. We write
+$I_n$ (or $I$) for the $n\times n$ identity; $e_j$ for the $j$th standard basis
+vector; $M(:,j)$, $M(:,1:j)$, $M(1:j,1:j)$, and $v_{1:k}$ for column, column-prefix,
+leading principal submatrix, and vector-prefix slices; $\diag(\cdot)$, $\ran(\cdot)$,
+$\ker(\cdot)$, $\rank(\cdot)$, $\dim(\cdot)$, and $\operatorname{span}\{\cdot\}$
+for diagonal matrices, range, kernel, rank, dimension, and linear span; $S^\perp$
+and $|_S$ for orthogonal complement and restriction; $\oplus$ and $\otimes$ for
+orthogonal/block-diagonal direct sum and Kronecker product; $^\dagger$ and $M^{1/2}$
+for Moore--Penrose inverse and positive semidefinite square root; $X\succeq0$
+(resp.\ $X\succ0$) for symmetric positive semidefiniteness (resp.\ positive
+definiteness), with $X\preceq Y\iff Y-X\succeq0$; $\dist(x,S)=\inf_{s\in S}|x-s|$;
+and $|S|$ for the Lebesgue measure (total length) of $S\subset\R$.
+For nonzero vectors $u,w\in\R^N$, the acute angle between $\operatorname{span}\{u\}$
+and $\operatorname{span}\{w\}$ satisfies $\sin\angle(u,w)=\sqrt{1-(u^Tw/(\norm u\norm w))^2}$
+(in particular, $\sin\angle(x,v_i)=\norm{(I-\Pi_i)(x/\norm x)}$).
+
+Fix a horizon $k\ge1$ and put $m=k+1$. A recorded $k$-step run consists of
+nonzero stored columns $\widehat Q=[\widehat q_1,\ldots,\widehat q_m]\in\R^{N\times m}$
+and real scalars $\alpha_1,\ldots,\alpha_k\in\R$ and $\beta_1,\ldots,\beta_k>0$
+(unless termination $\beta_k=0$ is explicitly discussed), with $\beta_0=0$.
+Define the theoretically normalized unit columns $q_j=\widehat q_j/d_j$
+($d_j=\norm{\widehat q_j}>0$) and the normalized recurrence
+\begin{equation}\label{eq:rec}
+ Aq_j=\beta_{j-1}q_{j-1}+\alpha_jq_j+\beta_jq_{j+1}+f_j,
+ \qquad \beta_0q_0=0.
+\end{equation}
+In matrix form, writing $\tridiag(\beta_{j-1},\alpha_j,\beta_j)$ for the
+symmetric tridiagonal matrix with diagonal $(\alpha_1,\ldots,\alpha_k)$ and
+off-diagonal $(\beta_1,\ldots,\beta_{k-1})$, and $\triu(\cdot,1)$ and $\col(\cdot)$
+for strict upper triangle and vertical block concatenation, set
+\begin{equation}\label{eq:matrixrec}
+ \begin{gathered}
+ Q=[q_1,\ldots,q_{k+1}],\quad Q_j=Q(:,1:j),\quad \widehat Q_j=\widehat Q(:,1:j)\ \ (1\le j\le k),\\
+ T_k=\tridiag(\beta_{j-1},\alpha_j,\beta_j),\quad T_j=T_k(1:j,1:j),\quad
+ \Tb=\begin{bmatrix}T_k\\\beta_ke_k^T\end{bmatrix}\in\R^{m\times k},\qquad
+ AQ_k=Q\Tb+F.
+ \end{gathered}
+\end{equation}
+For any prescribed $V\in\R^{N\times m}$ (such as $V=\widehat Q$ or $V=Q$), write
+$V_k=V(:,1:k)$ and $F_V=AV_k-V\Tb$ (so $F_Q=F$, and $\widehat F:=F_{\widehat Q}=[\widehat f_1,\ldots,\widehat f_k]$
+is the raw recurrence residual). Define the measured local-error quantities
+\begin{equation}\label{eq:fp}
+ f=\max_{1\le j\le k}\norm{f_j},\qquad
+ p=\max_{1\le j\le k}|\beta_jq_j^Tq_{j+1}|,\qquad
+ \mu=\sqrt{4kp^2+2k(k-1)f^2}.
+\end{equation}
+
+For the lift of $Q$ to $\R^{Nm}$ put $A_0=I_m\otimes A$. Following Paige's
+triangular identity~\cite[Theorem~2.1 and eq.~(2.3)]{Paige2009} and Chen's
+normalized Gram matrix and factors~\cite[eqs.~(5.3), (5.5)]{Chen2026}, write
+\begin{equation}\label{eq:RCK}
+ Q^TQ=I_m+R+R^T,\quad R=\triu(Q^TQ,1),\quad
+ C=(I_m+R)^{-1},\quad K=I_m-C,
+\end{equation}
+and use Chen's stack~\cite[eq.~(5.6)]{Chen2026} to define the orthonormal lift $U_+$ ($U_+^TU_+=I_m$, proved in
+Lemma~\ref{lem:lift}) and its lifted recurrence residual $E$:
+\begin{equation}\label{eq:U}
+ U_+=\col(QC,QCK,\ldots,QCK^{m-1})\in\R^{Nm\times m},\qquad U=U_+(:,1:k),
+\end{equation}
+\begin{equation}\label{eq:E}
+ E=A_0U-U_+\Tb\in\R^{Nm\times k}.
+\end{equation}
+For any radius $\rho_*\ge0$, write the union of centered spectral intervals as
+\begin{equation}\label{eq:Sdelta}
+ \Lambda_{\rho_*}=\bigcup_{i=1}^N[\lambda_i-\rho_*,\lambda_i+\rho_*];
+\end{equation}
+when a continuous radius $r>0$ is fixed, we write $I_i=[\lambda_i-r,\lambda_i+r]$
+and $\Lambda:=\Lambda_r=\bigcup_{i=1}^N I_i$.
+
+Finally, for a Hilbert-space realization $(\Hh,\Acal,D)$ with invariant band
+projections $E_1,\ldots,E_N$, \emph{exact band correspondence} means
+$DE_i=\Pi_iD$ for all $1\le i\le N$ (equivalently $v_i^TD=v_i^TDE_i$ for every
+$i$ when $\sum_{i=1}^NE_i=I$). When exact isolation is relaxed, we distinguish
+three leakage quantities:
+\begin{itemize}
+\item \emph{Isometric-embedding leakage:} $\norm{(I-E_i)Jv_i}$ and
+$\norm{(I-\Pi_i)J^*E_i}$ for an isometry $J:\R^N\to\Hh$;
+\item \emph{Outgoing observed band leakage:} $\norm{(I-\Pi_i)DE_i}$, measuring
+components orthogonal to $v_i$ in physical images of band-$i$ states;
+\item \emph{Incoming observed cross-band leakage:}
+$\eps_i:=\norm{v_i^TD(I-E_i)}$, measuring how strongly states outside band $i$
+can contribute to the $v_i$-component of observed vectors.
+\end{itemize}
+Because $\norm D$ can be large, small isometric-embedding leakage does not
+automatically imply small observed leakage $\norm{(I-\Pi_i)DE_i}$ or small
+normalized-angle error.
+
+\section{Main results}
+\label{sec:main-results}
+
+All proofs and auxiliary lemmas are given in Appendices~\ref{app:prelim}--\ref{app:proofs-obstruction}.
+
+\subsection{Exact finite-dimensional dilations and spectral certificates}
+\label{sec:dilation}
+
+Our starting point is the finite $N(k+1)$-dimensional symmetric lift, first
+with Chen's zero-complementary-block correction (sharpened to its exact
+$2/\sqrt3$ block-norm constant) and second with the classical norm-preserving
+completion achieving the optimal residual multiplier $1$. Writing
+$R_k:=R(1:k,1:k)$, the upper triangular Gram commutator
+$M:=T_kR_k-R_kT_k-\beta_k(Q_k^Tq_{k+1})e_k^T\in\R^{k\times k}$
+(Lemma~\ref{lem:commutator}) and exchange-residual bound
+$\mathcal E_k:=\bigl\{\sum_{r=0}^{k-1}[2\norm F+4(2r+1)\sqrt k\norm M]^2+16k^3\norm M^2\bigr\}^{1/2}$
+(Lemma~\ref{lem:E}) supply local-error certificates alongside $\norm E$ and $\norm E_F$.
+
+\begin{theorem}[Zero-block finite clustered model and sharp $2/\sqrt3$ factor]\label{thm:finite}
+\resultorigin{Chen \cite[Theorem~5.7 and eq.~(5.10)]{Chen2026}; triangular Schur multiplier norm \cite[Exercises~3.6.7--3.6.8]{Bhatia2007}. Proof in Appendix~\ref{app:proofs-finite}.}
+
+Define $G=U^TE$, $E_\perp=(I-UU^T)E$, $\sigma=\norm G$, $\rho=\norm{E_\perp}$, and
+\begin{equation}\label{eq:Delta}
+ \Delta=-EU^T-UE^T+U(U^TE)U^T,\qquad B=A_0+\Delta\in\R^{Nm\times Nm}.
+\end{equation}
+Then $B=B^T$ and
+\begin{equation}\label{eq:exactlift}
+ BU=U_+\Tb,\qquad U_+^TU_+=I_m.
+\end{equation}
+Exact Lanczos on $B$ from $\col(q_1,0,\ldots,0)$ produces the orthonormal
+columns $U_+$ and the stored coefficients $\alpha_1,\ldots,\alpha_k$ and
+$\beta_1,\ldots,\beta_k$. Every eigenvalue of $B$ lies in $\Lambda_\delta$
+for any of the admissible radii
+\begin{equation}\label{eq:certlist}
+ \delta=\norm\Delta,\quad
+ \frac{\sigma+\sqrt{\sigma^2+4\rho^2}}{2},\quad
+ \frac{2}{\sqrt3}\norm E,\quad
+ \frac{2}{\sqrt3}\norm E_F,\quad
+ \frac{2}{\sqrt3}\mathcal E_k,\quad
+ \frac{4}{\sqrt3}\,k\left[f+2\sqrt{\frac{4k^2+3k-1}{3}}\,\mu\right].
+\end{equation}
+The factor $2/\sqrt3$ in
+$\norm\Delta\le(2/\sqrt3)\norm E$ is sharp over all pairs $(U,E)$ with
+$U^TU=I_k$ and $U^TE$ symmetric. Moreover, the eigenvalues of $A$, each
+repeated $m$ times, pair in sorted order with the eigenvalues of $B$ within
+error $\norm\Delta$; disjoint bands therefore each contain exactly $m$
+eigenvalues of $B$, counting multiplicity.
+\end{theorem}
+
+\begin{theorem}[Norm-optimal symmetric completion]\label{thm:optimal}
+\resultorigin{Explicit norm-preserving symmetric completion of Davis \cite[Existence Theorem, p.~3, and completion formula, p.~6]{Davis1984}, specialized to this Lanczos lift. Proof in Appendix~\ref{app:proofs-finite}.}
+
+For $U^TU=I_k$ and symmetric $G=U^TE$, there exists a symmetric correction
+$\Delta_{\mathrm{opt}}\in\R^{Nm\times Nm}$ of rank at most $2k$ such that
+\begin{equation}\label{eq:optimal}
+ \Delta_{\mathrm{opt}}U=-E,\qquad
+ \norm{\Delta_{\mathrm{opt}}}=\norm E
+ =\min_{\Delta'=(\Delta')^T,\ \Delta'U=-E}\norm{\Delta'}.
+\end{equation}
+Consequently $B_{\mathrm{opt}}=A_0+\Delta_{\mathrm{opt}}$ reproduces the same
+exact Lanczos sequence $U_+$ and coefficients $\alpha_j,\beta_j$, and the
+sorted spectral pairing conclusions of Theorem~\ref{thm:finite} hold with any
+admissible radius in
+\begin{equation}\label{eq:optcert}
+ \delta=\norm E,\quad\norm E_F,\quad\mathcal E_k,\quad
+ 2kf+4k\sqrt{(4k^2+3k-1)/3}\,\mu.
+\end{equation}
+\end{theorem}
+
+By Proposition~\ref{prop:reduced-E} (Appendix~\ref{app:prelim}), $E^TE\in\R^{k\times k}$,
+$G\in\R^{k\times k}$, and the nonzero eigenvalues of $\Delta$ can be evaluated
+from the recorded coefficients, $F^TF$, $F^TQ_k$, $R_k$, and the terminal scalar
+$\pi_k=\beta_kq_k^Tq_{k+1}$, using $k\times k$ and $2k\times2k$ matrices.
+Below, $(B,\Delta)$
+denotes either $(B,\Delta)$ from Theorem~\ref{thm:finite} with a certificate
+from~\eqref{eq:certlist} or $(B_{\mathrm{opt}},\Delta_{\mathrm{opt}})$ from
+Theorem~\ref{thm:optimal} with a certificate from~\eqref{eq:optcert}.
+For any $d>\norm E$, setting $Q_d=(d^2I_k-G^2)^{1/2}$ and $K_d=E_\perp Q_d^{-1}$
+defines the interior-padded symmetric completion
+$\Delta_d:=-UGU^T-E_\perp U^T-UE_\perp^T+K_dGK_d^T=\Delta+E_\perp G(d^2I_k-G^2)^{-1}E_\perp^T$
+($\Delta_dU=-E$, $\norm{\Delta_d}\le d$; proved by the same factorization in Appendix~\ref{app:proofs-finite})
+and $B_d:=A_0+\Delta_d$.
+
+To recover the normalized physical vectors $Q$ from $U_+$, define the block-sum
+observation $D:\R^{Nm}\to\R^N$ and diagonal isometry $J:\R^N\to\R^{Nm}$:
+\begin{equation}\label{eq:sum}
+ D(x_0,\ldots,x_{m-1})=\sum_{r=0}^{m-1}x_r,\qquad
+ Jx=\frac1{\sqrt m}(x,\ldots,x),\qquad D=\sqrt m\,J^*,\quad \norm D=\sqrt m.
+\end{equation}
+Nilpotence $K^m=0$ yields exact recovery via telescoping sums:
+\begin{equation}\label{eq:sumexact}
+ DU_+=Q\sum_{r=0}^{m-1}CK^r=Q(I-K^m)=Q,
+\end{equation}
+\begin{equation}\label{eq:orthproj}
+ J^*U_+=Q/\sqrt m,
+\end{equation}
+while for $E_0x=(x,0,\ldots,0)$ the oblique projection $P_0=E_0D$ satisfies
+$P_0^2=P_0$, $\norm{P_0}=\sqrt m$, and $P_0U_+=E_0Q$, together with the
+approximate compression and intertwining relations
+\begin{equation}\label{eq:intertwinefinite}
+ AD-DB=-D\Delta,\qquad \norm{AD-DB}\le\sqrt m\norm\Delta,\qquad
+ \norm{J^*BJ-A}\le\norm\Delta.
+\end{equation}
+
+Writing $\operatorname{fl}(\cdot)$ for computed floating-point results, suppose
+sequential dot products, vector updates $x-ty$, matrix-vector products $Ax$,
+and normalizations satisfy relative error bounds with kernel parameter $\eps\ge0$---namely
+$|\operatorname{fl}(x^Ty)-x^Ty|\le\eps\norm x\norm y$,
+$\norm{\operatorname{fl}(x-ty)-(x-ty)}\le\eps(\norm x+|t|\norm y)$,
+$\norm{\operatorname{fl}(Ax)-Ax}\le\eps a\norm x$, and $\beta\widehat q=z+\xi$
+with $\norm\xi\le\eps\norm z$ and $|\norm{\widehat q}^2-1|\le\eps$ in the
+standard Lanczos loop (Appendix~\ref{sec:roundoff},
+equations~\eqref{eq:kernels}--\eqref{eq:algorithm}). One then obtains a purely
+\emph{a priori} band radius:
+
+\begin{theorem}[Explicit a priori band radius]\label{thm:prior}
+\resultorigin{Explicit consequence of \cite[Lemma~3.1, Theorem~3.2, and Theorem~5.7]{Chen2026}, Theorems~\ref{thm:finite} and~\ref{thm:optimal}, and Lemma~\ref{lem:local}. Proof in Appendix~\ref{app:proofs-finite}.}
+
+Under the kernel model~\eqref{eq:kernels}--\eqref{eq:algorithm} with
+$\eps\le1/(100k)$, the norm-preserving finite model of Theorem~\ref{thm:optimal}
+satisfies
+\begin{equation}\label{eq:Ck}
+ \boxed{\norm{\Delta_{\mathrm{opt}}}\le\delta_k:=C_k\eps\norm A,
+ \qquad C_k=64k^2\bigl(1+4\sqrt{2/3}\,k(k+1)\bigr).}
+\end{equation}
+In standard rounding-to-nearest arithmetic with scalar unit roundoff $u$,
+sequential dense reductions, no overflow or underflow in the kernel operations, $\gamma_s=su/(1-su)$, and
+\begin{equation}\label{eq:gamma}
+ \rho(A)=\frac{\norm{|A|}}{\norm A}\in[1,\sqrt N],
+\end{equation}
+the conservative parameter choice
+\begin{equation}\label{eq:epsu}
+ \boxed{\eps=6\gamma_{N+2}\rho(A),\qquad
+ (N+2)u\le\frac1{100},\qquad
+ 6\gamma_{N+2}\rho(A)\le\frac1{100k}}
+\end{equation}
+satisfies all kernel hypotheses and yields the explicit machine-roundoff bound
+\begin{equation}\label{eq:machinebound}
+ \delta_k\le
+ 384k^2\bigl(1+4\sqrt{2/3}\,k(k+1)\bigr)
+ \frac{(N+2)u}{1-(N+2)u}\rho(A)\norm A.
+\end{equation}
+\end{theorem}
+
+\subsection{Controlled-leakage finite realization and physical Ritz accuracy}
+\label{sec:duplicates}
+
+Appending one $N$-dimensional balancing block $A-H$ upgrades~\eqref{eq:intertwinefinite}
+to \emph{exact} compression while keeping $\norm{D_{\mathrm b}}=\sqrt{2(k+1)}$
+moderate and bounding cross-band leakage explicitly.
+
+\begin{theorem}[Balanced finite completion]\label{thm:balanced}
+\resultorigin{Completion developed here from \cite[Theorem~5.7]{Chen2026}; spectral-integration leakage bounds use \cite[Theorem~3.1, eq.~(3.18)]{Teschl2009}. Proof in Appendix~\ref{app:proofs-finite}.}
+
+Let $B,U_+,J$ be the finite construction of Section~\ref{sec:dilation}, let
+$H=J^T\Delta J$, and let $\delta\ge\norm\Delta$. Define on $\R^{N(k+2)}$
+\begin{equation}\label{eq:balanced}
+ B_{\mathrm b}=B\oplus(A-H),\qquad
+ J_{\mathrm b}=\frac1{\sqrt2}\begin{bmatrix}J\\I_N\end{bmatrix},\qquad
+ U_{\mathrm b}=\begin{bmatrix}U_+\\0\end{bmatrix}.
+\end{equation}
+Then $J_{\mathrm b}^TJ_{\mathrm b}=I_N$, exact Lanczos on $B_{\mathrm b}$ from
+$U_{\mathrm b}e_1$ has the recorded coefficients with orthonormal vectors
+$U_{\mathrm b}$, $\spec(B_{\mathrm b})\subset\Lambda_\delta$, and
+\begin{equation}\label{eq:balancedexact}
+ J_{\mathrm b}^TB_{\mathrm b}J_{\mathrm b}=A,\qquad
+ J_{\mathrm b}^TU_{\mathrm b}=Q/\sqrt{2m},\qquad
+ \norm{B_{\mathrm b}J_{\mathrm b}-J_{\mathrm b}A}\le\delta.
+\end{equation}
+If the bands of $\Lambda_\delta$ are disjoint ($\delta<g/2$) and
+$E_i^{\mathrm b}=\mathbf1_{[\lambda_i-\delta,\lambda_i+\delta]}(B_{\mathrm b})$,
+then
+\begin{align}
+ \norm{(I-E_i^{\mathrm b})J_{\mathrm b}v_i}
+ &\le\frac{\delta}{g_i-\delta},\label{eq:balancedone}\\
+ \norm{(I-\Pi_i)J_{\mathrm b}^TE_i^{\mathrm b}}
+ &\le\min\left\{\left(\sum_{j\ne i}
+ \frac{\delta^2}{(|\lambda_j-\lambda_i|-\delta)^2}\right)^{1/2},\;
+ \frac{\sqrt{\min(N-1,k+2)}\,\delta}{g_i-\delta}\right\}.\label{eq:balancedband}
+\end{align}
+For $N=1$ the leakage is zero and the empty sum is zero.
+\end{theorem}
+
+Defining the unscaled balanced observation $D_{\mathrm b}:=\kappa_{\mathrm b}J_{\mathrm b}^T$
+with $\kappa_{\mathrm b}=\norm{D_{\mathrm b}}=\sqrt{2m}=\sqrt{2(k+1)}$ gives
+$D_{\mathrm b}U_{\mathrm b}=Q$ (adjoining one further $\oplus A$ block and extending the observation by $\widetilde D_{\mathrm b}=[D_{\mathrm b}\ \ 0]$ also
+supplies an idempotent oblique projection $P_{\mathrm{b,obl}}=L_{\mathrm b}\widetilde D_{\mathrm b}$
+with $L_{\mathrm b}^T(B_{\mathrm b}\oplus A)L_{\mathrm b}=\widetilde D_{\mathrm b}(B_{\mathrm b}\oplus A)L_{\mathrm b}=A$
+and norm $\kappa_{\mathrm b}$; see Appendix~\ref{app:proofs-finite}). Crucially,
+the balanced model transfers lifted Ritz localization directly to physical
+eigenpair accuracy:
+
+\begin{corollary}[Balanced-model incoming leakage, Ritz containment, and observed angle transfer]
+\label{cor:balanced-ritz}
+\resultorigin{Consequence of Theorem~\ref{thm:balanced} and~\eqref{eq:intertwinefinite}. Proof in Appendix~\ref{app:proofs-finite}.}
+
+Let $D_{\mathrm b}=\kappa_{\mathrm b}J_{\mathrm b}^T$ ($\kappa_{\mathrm b}=\sqrt{2(k+1)}$)
+in Theorem~\ref{thm:balanced}. Then $\norm{AD_{\mathrm b}-D_{\mathrm b}B_{\mathrm b}}\le\kappa_{\mathrm b}\delta$,
+and when $\delta<g/2$ the incoming observed cross-band leakage into $v_i$
+satisfies
+\begin{equation}\label{eq:balanced-incoming}
+ \norm{v_i^TD_{\mathrm b}(I-E_i^{\mathrm b})}
+ =\kappa_{\mathrm b}\norm{(I-E_i^{\mathrm b})J_{\mathrm b}v_i}
+ \le\frac{\kappa_{\mathrm b}\delta}{g_i-\delta}.
+\end{equation}
+Moreover, for any step $1\le j\le k$ and any unit eigenvector $T_jy=\theta y$
+($T_j=T_k(1:j,1:j)$, $\norm y=1$), put $\zeta=\beta_j|e_j^Ty|$ and
+$x=Q(:,1:j)y=D_{\mathrm b}U_{\mathrm b}(:,1:j)y$. Then
+\begin{equation}\label{eq:scalarcert}
+ \dist(\theta,\spec A)\le\delta+\zeta,\qquad
+ \lambda_1-\delta\le\theta\le\lambda_N+\delta,
+\end{equation}
+and the physical residual and eigenvector angle (for $\nu:=\norm x>0$, $N\ge2$,
+and $\gamma_i(\theta):=\min_{\ell\ne i}|\lambda_\ell-\theta|>0$) satisfy
+\begin{equation}\label{eq:balanced-angle}
+ \norm{(A-\theta I)x}\le\sqrt{k+1}\,\delta+\zeta\le\kappa_{\mathrm b}\delta+\zeta,\qquad
+ \sin\angle(x,v_i)\le\frac{\sqrt{k+1}\,\delta+\zeta}{\nu\,\gamma_i(\theta)}
+ \le\frac{\kappa_{\mathrm b}\delta+\zeta}{\nu\,\gamma_i(\theta)}.
+\end{equation}
+\end{corollary}
+
+Physical eigenvector accuracy and repeated directions can also be certified
+directly in $\R^N$ from the local recurrence residual $F$, without choosing any
+lifted space:
+
+\begin{theorem}[Direct $\R^N$ recovered Ritz residual and localization]\label{thm:residual}
+\resultorigin{Elementary consequence of~\eqref{eq:matrixrec} and orthogonal eigendecomposition. Proof in Appendix~\ref{app:proofs-finite}.}
+
+Let $T_ky=\theta y$, $\norm y=1$, and $x=Q_ky\ne0$. Then
+\begin{equation}\label{eq:residual}
+ (A-\theta I)x=\beta_kq_{k+1}e_k^Ty+Fy,\qquad
+ r_{\mathrm{phys}}:=\frac{\norm{(A-\theta I)x}}{\norm x}
+ \le\frac{\beta_k|e_k^Ty|+\norm{Fy}}{\norm{Q_ky}}
+ \le\frac{\beta_k|e_k^Ty|+\norm F}{\norm{Q_ky}},
+\end{equation}
+so $\dist(\theta,\spec A)\le r_{\mathrm{phys}}$. If
+$g_i(\theta)=\min_{\ell\ne i}|\lambda_\ell-\theta|>0$, then for $z=x/\norm x$,
+\begin{equation}\label{eq:angle}
+ \sin\angle(x,v_i)=\norm{(I-\Pi_i)z}\le\frac{r_{\mathrm{phys}}}{g_i(\theta)}.
+\end{equation}
+The same formulas hold for raw stored columns $\widehat Q_ky$, using $\widehat F$
+and multiplying $\beta_k|e_k^Ty|$ by $\norm{\widehat q_{k+1}}$.
+\end{theorem}
+
+\begin{corollary}[Repeated simple-eigenvector directions]\label{cor:overlap}
+\resultorigin{Elementary consequence of Theorem~\ref{thm:residual} and inner-product geometry. Proof in Appendix~\ref{app:proofs-finite}.}
+
+Suppose two normalized physical Ritz vectors $z_1,z_2\in\R^N$ satisfy
+$\norm{(I-\Pi_i)z_j}\le t_j<1$ (via either Corollary~\ref{cor:balanced-ritz} or
+Theorem~\ref{thm:residual}). Then
+\begin{equation}\label{eq:overlap}
+ |z_1^Tz_2|\ge\sqrt{1-t_1^2}\sqrt{1-t_2^2}-t_1t_2,
+\end{equation}
+and in particular $|z_1^Tz_2|\ge1-2t^2$ whenever $t_1,t_2\le t$.
+\end{corollary}
+
+\subsection{Pure Plato's cave: exact zero-leak continuous realizations and one universal operator}
+\label{sec:simultaneous}
+
+We now state the exact zero-leak continuous realizations, keeping raw stored
+columns $V=\widehat Q$, exact compression to $A$, and exact band-to-eigenline
+correspondence ($DE_i=\Pi_iD$). Assume $N\ge2$ and
+\begin{equation}\label{eq:separation}
+ \beta_1,\ldots,\beta_k>0,\qquad
+ r=\delta+\eta<\tfrac12\min_{i\ne j}|\lambda_i-\lambda_j|,
+ \qquad \eta>0,
+\end{equation}
+where $\delta$ is any admissible finite radius from Theorems~\ref{thm:finite},
+\ref{thm:optimal}, or~\ref{thm:prior}, $I_i=[\lambda_i-r,\lambda_i+r]$, and
+$\Lambda=\bigcup_{i=1}^N I_i$ (for $N=1$, omit the gap inequality).
+
+\begin{theorem}[Simultaneous continuous realization: one operator, one projection, zero leak]
+\label{thm:simultaneous}
+\resultorigin{Construction developed here using \cite[Theorem~5.7]{Chen2026}, \cite[Theorem~2.5 and Corollary~3.1]{diDio2025}, \cite[Theorem~21 and eqs.~(16)--(18)]{WangXu2021}, and \cite[p.~322, defect formula $(I-T^*T)^{1/2}$]{Schaeffer1955}. Proof in Appendix~\ref{app:proofs-plato}.}
+
+Under~\eqref{eq:separation}, let $V\in\R^{N\times m}$ be any prescribed matrix,
+in particular the \emph{raw stored} matrix $\widehat Q$. There exist a real
+Hilbert space $\Hh$, a bounded self-adjoint operator $\Acal$, orthonormal exact
+Lanczos vectors $\phi_1,\ldots,\phi_m$ reproducing $\alpha_1,\ldots,\alpha_k$
+and $\beta_1,\ldots,\beta_k$, isometries $J,L:\R^N\to\Hh$, a scalar $0<c\le1/2$,
+and $D=J^*/c:\Hh\to\R^N$ with $DL=I_N$ and oblique projection $P=LD$ such that,
+with $E_i=\mathbf1_{I_i}(\Acal)$,
+\begin{align}
+ \spec(\Acal)&=\Lambda\quad\hbox{with purely absolutely continuous spectrum},
+ \label{eq:sim-spectrum}\\
+ J^*\phi_j&=cV(:,j),\qquad J^*\Acal J=A,
+ \label{eq:sim-J}\\
+ E_iJ&=J\Pi_i,\qquad J^*E_i=\Pi_iJ^*,\qquad
+ J^*E_iJ=\Pi_i,\label{eq:sim-band}\\
+ D\phi_j&=V(:,j),\qquad P\phi_j=LV(:,j),\label{eq:sim-run}\\
+ L^*\Acal L&=A,\qquad D\Acal L=A,\label{eq:sim-compress}\\
+ E_iL&=L\Pi_i,\qquad DE_i=\Pi_iD,\label{eq:sim-oblique-band}\\
+ PE_i&=E_iP,\qquad P(E_i\Hh)=L\ran\Pi_i,\qquad
+ \norm P=\norm D=1/c.\label{eq:sim-projection}
+\end{align}
+All band widths equal $2r$. Explicitly, if $w>0$ is a representing probability
+density on $\Lambda$ matching the spectral moments of $(B,U_+e_1)$ through
+degree $2k$ with orthonormal polynomials $p(t)=(p_0(t),\ldots,p_k(t))^T$,
+$G_i=\int_{I_i}p(t)p(t)^Tw(t)\,dt\succ0$, and $H_i=(V^Tv_i)^TG_i^{-1}(V^Tv_i)$,
+then $c=1/(2\sqrt{\max(1,H_1,\ldots,H_N)})$ is admissible (Appendix~\ref{app:proofs-plato}).
+\end{theorem}
+
+\begin{corollary}[Certified widths and commutator identities for the simultaneous model]
+\label{cor:sim-width}
+\resultorigin{Consequence of Theorems~\ref{thm:prior} and~\ref{thm:simultaneous}. Proof in Appendix~\ref{app:proofs-plato}.}
+
+Theorem~\ref{thm:simultaneous} holds for any radius satisfying~\eqref{eq:separation}
+with
+\begin{equation}\label{eq:sim-width}
+ r=\norm E_F+\eta,\quad\hbox{or}\quad r=C_k\eps a+\eta,
+\end{equation}
+giving under the dense-kernel conditions~\eqref{eq:epsu} the explicit full width
+\begin{equation}\label{eq:sim-machine-width}
+ 2r=768k^2\bigl(1+4\sqrt{2/3}\,k(k+1)\bigr)
+ \frac{(N+2)u}{1-(N+2)u}\rho(A)a+2\eta.
+\end{equation}
+The same realization satisfies
+\begin{equation}\label{eq:sim-commutator}
+ \norm{\Acal J-JA}\le r,\qquad
+ \norm{\Acal L-LA}\le r,\qquad
+ \norm{D\Acal-AD}\le r/c,
+\end{equation}
+and for $V=\widehat Q$ reproduces the raw local errors via
+$(AD-D\Acal)\phi_j=\widehat f_j$ ($1\le j\le k$).
+\end{corollary}
+
+\label{sec:fixed-operator}
+Strengthening the quantifier order from one Hilbert-space operator per run to
+\emph{one fixed scalar operator for an entire class of runs} yields Plato's Cave
+Theorem:
+
+\begin{theorem}[Plato's Cave Theorem: one fixed scalar operator for all admissible runs]
+\label{thm:fixed-operator}
+\resultorigin{Strengthening of Theorem~\ref{thm:simultaneous}; uses \cite[Theorem~2.5 and Corollary~3.1]{diDio2025} and \cite[Theorem~3.1 and the cyclic representation at eqs.~(3.62)--(3.64)]{Teschl2009}. Proof in Appendix~\ref{app:proofs-plato}.}
+
+Fix $A=A^T\in\R^{N\times N}$ with simple eigenvalues and orthonormal
+eigenvectors $v_i$. Let $\mathcal S$ index any collection of nonterminated
+$k$-step runs with recorded coefficients $\alpha_j^{(s)},\beta_j^{(s)}$ and
+target matrices $V_s\in\R^{N\times(k+1)}$ (in particular the raw columns
+$V_s=[\widehat q_1^{(s)},\ldots,\widehat q_{k+1}^{(s)}]$), each having an
+admissible certificate $\delta_s$ from Theorem~\ref{thm:finite}
+or~\ref{thm:optimal}. Fix $\delta_*\ge0$ and $r$ satisfying (omitting the gap
+bound when $N=1$)
+\begin{equation}\label{eq:uniform-bands}
+ \delta_s\le\delta_*<r,\qquad
+ 2r<\min_{i\ne j}|\lambda_i-\lambda_j|,\qquad
+ I_i=[\lambda_i-r,\lambda_i+r],\quad \Lambda=\bigcup_{i=1}^N I_i.
+\end{equation}
+Define, independently of $s\in\mathcal S$,
+\begin{equation}\label{eq:fixed-operator}
+ \boxed{\Hh_*=L^2(\Lambda,dt),\qquad
+ (\Acal_*f)(t)=t f(t),\qquad E_if=\mathbf1_{I_i}f.}
+\end{equation}
+Then $\Acal_*$ is bounded and self-adjoint on $\Hh_*$ with its ordinary Lebesgue
+inner product, has purely absolutely continuous spectrum $\spec(\Acal_*)=\Lambda$
+of minimal uniform spectral multiplicity one, and satisfies
+$\norm{\Acal_*}=\norm A+r$.
+
+For each $s\in\mathcal S$, choose a positive density $w_s$ on $\Lambda$
+matching the moments of its certified finite model $(B_s,U_{+,s}e_1)$ through
+degree $2k$. Write $p^{(s)}=(p_0^{(s)},\ldots,p_k^{(s)})^T$ for the column
+of its first $k+1$ orthonormal polynomials and define $G_{i,s}=\int_{I_i}p^{(s)}(t)p^{(s)}(t)^Tw_s(t)\,dt\succ0$ and
+$H_{i,s}=(V_s^Tv_i)^TG_{i,s}^{-1}(V_s^Tv_i)$. Put
+$c_s=1/\sqrt{5\max(1,H_{1,s},\ldots,H_{N,s})}$.
+There exist a unit start $b_s\in\Hh_*$, an orthonormal Lanczos sequence
+$\phi_1^{(s)},\ldots,\phi_{k+1}^{(s)}$ from $b_s$ reproducing
+$\alpha_j^{(s)},\beta_j^{(s)}$, and isometries $J_s,L_s:\R^N\to\Hh_*$.
+With $D_s=J_s^*/c_s$ and $P_s=L_sD_s$, they satisfy
+$D_sL_s=I_N$, $\norm{P_s}=\norm{D_s}=1/c_s$, and
+\begin{align}
+ D_s\phi_j^{(s)}&=V_s(:,j),&
+ P_s\phi_j^{(s)}&=L_sV_s(:,j),\label{eq:universal-observe}\\
+ J_s^*\Acal_*J_s=L_s^*\Acal_*L_s&=A,&D_s\Acal_*L_s&=A,\label{eq:universal-compress}\\
+ E_iJ_s=J_s\Pi_i,\quad E_iL_s&=L_s\Pi_i,&D_sE_i&=\Pi_iD_s,\label{eq:universal-band}\\
+ P_sE_i&=E_iP_s,&P_s(E_i\Hh_*)&=L_s\ran\Pi_i.\label{eq:universal-project}
+\end{align}
+If all targets share the same initial column $q_{\mathrm{init}}=V_s(:,1)$, then
+$D_sb_s=q_{\mathrm{init}}$ for all $s\in\mathcal S$. Thus the quantifier order
+\begin{equation}\label{eq:universal-quantifiers}
+ \exists(\Hh_*,\Acal_*,E_1,\ldots,E_N)\quad
+ \forall s\in\mathcal S\quad
+ \exists(b_s,J_s,L_s,D_s)
+\end{equation}
+holds in scalar $L^2(\Lambda,dt)$ without increasing band width $2r$ or spectral
+multiplicity.
+\end{theorem}
+
+In this zero-leak realization, every nonzero $z\in E_i\Hh_*$ with $D_sz\ne0$ has
+normalized physical shadow $\pm v_i$ exactly, while for an exact model Ritz
+vector $\psi=\sum_{j=1}^k y_j\phi_j^{(s)}$ ($T_ky=\theta y$, $\norm y=1$,
+$\zeta=\beta_k|e_k^Ty|$, $N\ge2$, $s_i(\theta):=\dist(\theta,\Lambda\setminus I_i)>0$),
+spectral integration yields (Appendix~\ref{app:proofs-plato})
+\begin{equation}\label{eq:samemodellocal}
+ \norm{(I-E_i)\psi}\le\frac{\zeta}{s_i(\theta)},\qquad
+ \frac{\norm{(I-\Pi_i)D_s\psi}}{\norm{D_s\psi}}
+ \le\frac{\zeta}{c_s\,s_i(\theta)\norm{D_s\psi}},\quad D_s\psi\ne0.
+\end{equation}
+Equation~\eqref{eq:samemodellocal} shows why the factor $1/c_s=\norm{D_s}$
+cannot be ignored: extreme ill-conditioning of $D_s$ can overwhelm small lifted
+band leakage $(I-E_i)\psi$.
+
+Two structural clarifications bring out both the mathematical content and the
+scope of Theorem~\ref{thm:fixed-operator}. First, simply prescribing a bounded
+linear map on $k+1$ orthonormal vectors in $\Hh_*$ is elementary; what gives
+Theorem~\ref{thm:fixed-operator} mathematical teeth is meeting all structural
+constraints simultaneously on one fixed scalar multiplication operator $\Acal_*$:
+exact $k$-step Lanczos dynamics, exact band isolation $D_sE_i=\Pi_iD_s$, an
+isometric right inverse $D_sL_s=I_N$ ($D_s=J_s^*/c_s$), and exact compressions
+to $A$~\eqref{eq:universal-compress}. Conversely, because changing $D_s$ realizes
+an \emph{arbitrary} target matrix $V_s$ for the same recorded scalar recurrence,
+the universal realization is compatible with arbitrary physical Ritz angles and
+leaves physical directions undetermined unless $\norm{D_s}$ or the physical
+recurrence residual $F_{V_s}$ is independently bounded.
+
+Second, for a fixed run $s$, target $V_s$, and representing density $w_s>0$ with
+$H_{i,s}$ as in Theorem~\ref{thm:fixed-operator}, put
+$M_s:=\max\{1,\max_{1\le i\le N}\sqrt{H_{i,s}}\}$. If $\kappa_{*,s}$ denotes the
+infimum of $\norm D$ over realizations satisfying the conclusions of
+Theorem~\ref{thm:fixed-operator} for $(w_s,V_s)$---or even over any exact
+self-adjoint realization with starting spectral measure $w_s(t)\,dt$ satisfying
+only $D\phi_j^{(s)}=V_s(:,j)$, $v_i^TD=v_i^TDE_i$, and $DL=I_N$ for an isometry
+$L$---then (Appendix~\ref{app:proofs-plato})
+\begin{equation}\label{eq:sqrt5-opt-report}
+ M_s\le\kappa_{*,s}\le\sqrt{5}\,M_s
+\end{equation}
+(and $M_s\le\kappa_{*,s}\le2M_s$ in Theorem~\ref{thm:simultaneous}). Thus, for a
+fixed density, our construction is within $\sqrt{5}$ of the minimum possible
+zero-leak observation norm; Theorems~\ref{thm:fixed-operator}
+and~\ref{thm:obstruction} then pair together to show that while the ideal cave
+operator can realize any target $V_s$, realizing an actual inexact Lanczos
+trajectory at zero leakage can be extraordinarily expensive.
+
+\subsection{Conditioning obstructions, incoming-leakage and Jordan tradeoffs, and continuous smearing}
+\label{sec:obstruction}
+
+We next state the model-independent lower bounds on $\norm P=\norm D$ under
+exact band isolation, followed by the exact local-error mechanism, the
+incoming-leakage relaxation, the analysis of infinite-multiplicity and
+non-self-adjoint Jordan alternatives, and the continuous leaky companion.
+
+\begin{theorem}[Polynomial and Chebyshev multi-band obstruction]\label{thm:obstruction}
+\resultorigin{Application of \cite[Theorem~3.1, eqs.~(3.18)--(3.19)]{Teschl2009}, \cite[eq.~(18.5.1)]{DLMF}, and \cite[eqs.~(2.1)--(2.2)]{GolubWelsch1969}. Proof in Appendix~\ref{app:proofs-obstruction}.}
+
+Suppose $\Acal$ is bounded and self-adjoint on $\Hh$, $r>0$,
+$I_i=[\lambda_i-r,\lambda_i+r]$, exact Lanczos from unit $b=\phi_1$ produces
+$\phi_j=p_{j-1}(\Acal)b$ ($1\le j\le m$, writing $p(t)=(p_0(t),\ldots,p_k(t))^T$
+for the recurrence polynomial vector) with the prescribed coefficients,
+$E_i=\mathbf1_{I_i}(\Acal)$, and a bounded map $D:\Hh\to\R^N$ satisfies
+$D\phi_j=V(:,j)$ with $\kappa=\norm D$. Let $Z_m\in\R^{m\times m}$ be symmetric
+tridiagonal with diagonal $(\alpha_1,\ldots,\alpha_k,0)$ and off-diagonal
+$(\beta_1,\ldots,\beta_k)$, and let $T_d(\cos\vartheta)=\cos(d\vartheta)$ denote
+the degree-$d$ Chebyshev polynomial.
+\begin{enumerate}[label=(\roman*)]
+\item \emph{Single-band bounds.} For any fixed $i$ such that $v_i^TD=v_i^TDE_i$
+(without requiring disjointness of distinct bands) and every polynomial
+$h(t)=p(t)^Tz$ of degree at most $k$,
+\begin{equation}\label{eq:polynomial-obstruction}
+ |v_i^TVz|\le\kappa\,\norm{E_i b}\max_{t\in I_i}|h(t)|
+ \le\kappa\max_{t\in I_i}|h(t)|.
+\end{equation}
+Setting for $1\le d\le k$
+\begin{equation}\label{eq:ell}
+ z_{i,d}=\left(\frac{Z_m-\lambda_i I}{a}\right)^d e_1,
+ \qquad \ell_{i,d}=v_i^TVz_{i,d},\qquad a=\norm A>0,
+\end{equation}
+gives the monomial lower bounds
+\begin{equation}\label{eq:width-norm}
+ \kappa\ge|\ell_{i,d}|(a/r)^d,\qquad\text{and for }\kappa>0,\quad
+ r\ge a\left(\frac{|\ell_{i,d}|}{\kappa}\right)^{1/d}.
+\end{equation}
+For any test radius $r_0\ge r$, define $t_{i,0}(r_0)=e_1$,
+$t_{i,1}(r_0)=r_0^{-1}(Z_m-\lambda_iI)e_1$,
+$t_{i,d}(r_0)=2r_0^{-1}(Z_m-\lambda_iI)t_{i,d-1}(r_0)-t_{i,d-2}(r_0)$
+($2\le d\le k$), and $\tau_{i,d}(r_0)=v_i^TVt_{i,d}(r_0)$. Then
+\begin{equation}\label{eq:chebyshev-single}
+ \kappa\ge\max_{0\le d\le k}|\tau_{i,d}(r_0)|;
+\end{equation}
+hence $|\tau_{i,d}(r_0)|>\kappa_0$ forces strictly $r>r_0$ whenever
+$\kappa\le\kappa_0$.
+\item \emph{Multi-band $\ell^2$ bound.} If $DE_i=\Pi_iD$ for all $1\le i\le N$
+and $I_1,\ldots,I_N$ are pairwise disjoint, then
+\begin{equation}\label{eq:chebyshev-multiband}
+ \boxed{\kappa\ge\left(\sum_{i=1}^N\max_{0\le d\le k}|\tau_{i,d}(r)|^2\right)^{1/2}.}
+\end{equation}
+\end{enumerate}
+The same lower bounds apply to $1/c$ when $J^*\phi_j=cV(:,j)$ ($J^*J=I_N$,
+$J^*E_i=\Pi_iJ^*$) and to $\norm P$ when $P=LD$ ($L^*L=I_N$).
+\end{theorem}
+
+Even in a two-step admissible kernel-perturbation example
+(Proposition~\ref{prop:twostep} in Appendix~\ref{app:prelim}), Theorem~\ref{thm:obstruction}
+excludes any simultaneous linear-in-error radius $r\le M_0\tau\norm A$ (for fixed
+$M_0>0$) and
+uniformly bounded $\kappa$ as $\tau\to0$. Our next theorem explains the exact
+algebraic origin of $\ell_{i,d}$ and determines precisely what changes when one
+relaxes zero leakage, allows infinite-multiplicity point spectrum, or drops
+self-adjointness in favor of Jordan/shift blocks:
+
+\begin{theorem}[Local-error defect identity, incoming-leakage relaxation, and Jordan-block tradeoff]
+\label{thm:leak-jordan}
+\resultorigin{Derived here using the three-term recurrence, \cite[Theorem~3.1]{Teschl2009}, and \cite[p.~322, defect formula $(I-T^*T)^{1/2}$]{Schaeffer1955}. Proof in Appendix~\ref{app:proofs-obstruction}.}
+
+Let $A=A^T\in\R^{N\times N}$, $V\in\R^{N\times m}$, $F_V=AV_k-V\Tb$, $Z_m$, $z_{i,d}$, and $\ell_{i,d}$
+be as in Section~\ref{sec:notation} and Theorem~\ref{thm:obstruction}, with
+$\beta_1,\ldots,\beta_k>0$ and $w_{i,d-1}:=((Z_m-\lambda_iI)/a)^{d-1}e_1$
+($1\le d\le k$).
+\begin{enumerate}[label=(\roman*)]
+\item \emph{Exact local-error representation.} For all $1\le i\le N$ and
+$1\le d\le k$, the final coordinate $(w_{i,d-1})_m$ vanishes and
+\begin{equation}\label{eq:ell-from-F}
+ \boxed{\ell_{i,d}=-\frac1a\,v_i^TF_V\,(w_{i,d-1})_{1:k}.}
+\end{equation}
+In particular, $\ell_{i,d}$ is a polynomially weighted combination of the local
+recurrence residuals $F_V$: it vanishes when $F_V=0$, while
+upper bounds on $\norm{F_V}$ alone cannot force $|\ell_{i,d}|>0$ a priori.
+\item \emph{Quantitative incoming-leakage relaxation.} Under the setup of
+Theorem~\ref{thm:obstruction} \emph{without} assuming $v_i^TD=v_i^TDE_i$, set
+$\eps_i:=\norm{v_i^TD(I-E_i)}$ and $\kappa:=\norm D$. For every polynomial
+$h(t)=p(t)^Tc$ of degree at most $k$ ($c\in\R^m$),
+\begin{equation}\label{eq:poly-leak}
+ |v_i^TVc|\le\kappa\,\norm{E_ib}\max_{t\in I_i}|h(t)|
+ +\eps_i\,\norm{(I-E_i)h(\Acal)b}
+ \le\kappa\max_{t\in I_i}|h(t)|+\eps_i\norm c_2,
+\end{equation}
+and in particular, for $c=z_{i,d}$ ($1\le d\le k$),
+\begin{equation}\label{eq:monomial-leak}
+ \boxed{|\ell_{i,d}|\le\kappa\left(\frac r a\right)^d+\eps_i\norm{z_{i,d}}_2.}
+\end{equation}
+\item \emph{Invariance under self-adjoint point spectrum and infinite multiplicity.}
+Theorem~\ref{thm:obstruction} holds for every bounded self-adjoint $\Acal$
+(continuous, discrete, singular, or mixed), including arbitrary finite- or
+infinite-dimensional eigenspaces $\mathcal V_i:=\ker(\Acal-\lambda_iI)$. If
+$P_{\mathcal V_i}$ is the orthogonal projection onto $\mathcal V_i$, then
+$(\Acal-\lambda_iI)^dP_{\mathcal V_i}b=0$ for $d\ge1$, tightening~\eqref{eq:width-norm}
+under $v_i^TD=v_i^TDE_i$ to
+\begin{equation}\label{eq:point-tighten}
+ |\ell_{i,d}|\le\kappa\left(\frac r a\right)^d
+ \sqrt{\norm{E_ib}^2-\norm{P_{\mathcal V_i}b}^2}\qquad(1\le d\le k).
+\end{equation}
+If $\spec(\Acal)\subseteq\{\lambda_1,\ldots,\lambda_N\}$ ($r=0$, even with
+$\dim\mathcal V_i=\infty$), exact Lanczos from any $b$ terminates in at most
+$N$ steps and forces $\ell_{i,d}=0$ ($1\le d\le k$) whenever $v_i^TD=v_i^TDE_i$.
+\item \emph{Non-self-adjoint Jordan / shift realizations and conservation of ill-conditioning.}
+Suppose a (possibly non-self-adjoint) bounded operator $\Acal$ on $\Hh$
+generates orthonormal $\phi_1,\ldots,\phi_m$ ($\phi_1=b$, $\phi_0=0$) via
+$\Acal\phi_j=\beta_{j-1}\phi_{j-1}+\alpha_j\phi_j+\beta_j\phi_{j+1}$
+($1\le j\le k$), with $D\phi_j=V(:,j)$. If $E_i$ is a bounded projection
+satisfying $\Acal E_i=E_i\Acal=(\lambda_iI+N_i)E_i$
+($N_i:=(\Acal-\lambda_iI)|_{\ran E_i}$) and $v_i^TD=v_i^TDE_i$, then
+\begin{equation}\label{eq:jordan-tradeoff}
+ \boxed{\norm D\,\norm{E_ib}\,\norm{N_i}^d
+ \ge\norm D\,\norm{E_ib}\,\norm{N_i^d}\ge a^d|\ell_{i,d}|
+ \qquad(1\le d\le k).}
+\end{equation}
+Conversely, for any $V\in\R^{N\times m}$ there exist $\Hh=\bigoplus_{i=1}^N\Hh_i$
+(orthogonal block projections $E_i$, with $\dim\Hh_i=k+4$ or $\Hh_i$
+isometrically isomorphic, $\Hh_i\cong\ell^2(\mathbb N)$, to the square-summable
+sequence space over $\mathbb N=\{1,2,\ldots\}$),
+$\Acal=\bigoplus_{i=1}^N(\lambda_iI+N_i)$ with nilpotent $N_i^{k+1}=0$ (or
+infinite-dimensional quasinilpotent $\spec(N_i)=\{0\}$) so that
+$\spec(\Acal)=\{\lambda_1,\ldots,\lambda_N\}$ ($r=0$), an exact three-term
+orthonormal Lanczos sequence $\phi_1,\ldots,\phi_m$, isometries $J,L$, and
+$D=J^*/c$, $P=LD$ ($DL=I_N$) satisfying $D\phi_j=V(:,j)$,
+$J^*\Acal J=L^*\Acal L=D\Acal L=A$, $E_iJ=J\Pi_i$, $E_iL=L\Pi_i$, $DE_i=\Pi_iD$,
+and moderate projection norm
+\begin{equation}\label{eq:jordan-moderate}
+ \norm P=\norm D=\frac1c=\sqrt{2N}\max(1,\norm V_2),
+\end{equation}
+whose blocks necessarily satisfy $\norm{N_i}\ge\norm{N_i^d}^{1/d}\ge a(|\ell_{i,d}|/\norm D)^{1/d}$.
+\end{enumerate}
+\end{theorem}
+
+Finally, if one insists on \emph{purely absolutely continuous} self-adjoint
+spectrum on $\Lambda$ while relaxing exact band isolation, continuous smearing
+eliminates the exponential $(a/r)^k$ dependence from $\norm P$:
+
+\begin{proposition}[Purely continuous realization with explicit norm and approximate band correspondence]
+\label{prop:continuous-balanced}
+\resultorigin{Continuous smearing completion developed here from Theorem~\ref{thm:continuous} and \cite[Theorem~3.1, eq.~(3.18)]{Teschl2009}. Proof in Appendix~\ref{app:proofs-obstruction}.}
+
+Assume $\beta_1,\ldots,\beta_k>0$, let $\delta\ge\norm\Delta$ be any certified
+finite radius, let $\eta>0$, and put $r=\delta+\eta$ and
+$\Lambda=\bigcup_{i=1}^N[\lambda_i-r,\lambda_i+r]$. For any $V\in\R^{N\times m}$,
+set $M_V=\max(1,\norm V)$ and
+\begin{equation}\label{eq:cac}
+ \alpha=\frac{\eta}{2(2a+r+\eta)}<\frac12,\qquad
+ c_{\mathrm{ac}}=\frac{\alpha}{M_V},\qquad
+ \kappa_{\mathrm{ac}}=\frac1{c_{\mathrm{ac}}}=\frac{2(2a+r+\eta)\max(1,\norm V)}{\eta}.
+\end{equation}
+There exist a real Hilbert space $\Hh_{\mathrm{ac}}$, a bounded self-adjoint
+operator $\Acal_{\mathrm{ac}}$ with purely absolutely continuous spectrum
+$\spec(\Acal_{\mathrm{ac}})=\Lambda$, an exact orthonormal Lanczos sequence
+$\widetilde\phi_1,\ldots,\widetilde\phi_m$ with the recorded coefficients,
+isometries $J_{\mathrm{ac}},L_{\mathrm{ac}}:\R^N\to\Hh_{\mathrm{ac}}$, and
+$D_{\mathrm{ac}}=J_{\mathrm{ac}}^*/c_{\mathrm{ac}}$ with
+$D_{\mathrm{ac}}L_{\mathrm{ac}}=I_N$ and $P_{\mathrm{ac}}=L_{\mathrm{ac}}D_{\mathrm{ac}}$
+satisfying
+\begin{align}
+ J_{\mathrm{ac}}^*\widetilde\phi_j&=c_{\mathrm{ac}}V(:,j),&
+ D_{\mathrm{ac}}\widetilde\phi_j&=V(:,j),&
+ P_{\mathrm{ac}}\widetilde\phi_j&=L_{\mathrm{ac}}V(:,j),\label{eq:ac-bal-obs}\\
+ J_{\mathrm{ac}}^*\Acal_{\mathrm{ac}}J_{\mathrm{ac}}&=A,&
+ L_{\mathrm{ac}}^*\Acal_{\mathrm{ac}}L_{\mathrm{ac}}&=A,&
+ D_{\mathrm{ac}}\Acal_{\mathrm{ac}}L_{\mathrm{ac}}&=A,\label{eq:ac-bal-comp}\\
+ \norm{\Acal_{\mathrm{ac}}J_{\mathrm{ac}}-J_{\mathrm{ac}}A}&\le\eta,&
+ \norm{\Acal_{\mathrm{ac}}L_{\mathrm{ac}}-L_{\mathrm{ac}}A}&\le\eta,&
+ \norm{P_{\mathrm{ac}}}&=\norm{D_{\mathrm{ac}}}=\kappa_{\mathrm{ac}}.\label{eq:ac-bal-norm}
+\end{align}
+When the bands $I_i=[\lambda_i-r,\lambda_i+r]$ are disjoint and
+$E_i^{\mathrm{ac}}=\mathbf1_{I_i}(\Acal_{\mathrm{ac}})$, both $J_{\mathrm{ac}}$
+and $L_{\mathrm{ac}}$ satisfy
+\begin{equation}\label{eq:ac-bal-leak}
+ \norm{(I-E_i^{\mathrm{ac}})J_{\mathrm{ac}}v_i}\le\frac{\eta}{g_i-r},\qquad
+ \norm{(I-\Pi_i)J_{\mathrm{ac}}^*E_i^{\mathrm{ac}}}
+ \le\left(\sum_{j\ne i}\frac{\eta^2}{(|\lambda_j-\lambda_i|-r)^2}\right)^{1/2}.
+\end{equation}
+\end{proposition}
+
+As analyzed in Appendix~\ref{app:proofs-obstruction}, multiplying~\eqref{eq:ac-bal-leak}
+by $\kappa_{\mathrm{ac}}=1/c_{\mathrm{ac}}=2(2a+r+\eta)M_V/\eta$ cancels $\eta$ in the
+product bound $\norm{(I-\Pi_i)D_{\mathrm{ac}}E_i^{\mathrm{ac}}}\le2(2a+r+\eta)M_Vb_i$
+($b_i=(\sum_{j\ne i}(|\lambda_j-\lambda_i|-r)^{-2})^{1/2}$). Hence
+Proposition~\ref{prop:continuous-balanced} eliminates exponential $(a/r)^k$
+norm growth and achieves small isometric-embedding leakage, whereas simultaneous
+$\sqrt{2(k+1)}$ observation norm and $\delta/(g_i-\delta)$ observed leakage scaling is
+presently established in the finite balanced model (Theorem~\ref{thm:balanced}
+and Corollary~\ref{cor:balanced-ritz}).
+
+\section{Discussion and relation to prior literature}
+\label{sec:discussion}
+
+We place our results in uniform notation
+alongside established finite-precision Lanczos, matrix-completion, and
+operator-dilation results, and make precise why controlled cross-band leakage
+does not defeat the purpose of an exact lifted model.
+
+\subsection{Scalar clustered-spectrum theory, standard backward error, and augmented stability}
+\begin{enumerate}
+\item \emph{Reproducing $T_k$ alone versus reproducing the recorded vector process.}
+A nonorthogonal vector sequence cannot itself be the basis of a nonterminated
+exact symmetric Lanczos run in the standard Euclidean inner product on $\R^N$,
+nor can an exact run in $\R^N$ produce more than $N$ orthonormal vectors.
+However, for $k\le N$, the scalar tridiagonal matrix $T_k$ \emph{alone} can
+always be reproduced in $\R^N$ by some symmetric $N\times N$ matrix---namely
+$V_0(T_k\oplus C)V_0^T$ for a suitable orthogonal $V_0$ matching the starting
+direction. That matrix generally cannot lie close to $A$ once duplicate Ritz
+values have small residuals near a simple eigenvalue $\lambda_i$ (since Weyl's
+inequality keeps the eigenvalues of any small symmetric perturbation of $A$
+simple and separated). Likewise, saying that ``ordinary backward error fails''
+must be qualified: individual converged physical Ritz pairs $(\theta,z)$ can
+still have tiny standard $N\times N$ backward error $\norm{(A-\theta I)z}$.
+Contrasting standard backward stability of individual pairs
+with lifted stability of the vector sequence, what requires lifting to a larger space is
+representing the \emph{entire recorded process}---its nonorthogonal vectors and
+its continuation past $k>N$---as an exact orthogonal run near a repeated-copy
+enlargement of $A$.
+
+\item \emph{Independence of $T_j$ from the observation map, Ritz containment, and polynomial convergence.}
+Once $(B_{\mathrm b},U_{\mathrm b}e_1)$ (or $(\Acal,b)$) is fixed, changing the
+observation map does not alter the exact Lanczos coefficients or any prefix
+$T_j$ (Proposition~\ref{prop:fixed-start}). Hence observation leakage does not
+affect exact reproduction of the Ritz-value history, and classical
+polynomial minimax analysis on narrow spectral intervals
+applies directly to $(B_{\mathrm b},U_{\mathrm b}e_1)$ (as a property of the
+lifted scalar process rather than a new consequence
+of vector recovery). At the same time, spectral containment
+$\spec(B_{\mathrm b})\subset\Lambda_\delta$ does \emph{not} confine every Ritz
+value to $\Lambda_\delta$: for example, $B=\diag(1,3)$ with
+$b=(1,1)^T/\sqrt2$ gives $T_1=[2]$ right in the midpoint of the spectral gap.
+Corollary~\ref{cor:balanced-ritz} gives~\eqref{eq:scalarcert}; Chen proves the
+step-$k$ counterpart for his lifted model~\cite[proof of Theorem~5.10]{Chen2026}. At step $j\le k$,
+\[
+ \dist(\theta,\spec A)\le\delta+\zeta,\qquad \zeta=\beta_j|e_j^Ty|.
+\]
+Thus ghosts with small lifted residuals $\zeta$ lie within $\delta+\zeta$ of
+$\spec(A)$. Furthermore, the lifted pair $(B_{\mathrm b},U_{\mathrm b}e_1)$
+\emph{reproduces} the recorded ghost appearance times; band intervals alone do
+not \emph{predict} those times independently of the starting vector's cluster
+weights.
+
+\item \emph{Loss of orthogonality and Paige's commutator constraint.}
+The triangular commutator of Lemma~\ref{lem:commutator} relates overlap to the
+Ritz residual through its terminal boundary term. Compare Paige's Gram identity
+\cite[eqs.~(21)--(23)]{Paige1976}, his convergence estimate
+\cite[eq.~(3.9) and Theorem~3.1]{Paige1980}, and Chen's product estimate
+\cite[Theorem~4.1]{Chen2026}. For any unit eigenvector $T_ky=\theta y$,
+\begin{equation}\label{eq:paigeidentity}
+ |(Q_ky)^Tq_{k+1}|\,\beta_k|e_k^Ty|=|y^TMy|\le\mu,
+\end{equation}
+because $y^T(T_kR_k-R_kT_k)y=0$, leaving only the rank-one boundary term of
+$M$. Large overlap between $q_{k+1}$ and $Q_ky$ therefore requires $\beta_k|e_k^Ty|$
+to be small relative to the measured local error $\mu$.
+
+\item \emph{Normalized versus raw columns and the role of recovered vector lengths.}
+In the finite balanced model, $D_{\mathrm b}U_{\mathrm b}=Q$ recovers the
+theoretically normalized columns $q_j$, whereas Theorems~\ref{thm:simultaneous}
+and~\ref{thm:fixed-operator} can recover the raw stored matrix $\widehat Q$
+directly. Crucially, small operator-level leakage does not by itself bound the
+angle of a normalized physical Ritz vector: vectors in the $(k+2)$-dimensional
+band subspace $\ran E_i^{\mathrm b}$ may have very small---or even zero---images
+under $D_{\mathrm b}$. Both Corollary~\ref{cor:balanced-ritz} and
+Theorem~\ref{thm:residual} therefore retain the explicit denominator
+$\nu=\norm{Q_jy}>0$.
+Moreover, leakage bounds are upper bounds rather than exact predictions of
+non-collinearity: actual physical ghost vectors may be much closer to collinear
+(or even identical on invariant subspaces), so leakage \emph{allows and
+quantitatively controls} non-collinearity rather than prescribing its exact magnitude.
+\end{enumerate}
+
+\subsection{Dilation geometry, norm-preserving completions, and subspace-angle bounds}
+Our constructions intersect two classical strands of operator and matrix theory:
+\begin{itemize}
+\item \emph{Repeated-copy lifts and norm-preserving completions.}
+Paige's triangular identity~\cite[Theorem~2.1 and eq.~(2.3)]{Paige2009}
+augments unit columns to an orthonormal family. In his augmented Lanczos run,
+multiplication by $[V_k\ I]$ in his notation recovers the physical columns,
+including the terminal column~\cite[Corollary~3.2, eqs.~(3.24)--(3.25)]{Paige2010}.
+Chen's repeated stack~\cite[eqs.~(5.5)--(5.7), Theorem~5.7 and eq.~(5.10)]{Chen2026}
+recovers normalized columns by block summation as in~\eqref{eq:sumexact}.
+The generic norm $2/\sqrt3$ for deleting the complementary corner is the
+two-by-two triangular Schur multiplier norm up to permutation
+as recorded by Bhatia~\cite[Exercises~3.6.7--3.6.8]{Bhatia2007} and
+Levene~\cite[Theorem~4.2, $n=2$]{Levene2014}.
+Theorem~\ref{thm:finite} gives a direct symmetric proof for Chen's correction.
+Davis's completion~\cite[Existence Theorem, p.~3, and completion formula, p.~6]{Davis1984}
+attains $\norm{\Delta_{\mathrm{opt}}}=\norm E$. The factor $\sqrt3/2$ compares
+certificates based on the two uniform multipliers.
+\item \emph{Projector dilations, subspace angles, and mixed residual-and-angle bounds.}
+Extending a contraction $X$ to an isometry $\col(X,(I-X^TX)^{1/2})$
+(Proposition~\ref{prop:frame}) and passing between orthogonal compressions and
+larger ambient projections uses the square contraction defect of Sch\"affer~\cite[p.~322, defect formula $(I-T^*T)^{1/2}$]{Schaeffer1955}.
+Sinha's block residual and eigengap estimate bounds the numerical rank of physical
+Ritz vectors near an isolated eigenspace~\cite[Section~7.7, Corollary~7]{Sinha}.
+In numerical linear algebra, projector dilations connect
+Rayleigh--Ritz values to principal angles between subspaces, while mixed
+residual-and-angle estimates combine residual norms with subspace separation just
+as Corollary~\ref{cor:balanced-ritz}
+and~\eqref{eq:samemodellocal} combine the lifted Krylov residual $\zeta$ with
+the observation conditioning $\kappa$ and spectral separations $\gamma_i(\theta)$ and $s_i(\theta)$, respectively, retaining the norm of the observed vector in the angle bound.
+\item \emph{Non-self-adjoint Jordan alternatives and circle-maximum resolvent growth.}
+Theorem~\ref{thm:leak-jordan}(iv) quantifies the cost of a zero-width
+realization in terms of the shifted block powers and the band projections. Unscaled nilpotent or
+quasinilpotent blocks achieve exact zero spectral spread $\spec(\Acal)=\spec(A)$
+and moderate $\norm D=\sqrt{2N}\max(1,\norm V_2)$, but~\eqref{eq:jordan-tradeoff}
+imposes the block-power lower bound $\norm D\norm{E_ib}\norm{N_i^d}\ge a^d|\ell_{i,d}|$.
+For any quasinilpotent $N_i$ and circle radius $\rho>0$ (with $\norm D\,\norm{E_ib}>0$ for the second inequality),
+complexification ($w,z\in\mathbb C$, $\mathrm i^2=-1$) and Cauchy's integral formula $\frac{1}{2\pi\mathrm i}\oint_{|w|=\rho}w^d(wI-N_i)^{-1}\,dw=N_i^d$ give
+\[
+ \max_{|z-\lambda_i|=\rho}\norm{(zI-\lambda_iI-N_i)^{-1}}
+ \ge\frac{\norm{N_i^d}}{\rho^{d+1}}
+ \ge\frac{a^d|\ell_{i,d}|}{\norm D\,\norm{E_ib}\,\rho^{d+1}},
+\]
+quantifying the resolvent-growth price paid for eliminating band width and cross-band leakage.
+\end{itemize}
+
+\subsection{Why controlled leakage preserves the lifted explanation, and certificate procedure}
+\label{sec:procedure}
+
+Allowing controlled cross-band leakage preserves the core explanatory value of
+an exact lifted model. In the balanced model (Theorem~\ref{thm:balanced} and
+Corollary~\ref{cor:balanced-ritz}), one self-adjoint enlarged matrix
+$B_{\mathrm b}$ reproduces the recorded Lanczos coefficients exactly and admits
+an observation map $D_{\mathrm b}$ recovering the normalized computed vectors
+$Q$, with exact compression to $A$ and moderate amplification
+$\kappa_{\mathrm b}=\sqrt{2(k+1)}$. Classical clustered-spectrum polynomial
+theory applies unchanged to the lifted scalar process, while $D_{\mathrm b}$
+transfers lifted localization into physical eigenvector accuracy with explicit
+dependence on $\kappa_{\mathrm b}$, $\delta$, the Ritz residual $\zeta$,
+spectral separation $\gamma_i(\theta)$, and the recovered vector length $\nu$.
+Leakage therefore introduces a quantifiable accuracy tradeoff relative to
+$A_{0,\mathrm b}=A_0\oplus A$; it does not invalidate the lifted model. At the
+same time, this finite, run-dependent leaky model remains mathematically
+distinct from the Pure Plato's Cave theorem (Theorem~\ref{thm:fixed-operator}),
+which uses one multiplication operator on $L^2(\Lambda,dt)$ and zero
+cross-band leakage across an entire class $\mathcal S$ of runs, at the unavoidable
+cost of data-dependent projection conditioning.
+
+\begin{center}
+\small\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.21\textwidth}>{\raggedright\arraybackslash}p{0.12\textwidth}>{\raggedright\arraybackslash}p{0.14\textwidth}>{\raggedright\arraybackslash}p{0.18\textwidth}>{\raggedright\arraybackslash}p{0.22\textwidth}@{}}
+\toprule
+Model regime & Self-adjoint? & Spectral spread & Cross-band leak & Conditioning / role\\\midrule
+Pure Plato's Cave (Thms.~\ref{thm:simultaneous}, \ref{thm:fixed-operator}) & Yes (one universal $\Acal_*$ on $L^2(\Lambda,dt)$) & $r=\delta+\eta$ & Zero ($D_sE_i=\Pi_iD_s$) & Normal resolvent; data-dependent lower bound on $\norm{P_s}$ in~\eqref{eq:chebyshev-multiband}.\\
+Jordan / quasinilpotent (Thm.~\ref{thm:leak-jordan}(iv)) & No & $r=0$ ($\spec\Acal=\spec A$) & Zero ($DE_i=\Pi_iD$) & $\norm P=\sqrt{2N}\max(1,\norm V)$. Block-power and circle-resolvent bounds.\\
+Finite balanced leaky (Thm.~\ref{thm:balanced}, Cor.~\ref{cor:balanced-ritz}) & Yes (run-dependent $B_{\mathrm b}$) & $\delta\ge\norm\Delta$ for the chosen lift & Incoming $\le\frac{\kappa_{\mathrm b}\delta}{g_i-\delta}$ if $\delta<g/2$ & $\norm{D_{\mathrm b}}=\sqrt{2(k+1)}$; transfers localization via~\eqref{eq:balanced-angle}.\\
+Continuous smearing (Prop.~\ref{prop:continuous-balanced}) & Yes (ac on $\Lambda$) & $r=\delta+\eta$ & Isometry $\le\frac{\eta}{g_i-r}$ & Eliminates $(a/r)^k$ blowup; $\kappa_{\mathrm{ac}}\propto1/\eta$ cancels $\eta$ in observed product.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Practical certificate procedure.} For any recorded $k$-step run, all
+certificates in this report are computed without forming $N(k+1)$-dimensional
+matrices:
+\begin{enumerate}
+\item Retain $\widehat Q$, $\alpha_j,\beta_j$, and the exact mathematical
+definition of the stored symmetric $A$; normalize theoretically to obtain $Q$.
+\item Form $F=AQ_k-Q\Tb$ and the adjacent overlaps in~\eqref{eq:fp} for the
+inexpensive local-error certificate in~\eqref{eq:optcert}.
+\item For a sharp certificate, form $R,C,K$ and evaluate $E^TE\in\R^{k\times k}$
+and $G\in\R^{k\times k}$ via Proposition~\ref{prop:reduced-E} in high precision with a proved error enclosure
+or outward interval arithmetic (\texttt{reduced\_interval\_radius}), obtaining a
+verified upper bound $\delta$ on $\norm E$ or $\norm E_F$ for the norm-preserving
+model (or use~\eqref{eq:certlist} if retaining the zero-block matrix).
+\item Check $2(\delta+\eta)<g$ to certify all simultaneous identities of
+Theorems~\ref{thm:simultaneous} and~\ref{thm:fixed-operator} at $r=\delta+\eta$
+and all balanced-model leakage and Ritz-angle bounds of Theorem~\ref{thm:balanced}
+and Corollary~\ref{cor:balanced-ritz} at $\delta$.
+\item Evaluate the multi-band Chebyshev sum~\eqref{eq:chebyshev-multiband}, the
+local-error moment~\eqref{eq:ell-from-F}, and the incoming-leakage
+bound~\eqref{eq:monomial-leak} in exact rational arithmetic (\texttt{Fraction}) when all operands are rational, or with rigorous enclosures otherwise, to
+certify necessary projection-norm and leakage thresholds on the recorded run.
+\item Apply Corollary~\ref{cor:balanced-ritz} or Theorem~\ref{thm:residual} and
+Corollary~\ref{cor:overlap} to certify physical eigenvector angles and duplicate
+Ritz directions, retaining the actual denominator $\norm{Q_jy}$.
+\end{enumerate}
+
+\section{Reproducible numerical validation}
+\label{sec:numerics}
+
+\textbf{Provenance of the numerical results.} The recorded arrays, seeds, and
+interval and exact-rational certificates below are reproducible computations
+supplied with this bundle, illustrating the ghost phenomenon
+and testing Theorems~\ref{thm:finite}--\ref{thm:leak-jordan}.
+Floating-point diagnostics are labeled separately from outward-interval and
+exact-rational certificates.
+
+\subsection{Historical 24-step binary32 run and finite-dilation diagnostics}
+The script \texttt{verify\_lanczos\_model.py} runs unreorthogonalized binary32
+Lanczos for $k=24$ steps on the $12\times12$ diagonal matrix with eigenvalues
+\[
+ 1,2,3,4,5,7,10,15,20,35,50,100
+\]
+($a=\norm A=100$, minimum gap $g=1$), from a starting vector generated with
+NumPy's default generator (seed $20261116$), converted to binary32 and
+normalized. Two recovered Ritz pairs near the simple eigenvalue $35$ are:
+\begin{center}
+\begin{tabular}{rrr}
+\toprule
+Ritz value & Raw recovered norm & Normalized residual\\
+\midrule
+\csname @@input\endcsname duplicate_table.tex 
+\bottomrule
+\end{tabular}
+\end{center}
+Their normalized physical vectors have absolute inner product
+$0.9999999999999991$, whereas their tridiagonal eigenvectors in $\R^{24}$ and
+their lifted Ritz vectors in $\R^{300}$ are orthogonal.
+
+The $300\times300$ zero-block model (Theorem~\ref{thm:finite}) has the following
+binary64 diagnostics:
+\begin{center}
+\begin{tabular}{lr}
+\toprule
+Quantity & Observed value\\
+\midrule
+$\norm{Q^TQ-I}$ & $3.0000002$\\
+$\max_j\norm{f_j}$ & $7.0032\cdot10^{-6}$\\
+$\max_j|\beta_jq_j^Tq_{j+1}|$ & $5.4913\cdot10^{-6}$\\
+$\norm E$ & $2.0185\cdot10^{-5}$\\
+$\norm\Delta$ & $2.1875\cdot10^{-5}$\\
+$\max_{\xi\in\spec B}\dist(\xi,\spec A)$ & $9.6353\cdot10^{-6}$\\
+$\norm{U_+^TU_+-I}$ & $<2\cdot10^{-15}$\\
+$\norm{BU-U_+\Tb}$ & $<5\cdot10^{-14}$\\
+$\norm{DU_+-Q}$ & $<10^{-15}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Writing $\theta_1^{(j)}<\dots<\theta_j^{(j)}$ for the eigenvalues of $T_j$
+($1\le j\le 24$), $T_{24}y^{(r)}=\theta_ry^{(r)}$ ($\norm{y^{(r)}}=1$, $1\le r\le 24$)
+with lifted residual $\zeta=\zeta_r:=\beta_{24}|e_{24}^Ty^{(r)}|$, raw physical
+Ritz vector $\widehat x_r=\widehat Q_{24}y^{(r)}$, unit vector
+$z_r=\widehat x_r/\norm{\widehat x_r}$, and $\delta=3.66\cdot10^{-5}$ for the
+admissible band radius certified in~\eqref{eq:verifiedE} below,
+Figure~\ref{fig:ghosts} displays the full benchmark geometry.
+\begin{figure}[htbp]
+\centering\includegraphics[width=\textwidth]{lanczos_ghosts.pdf}
+\caption{24-step binary32 Lanczos benchmark on $A=\diag(1,2,3,4,5,7,10,15,20,35,50,100)$:
+(a)~stepwise orthogonality loss $\norm{Q_j^TQ_j-I_j}_2$ and cluster distances
+$|\theta_\ell^{(j)}-\lambda_i|$ for $\lambda_i=35,50,100$. The step curve
+counts the Ritz values in excess of one in each occupied band of radius
+$\delta=3.66\cdot10^{-5}$ about these three centers. (b)~Shifts
+$(\theta_r-\lambda_i)\times10^6$ for $\lambda_i\in\{20,35,50,100\}$ and
+the shifted cluster eigenvalues of $B_{\mathrm{opt}}$ (Theorem~\ref{thm:optimal}).
+The Ritz convergence cutoff is $\zeta<10^{-3}$. (c)~Pairwise angles
+$\sin\angle(\widehat x_r,\widehat x_s)=\sqrt{1-(z_r^Tz_s)^2}$ across the $11$
+cluster Ritz vectors (\texttt{*}~marks vectors with $\zeta>0.05$;
+gray diagonal denotes $r=s$); (d)~physical eigenvector errors
+$\sin\angle(\widehat x_r,v_i)$ across all $24$ Ritz pairs against the
+raw-column Ritz bound (Theorem~\ref{thm:residual}).}
+\label{fig:ghosts}
+\end{figure}
+
+At step 10 the Gram defect is $0.99649$. The second Ritz value near 100 first
+enters its certified band at step 12. At step 24 the neighborhoods of radius
+$0.01$ about $20,35,50,100$ contain $2,2,3,4$ Ritz values, respectively,
+and the certified bands contain $2,2,2,3$. Among the six same-cluster pairs
+with both residuals below $10^{-3}$, the largest raw mutual sine is
+$1.74002\cdot10^{-5}$ (indices 23 and 24 near 100).
+The zero-block perturbation has operator norm approximately $2.1875\cdot10^{-5}$
+(sharp zero-block bound $(2/\sqrt3)\norm E\approx2.3308\cdot10^{-5}$), whereas
+the norm-preserving completion (Theorem~\ref{thm:optimal}) has exact norm
+$\norm{\Delta_{\mathrm{opt}}}=\norm E\approx2.0185\cdot10^{-5}$.
+Replacing the uniform multiplier $2/\sqrt3$ by $1$ multiplies the corresponding
+Frobenius, local-error and a priori bounds by $\sqrt3/2$. At binary32 precision
+the a priori radius $\delta_{24}>3.6\cdot10^4$ still exceeds the spectral gaps. Five additional algebraic test cases with
+$(N,k)=(3,2),(3,5),(6,4),(6,9),(10,14)$ (including $k>N$) give orthogonality
+defects below $2\cdot10^{-15}$ and recurrence defects below $5\cdot10^{-14}$.
+
+\subsection{Verified interval width, rational obstruction, local-error identity, and leakage / Jordan thresholds}
+The script {\small\texttt{certify\_lanczos\_geometry.py}} imports the preserved
+binary32 arrays via exact integer ratios and encloses $\norm E_F$ in
+50-decimal-digit outward interval arithmetic, proving strictly
+\begin{equation}\label{eq:verifiedE}
+ \norm E_F<3.66\cdot10^{-5}.
+\end{equation}
+Theorem~\ref{thm:optimal} therefore certifies $\delta=3.66\cdot10^{-5}$; with
+$\eta=5\cdot10^{-6}$ this gives disjoint continuous bands ($g=1$) of radius and
+full width
+\begin{equation}\label{eq:verifiedwidth}
+ \boxed{r=4.16\cdot10^{-5},\qquad |I_i|=8.32\cdot10^{-5}}
+\end{equation}
+(improving the former zero-block certificate $\delta_0=4.5\cdot10^{-5}$,
+$r_0=5\cdot10^{-5}$, full width $10^{-4}$), certifying all properties of
+Theorems~\ref{thm:simultaneous} and~\ref{thm:fixed-operator} on scalar
+$L^2(\Lambda,dt)$.
+
+On the same stored data ($V=\widehat Q$, $a=100$, $d=24$), exact \texttt{Fraction}
+arithmetic in {\small\texttt{certify\_lanczos\_geometry.py}} verifies the following consequences of
+Theorem~\ref{thm:obstruction} and
+Theorem~\ref{thm:leak-jordan}:
+\begin{enumerate}
+\item \emph{Exact local-error defect identity.} Across all $12$ eigenvalues and
+all degrees $1\le d\le24$ ($288$ cases), $\ell_{i,d}$ equals
+$-\tfrac1a v_i^T\widehat F(w_{i,d-1})_{1:24}$ identically as exact fractions. At
+$\lambda_{12}=100$ and $d=24$ (about $0.0177u$ for binary32 $u=2^{-24}\approx5.96\cdot10^{-8}$),
+\begin{equation}\label{eq:verifiedell}
+ 1.0530\cdot10^{-9}<|\ell_{12,24}|<1.0531\cdot10^{-9}.
+\end{equation}
+\item \emph{Zero-leak projection-norm lower bounds.} At $r=4.16\cdot10^{-5}$
+($r^{24}\approx7.215\cdot10^{-106}$), the monomial bound gives
+$|\ell_{12,24}|(a/r)^{24}>1.4595\cdot10^{144}$, the single-band Chebyshev test
+at $\lambda_{12}=100$ gives $|\tau_{12,24}(4.16\cdot10^{-5})|>1.2243\cdot10^{151}$,
+and summing across all twelve disjoint bands via~\eqref{eq:chebyshev-multiband}
+proves strictly
+\begin{equation}\label{eq:verifiednorm}
+ \boxed{\norm P=\norm D=\kappa>1.5610\cdot10^{151}}
+\end{equation}
+(versus $>1.8895\cdot10^{149}$ at the former radius $r_0=5\cdot10^{-5}$).
+Conversely, demanding the natural scale $\kappa\le5$ ($c\ge1/5$) forces
+strictly (without assuming band disjointness)
+\begin{equation}\label{eq:verifiedlargeradius}
+ r>66.63
+\end{equation}
+by the Chebyshev test (and $r>39.51$ by the monomial test), incompatible with
+disjoint bands.
+\item \emph{Quantitative incoming-leakage threshold and non-self-adjoint Jordan non-normality.}
+For $z_{12,24}=((Z_{25}-100I)/100)^{24}e_1$, exact rational arithmetic certifies
+$0.20108<\norm{z_{12,24}}_2<0.20109$. By~\eqref{eq:monomial-leak}, requiring a
+moderate observation norm $\kappa\le8$ forces incoming cross-band leakage
+\[
+ \eps_{12}=\norm{v_{12}^TD(I-E_{12})}
+ \ge\frac{|\ell_{12,24}|-8(r/a)^{24}}{\norm{z_{12,24}}_2}>5.2368\cdot10^{-9}.
+\]
+At $\eps_{12}=6\cdot10^{-9}$ this particular monomial inequality permits
+$\kappa\le8$. Attainment at that leakage is a separate question.
+For the construction of Theorem~\ref{thm:leak-jordan}(iv),
+$\norm{\widehat Q}_F<5.0001$ certifies that the zero-width Jordan model achieves
+$\norm P=\norm D<25$, while
+every block-isolated realization with $\norm{E_{12}b}\le1$ must satisfy
+$\norm{N_{12}}>39.51$ if $\norm D\le5$ and $\norm{N_{12}}>36.95$ if
+$\norm D\le25$ (nearly six orders of magnitude larger than the perturbation
+scale $\delta=3.66\cdot10^{-5}$).
+\end{enumerate}
+
+Selected polynomial degrees at $r=4.16\cdot10^{-5}$ illustrate the rapid degree
+growth (rounded displays; strict certificates use exact fractions):
+\begin{center}
+\begin{tabular}{rrrr}
+\toprule
+Degree $d$ & $|\ell_{12,d}|$ & Single-band $|\tau_{12,d}(r)|$ & Multi-band $\ell^2$ Chebyshev\\
+\midrule
+2 & $5.63087\cdot10^{-9}$ & $6.50754\cdot10^4$ & $8.51794\cdot10^4$\\
+4 & $3.00420\cdot10^{-9}$ & $8.02502\cdot10^{17}$ & $8.99287\cdot10^{17}$\\
+8 & $4.60469\cdot10^{-10}$ & $6.57149\cdot10^{43}$ & $1.90423\cdot10^{44}$\\
+16 & $9.23418\cdot10^{-10}$ & $3.76145\cdot10^{97}$ & $5.54593\cdot10^{97}$\\
+24 & $1.05307\cdot10^{-9}$ & $1.22436\cdot10^{151}$ & $1.56101\cdot10^{151}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+For the zero-block balanced finite completion (Theorem~\ref{thm:balanced}) on
+the recorded run, binary64 diagnostics give compression error below $10^{-14}$
+and observation error below $2\cdot10^{-16}$ at scale $1/\sqrt{50}$
+($\kappa_{\mathrm b}=\sqrt{50}\approx7.07$). For this same zero-block model,
+the 100-digit outward enclosure of the reduced Gram matrix gives
+$\norm\Delta^2\le(4/3)\norm{E^TE}_\infty<(3.0065\cdot10^{-5})^2$, where
+$\norm{\cdot}_\infty$ is the maximum absolute row sum. At $r=4.16\cdot10^{-5}$,
+the exact rational Chebyshev recurrence and interval evaluation on normalized
+columns in~\eqref{eq:chebyshev-multiband} give $\norm D>1.9627\cdot10^{151}$
+for every self-adjoint zero-leak realization observing that same $Q$.
+For the separate norm-preserving balanced model, denoting its embedding by
+$J_{\mathrm{b,opt}}$, band projections by $E_i^{\mathrm{b,opt}}$, and unscaled observation by
+$D_{\mathrm{b,opt}}=\sqrt{50}\,J_{\mathrm{b,opt}}^T$, Theorem~\ref{thm:balanced}
+and Corollary~\ref{cor:balanced-ritz} with $\delta=3.66\cdot10^{-5}$ and $g_i\ge1$
+certify
+\[
+ \norm{(I-\Pi_i)J_{\mathrm{b,opt}}^TE_i^{\mathrm{b,opt}}}
+ \le\frac{\sqrt{11}\,(3.66\cdot10^{-5})}{1-3.66\cdot10^{-5}}
+ <1.214\cdot10^{-4},\qquad
+ \norm{v_i^TD_{\mathrm{b,opt}}(I-E_i^{\mathrm{b,opt}})}<2.589\cdot10^{-4}
+\]
+(compared with $<9.973\cdot10^{-5}$ for the zero-block embedding at
+$\delta_0=3.0065\cdot10^{-5}$). By contrast, at $r=4.16\cdot10^{-5}$ and
+$\eta=5\cdot10^{-6}$, Proposition~\ref{prop:continuous-balanced} has
+$\kappa_{\mathrm{ac}}<4.001\cdot10^8$ and embedding-adjoint leakage below
+$1.659\cdot10^{-5}$, whose product bounds observed leakage only by about $6638$.
+
+\input{comparison_experiments.tex}
+
+\section{Conclusions and open problems}
+\label{sec:conclusion}
+
+Keeping both the \textbf{Pure Plato's Cave} realization and the \textbf{controlled-leakage
+balanced} realization resolves the apparent paradox between exact Hilbert-space
+geometry and finite-precision conditioning:
+\begin{enumerate}
+\item \emph{Universal zero-leak existence and undetermined physical angles.} One predetermined scalar
+multiplication operator $\Acal_*f=tf$ on $L^2(\Lambda,dt)$ (minimal spectral
+multiplicity one) serves every admissible $k$-step run covered by $\Lambda$---and
+even arbitrary target matrices $V_s$, within $\sqrt{5}$ of the minimum zero-leak
+norm for a fixed density---with run-dependent lifted starts $b_s$ and projections
+$P_s=L_sD_s$ achieving exact vector recovery, exact compression to $A$, and exact
+zero-leak band correspondence (Theorems~\ref{thm:simultaneous}
+and~\ref{thm:fixed-operator}), while leaving physical Ritz directions
+undetermined without an independent bound on $\norm{D_s}$ or $F_{V_s}$.
+\item \emph{Inevitable zero-leak ill-conditioning and conservation across operator classes.}
+Paired with Theorem~\ref{thm:fixed-operator}, Theorem~\ref{thm:obstruction} shows
+that while Plato's infinite-dimensional ideal world can map onto an arbitrary
+physical reality, mapping onto the actually observed floating-point reality at
+zero leakage carries prohibitive costs, casting a shadow on the pure cave
+picture itself: because $\ell_{i,d}=-\tfrac1a v_i^TF_V(w_{i,d-1})_{1:k}$, any nonzero measured
+polynomial recurrence defect forces $\norm P\ge|\ell_{i,d}|(a/r)^d$ (sharpened by
+Chebyshev polynomials to~\eqref{eq:chebyshev-multiband}, giving
+$\norm P>1.5610\cdot10^{151}$ on the 24-step binary32 run and $>10^{389}$ on the
+64-step sweep case). Infinite-multiplicity self-adjoint eigenspaces do not
+weaken it. For zero-width Jordan realizations the necessary bound involves
+$\norm D\,\norm{E_i b}\,\norm{N_i^d}$. Quasinilpotent blocks also obey the
+circle-maximum resolvent estimate (Theorem~\ref{thm:leak-jordan}).
+\item \emph{Quantitative stability through controlled leakage.}
+Allowing controlled cross-band leakage neutralizes the $(a/r)^d$ bottleneck. In
+finite dimension, the self-adjoint balanced dilation $B_{\mathrm b}$ achieves
+exact compression to $A$, normalized-column recovery at $\kappa_{\mathrm b}=\sqrt{2(k+1)}$,
+incoming leakage bounded by $\kappa_{\mathrm b}\delta/(g_i-\delta)$ on disjoint bands, Ritz-value
+containment $\dist(\theta,\spec A)\le\delta+\zeta$, and explicit observed
+Ritz-vector angle bounds (Theorem~\ref{thm:balanced} and
+Corollary~\ref{cor:balanced-ritz}). The 54-case sweep includes eight
+interval/rational certificates and two 100-digit comparisons on the padded
+lifted operator. Rational integration gives $\norm P=1431$ for the explicit
+two-step density. Twelve additional runs test reduced norms, reference
+orthogonality and agreement between sparse and dense matrix-vector products.
+\end{enumerate}
+
+Five open research directions remain:
+\begin{enumerate}
+\item \textbf{Optimal continuous scale and polynomial lower bounds.} Optimize
+the representing density $w$ to minimize $\max_i H_i$, and extend validated
+polynomial optimization beyond the quadratic pilot to compare sharp upper and
+lower bounds on $\norm P$ under exact band isolation.
+\item \textbf{Pareto frontier for purely continuous leaky models.} Determine
+whether a purely absolutely continuous self-adjoint model on $\Lambda$ can
+simultaneously achieve $\norm P\le C\sqrt{k+1}$ and incoming observed band leakage bounded
+by $C\delta/(g_i-r)$ with an explicit fixed $C$ as $\eta\to0$. The
+finite balanced model of Theorem~\ref{thm:balanced} bounds this leakage by
+$\sqrt{2(k+1)}\,\delta/(g_i-\delta)$ for $\delta<g/2$.
+\item \textbf{Sharper structured a priori roundoff bounds.} Exploit sparsity,
+compensated summation, or Paige-style stabilized subspaces to tighten the
+worst-case constant $C_k=64k^2(1+4\sqrt{2/3}\,k(k+1))$ in Theorem~\ref{thm:prior}.
+\item \textbf{Constructive multi-step densities and causal lift rules.} Scale
+the exact-rational density construction of Section~\ref{sec:constructed-density}
+to larger $k$, and investigate causal or stochastic lift rules that do not
+require the full recorded trajectory in advance.
+\item \textbf{Horizon compatibility, clustered physical spectra, and block Lanczos.}
+Investigate compatibility across increasing horizons $k$, merged bands when
+eigenvalues of $A$ are nearly multiple, and extensions to block Lanczos and
+subspace-majorization bounds.
+\end{enumerate}
+
+\clearpage
+\appendix
+
+\section{Technical preliminaries and auxiliary results}
+\label{app:prelim}
+
+This appendix collects all auxiliary geometric propositions, algebraic lift
+lemmas, local floating-point kernel estimates, and preliminary continuous-moment
+constructions used in the proofs of our main theorems, together with their
+complete proofs and source attributions.
+
+\subsection{Orthogonal-projection obstruction and contraction completions}
+\label{sec:projection}
+
+\begin{proposition}[Norm obstruction]\label{prop:obstruction}
+\resultorigin{Classical projection geometry; see \cite[Theorem~1.7 and eq.~(1.11)]{Teschl2009}.}
+
+Let $P$ be an orthogonal projection on a Hilbert space and let
+$\phi_1,\ldots,\phi_m$ be orthonormal. If $\norm{P\phi_j}=1$ for every $j$, then
+$P\phi_j=\phi_j$ and the projected vectors are orthonormal. More generally,
+\begin{equation}\label{eq:projdefect}
+ |\ip{P\phi_i}{P\phi_j}|
+ \le\sqrt{(1-\norm{P\phi_i}^2)(1-\norm{P\phi_j}^2)},\qquad i\ne j.
+\end{equation}
+If $P$ has rank $N$, then $\sum_{j=1}^m\norm{P\phi_j}^2\le N$.
+\end{proposition}
+\begin{proof}
+The orthogonal decomposition gives
+$1=\norm{P\phi_j}^2+\norm{(I-P)\phi_j}^2$. Orthogonality gives
+$\ip{P\phi_i}{P\phi_j}=-\ip{(I-P)\phi_i}{(I-P)\phi_j}$, and Cauchy--Schwarz
+proves~\eqref{eq:projdefect}. Summing Bessel's inequality over an orthonormal
+basis of $\ran P$ proves the rank bound.
+\end{proof}
+
+\textbf{Attribution.} The equality case is the Pythagorean identity, the
+off-diagonal inequality is Cauchy--Schwarz on complementary projections, and the
+rank inequality is Bessel's inequality; no mathematical novelty is claimed. Its
+role is diagnostic: it rules out an unscaled orthogonal-projection
+interpretation of normalized, nonorthogonal computed Lanczos vectors.
+
+\begin{proposition}[Exact criterion for projected columns]\label{prop:frame}
+\resultorigin{Classical defect-operator completion \cite[p.~322, defect formula $(I-T^*T)^{1/2}$]{Schaeffer1955}.}
+
+Given $X\in\R^{N\times m}$, orthonormal vectors $\phi_j$ in an enlarged space
+can have $X(:,j)$ as their first $N$ coordinates if and only if
+$X^TX\preceq I_m$. In particular, $X=cQ$ is possible precisely when
+$|c|\norm Q\le1$.
+\end{proposition}
+\begin{proof}
+If the remaining coordinates form $Z$, orthonormality is $X^TX+Z^TZ=I_m$.
+Conversely, choose $Z=(I_m-X^TX)^{1/2}$.
+\end{proof}
+
+\textbf{Attribution.} Extending a contraction $X$ via its defect operator
+$(I-X^TX)^{1/2}$ is the rectangular counterpart of Sch\"affer's square-root
+defect completion; for
+unit columns, $c=1/\sqrt m$ always satisfies $|c|\norm Q\le|c|\norm Q_F=1$.
+
+\subsection{Nilpotent Gram lift, commutator, exchange residual, and dimension-free reduction}
+
+Let $J_k=[I_k\ \ 0]^T\in\R^{m\times k}$ denote coordinate inclusion (distinct
+from the physical embedding $J$ in~\eqref{eq:sum}), and let subscripts $k$ on
+$R,C,K$ in~\eqref{eq:RCK} denote leading $k\times k$ blocks.
+
+\begin{lemma}[Gram identity and orthonormal lift]\label{lem:lift}
+\resultorigin{Paige \cite[Theorem~2.1 and eq.~(2.3)]{Paige2009}; Chen \cite[eq.~(5.6), Lemmas~5.3 and 5.5]{Chen2026}.}
+
+The matrices in~\eqref{eq:RCK} satisfy
+\begin{equation}\label{eq:Gramidentity}
+ C^TQ^TQC=I_m-K^TK,\qquad \norm K\le1,\qquad \norm C\le2,\qquad K^m=0.
+\end{equation}
+Consequently $U_+\in\R^{Nm\times m}$ in~\eqref{eq:U} has orthonormal columns,
+and its first column is $\col(q_1,0,\ldots,0)$.
+\end{lemma}
+\begin{proof}
+$R$ is strictly upper triangular, $C$ is unit upper triangular, and $K$ is
+strictly upper triangular. From $RC=CR=K$ and $C+K=I_m$,
+\[
+ C^T(I_m+R+R^T)C=C^TC+C^TK+K^TC=I_m-K^TK\succeq0,
+\]
+proving $\norm K\le1$, $\norm C\le2$, and $K^m=0$. Telescoping gives
+$U_+^TU_+=\sum_{r=0}^{m-1}(K^r)^T(I_m-K^TK)K^r=I_m-(K^m)^TK^m=I_m$, and
+$Ce_1=e_1$, $Ke_1=0$ identify the first column.
+\end{proof}
+
+\textbf{Attribution.} Equation~\eqref{eq:Gramidentity} is Paige's triangular
+Gram identity; the iterated vertical stack $U_+$ and telescoping proof follow Chen.
+
+\begin{lemma}[Controlled commutator]\label{lem:commutator}
+\resultorigin{Paige \cite[eqs.~(21)--(23)]{Paige1976}; Chen \cite[Lemma~3.4 and Corollary~5.2]{Chen2026}.}
+
+Define $M\in\R^{k\times k}$ by
+\begin{equation}\label{eq:M}
+ \Tb R_k-R\Tb=J_k M,
+ \qquad M=T_kR_k-R_kT_k-\beta_k(Q_k^Tq_{k+1})e_k^T.
+\end{equation}
+Then $M$ is upper triangular, and with $f,p,\mu$ as in~\eqref{eq:fp},
+\begin{equation}\label{eq:Mbound}
+ \norm F\le\sqrt{k}f,\qquad \norm M\le\norm M_F\le\mu
+ \le\sqrt{2k(k+1)}\max(f,p).
+\end{equation}
+\end{lemma}
+\begin{proof}
+The last row of $\Tb R_k-R\Tb$ vanishes, and products of tridiagonal and
+strictly upper triangular matrices have zero strict lower triangle, so $M$ is
+upper triangular. Symmetry of $Q_k^TAQ_k$ and~\eqref{eq:matrixrec} give
+$M-M^T=Q_k^TF-F^TQ_k$, so $|M_{ij}|\le\norm{f_i}+\norm{f_j}\le2f$ for $i<j$.
+With $\pi_j=\beta_jq_j^Tq_{j+1}$ ($\pi_0=0$), $M_{jj}=\pi_{j-1}-\pi_j$ has
+magnitude at most $2p$. Counting the $k$ diagonal and $k(k-1)/2$ strict upper
+entries gives $\norm M_F^2\le4kp^2+2k(k-1)f^2=\mu^2$.
+\end{proof}
+
+\textbf{Attribution.} The Gram-commutator identity follows Paige and Chen as
+cited above; entry counting yields the explicit quantity $\mu$.
+
+\begin{lemma}[Lifted residual bound]\label{lem:E}
+\resultorigin{Quantitative specialization of \cite[Lemmas~5.5--5.6]{Chen2026}.}
+
+For $E=A_0U-U_+\Tb$ in~\eqref{eq:E},
+\begin{align}
+ \norm E&\le
+ \left\{\sum_{r=0}^{k-1}
+ \left[2\norm F+4(2r+1)\sqrt{k}\norm M\right]^2+16k^3\norm M^2\right\}^{1/2}
+ =:\mathcal E_k,\label{eq:Ebound}\\
+ \mathcal E_k&\le
+ 2\sqrt{k}\norm F+4k\sqrt{\frac{4k^2+3k-1}{3}}\,\norm M
+ \le 2kf+4k\sqrt{\frac{4k^2+3k-1}{3}}\,\mu.\label{eq:Ecoarse}
+\end{align}
+\end{lemma}
+\begin{proof}
+Set $L_M=C_kMC_k$; multiplying~\eqref{eq:M} on the left by $C$ and on the right
+by $C_k$ using $C=I-K$ gives $\Tb K_k-K\Tb=J_kL_M$ with $\norm{L_M}\le4\norm M$.
+Define $D_0=0$ and $D_{r+1}=D_rK_k+K_k^rL_M$; induction yields
+$\Tb K_k^r-K^r\Tb=J_kD_r$ and $\norm{D_r}\le r\norm{L_M}$. Strict upper
+triangularity gives $K_k^k=0$ and $K^{k+1}=K^m=0$, whence $J_kD_{k+1}=0$ and
+$D_{k+1}=0$. Block $r$ ($0\le r\le k$) of $E$ equals
+$E_r=AQ_kC_kK_k^r-QCK^r\Tb=FC_kK_k^r+Q_k(D_r-D_{r+1})$. Using
+$\norm{Q_k}\le\sqrt k$, $\norm{C_k}\le2$, and $\norm{K_k}\le1$ gives
+$\norm{E_r}\le2\norm F+4(2r+1)\sqrt k\norm M$ for $0\le r\le k-1$ and
+$\norm{E_k}=\norm{Q_kD_k}\le4k\sqrt k\norm M$, proving~\eqref{eq:Ebound}.
+Minkowski's inequality on $\R^{k+1}$ applied to
+$(2\norm F,\ldots,2\norm F,0)+4\sqrt k\norm M(1,3,\ldots,2k-1,k)$ with
+$\sum_{r=0}^{k-1}(2r+1)^2+k^2=k(4k^2+3k-1)/3$ yields~\eqref{eq:Ecoarse}.
+\end{proof}
+
+\textbf{Attribution.} The exchange induction and block expansion follow Chen's
+Lemmas~5.5--5.6; retaining boundary nilpotence $K_k^k=0$, $D_{k+1}=0$
+and Minkowski's inequality sharpens the explicit polynomial factor in $k$.
+
+\begin{proposition}[Dimension-free reduction of $E$ and $\Delta$]\label{prop:reduced-E}
+\resultorigin{Algebraic consequence of Lemma~\ref{lem:E} and Theorem~\ref{thm:finite} derived here.}
+
+For $0\le r\le k$, put $X_r=C_kK_k^r\in\R^{k\times k}$ and
+$Y_r=D_r-D_{r+1}\in\R^{k\times k}$ ($X_k=0$, $Y_k=D_k$, with $D_r$ as in the
+proof of Lemma~\ref{lem:E}). Then
+\begin{align}
+ E^TE&=\sum_{r=0}^k\bigl(X_r^TF^TFX_r+X_r^TF^TQ_kY_r+Y_r^TQ_k^TFX_r+Y_r^TQ_k^TQ_kY_r\bigr)\in\R^{k\times k},\label{eq:EtE-reduced}\\
+ G=U^TE&=\sum_{r=0}^{k-1}X_r^T\bigl(Q_k^TFX_r+Q_k^TQ_kY_r\bigr)\in\R^{k\times k}.\label{eq:G-reduced}
+\end{align}
+Moreover, $E^TE-G^2=E_\perp^TE_\perp\succeq0$; with
+$R_\perp=(E^TE-G^2)^{1/2}\in\R^{k\times k}$, the zero-block correction
+$\Delta\in\R^{Nm\times Nm}$ in~\eqref{eq:Delta} has the same nonzero eigenvalues
+(counting multiplicity) as
+\begin{equation}\label{eq:Delta2k}
+ \widehat\Delta_{2k}=-\begin{bmatrix}G&R_\perp\\R_\perp&0\end{bmatrix}\in\R^{2k\times 2k}.
+\end{equation}
+Thus $\norm E_F=(\operatorname{tr}(E^TE))^{1/2}$, $\norm E=\norm{E^TE}^{1/2}$,
+and $\norm\Delta=\norm{\widehat\Delta_{2k}}$ reduce to $k\times k$ and
+$2k\times 2k$ problems once the recorded coefficients, $F^TF$, $F^TQ_k$, $R_k$, and $\pi_k=\beta_kq_k^Tq_{k+1}$ are available.
+\end{proposition}
+\begin{proof}
+The strict upper triangle of $M$ follows from $M-M^T=Q_k^TF-F^TQ_k$.
+Its diagonal satisfies $M_{jj}=\pi_{j-1}-\pi_j$. Here $\pi_0=0$ and
+$\pi_j=\beta_j(R_k)_{j,j+1}$ for $j<k$. The terminal $\pi_k$ supplies the last
+entry. Thus the recursion for $D_r$ uses only the stated data.
+Upper triangularity gives $CK^rJ_k=J_kX_r$, so block $r$ of $U=U_+J_k$ is
+$U_r=Q_kX_r$, while $E_r=FX_r+Q_kY_r$. Summing $E_r^TE_r$ and $U_r^TE_r$
+proves~\eqref{eq:EtE-reduced}--\eqref{eq:G-reduced}. Writing
+$X=[U\ \ E_\perp]\in\R^{Nm\times 2k}$ and
+$S=-\begin{bmatrix}G&I_k\\I_k&0\end{bmatrix}$ gives $\Delta=XSX^T$ and
+$X^TX=\diag(I_k,R_\perp^2)$, so $XSX^T$ and
+$(X^TX)^{1/2}S(X^TX)^{1/2}=\widehat\Delta_{2k}$ share all nonzero eigenvalues
+with multiplicity.
+\end{proof}
+
+\textbf{Attribution.} Block expansion follows Lemma~\ref{lem:E}, and cyclic
+spectrum invariance is elementary linear algebra; note that forming $F$ in low
+working precision can suffer cancellation, so our implementation evaluates
+Proposition~\ref{prop:reduced-E} in 80-digit or outward-interval arithmetic.
+
+\subsection{Local floating-point kernel analysis and unit-roundoff conversion}
+\label{sec:roundoff}
+
+Let $\eps\le1/(100k)$ bound the implemented vector and matrix-vector kernels:
+\begin{align}
+ \operatorname{fl}(x^Ty)&=x^Ty+e,& |e|&\le\eps\norm x\norm y,\notag\\
+ \operatorname{fl}(x-ty)&=x-ty+e,& \norm e&\le\eps(\norm x+|t|\norm y),\label{eq:kernels}\\
+ \operatorname{fl}(Ax)&=Ax+e,& \norm e&\le\eps a\norm x,\notag
+\end{align}
+with normalization of $z\ne0$ returning $(\beta,\widehat q)$ satisfying
+\begin{equation}\label{eq:normkernel}
+ \beta>0,\qquad \beta\widehat q=z+\xi,\qquad
+ \norm\xi\le\eps\norm z,\qquad
+ |\norm{\widehat q}^2-1|\le\eps
+\end{equation}
+(including $\widehat q_1$), executed in the standard order
+\begin{equation}\label{eq:algorithm}
+ u_j=\operatorname{fl}(A\widehat q_j),\quad
+ w_j=\operatorname{fl}(u_j-\beta_{j-1}\widehat q_{j-1}),\quad
+ \alpha_j=\operatorname{fl}(\widehat q_j^Tw_j),\quad
+ z_j=\operatorname{fl}(w_j-\alpha_j\widehat q_j),
+\end{equation}
+followed by~\eqref{eq:normkernel}.
+
+\begin{lemma}[Explicit local bounds]\label{lem:local}
+\resultorigin{Paige \cite[eqs.~(15)--(23)]{Paige1976}; Chen \cite[Lemma~3.1, Theorem~3.2, and Lemma~5.1]{Chen2026}.}
+
+For $1\le j\le k$, the implementation~\eqref{eq:kernels}--\eqref{eq:algorithm}
+with $\eps\le1/(100k)$ satisfies
+\begin{align}
+ \beta_j&\le4ja,& \norm{w_j}&\le5ja,&
+ |\alpha_j|&\le6ja,&\norm{z_j}&\le7ja,\label{eq:coeffbounds}\\
+ \norm{\widehat f_j}&\le23j\eps a,&
+ |\beta_j\widehat q_j^T\widehat q_{j+1}|&\le30j\eps a,\label{eq:rawbounds}
+\end{align}
+and for the theoretically normalized columns $q_j=\widehat q_j/d_j$,
+\begin{equation}\label{eq:normalizedbounds}
+ \norm{f_j}\le32j\eps a,\qquad
+ |\beta_j q_j^Tq_{j+1}|\le30j\eps a.
+\end{equation}
+\end{lemma}
+\begin{proof}
+Put $h=\sqrt{1+\eps}\le\sqrt{1.01}<1.005$. Since $\norm{\widehat q_j}^2\le1+\eps<2$,
+$\norm{I-\widehat q_j\widehat q_j^T}\le1$, so expanding dot-product and
+subtraction errors gives $\norm{z_j}\le[1+\eps(1+\eps)+\eps\{1+(1+\eps)^2\}]\norm{w_j}\le(1+5\eps)\norm{w_j}$.
+Normalization gives $\beta_j\le(1+2\eps)\norm{z_j}$, while
+$\norm{u_j}\le(1+\eps)ha$ and $\norm{w_j}\le(1+\eps)^{5/2}a+(1+\eps)^{3/2}\beta_{j-1}$.
+For $0\le\eps\le0.01$, $(1+2\eps)(1+5\eps)(1+\eps)^{3/2}\le1+10\eps$ and
+$(1+2\eps)(1+5\eps)(1+\eps)^{5/2}\le2$, giving $\beta_j\le(1+10\eps)\beta_{j-1}+2a$;
+induction from $\beta_0=0$ using $40(j-1)\eps\le0.4$ proves $\beta_j\le4ja$ and
+back-substitution yields~\eqref{eq:coeffbounds}.
+
+Denoting the matvec, first subtraction, dot-product, second subtraction, and
+normalization errors by $e_u,e_w,e_\alpha,e_z,\xi$, direct substitution gives
+$\widehat f_j=-(e_u+e_w+e_z+\xi)$, hence
+$\norm{\widehat f_j}\le\eps a\{(12+10h)j-(2-\eps)h\}\le22.05j\eps a\le23j\eps a$.
+With $g_j=\norm{\widehat q_j}^2-1$,
+$\beta_j\widehat q_j^T\widehat q_{j+1}=-e_\alpha-g_j\alpha_j+\widehat q_j^Te_z+\widehat q_j^T\xi$
+has magnitude at most $\eps ja(6+17h+6h^2)\le29.15j\eps a\le30j\eps a$. Finally,
+$d_j\ge\sqrt{0.99}$ and
+$f_j=\widehat f_j/d_j+\beta_{j-1}(d_{j-1}/d_j-1)q_{j-1}+\beta_j(d_{j+1}/d_j-1)q_{j+1}$;
+bounding $|d_{j\pm1}/d_j-1|\le2\eps/(0.99+\sqrt{0.99})\le1.0076\eps$ and
+$\beta_{j-1}+\beta_j<8ja$ gives $\norm{f_j}\le30.24j\eps a\le32j\eps a$, while
+dividing by $d_jd_{j+1}\ge0.99$ gives $29.15/0.99<30$.
+\end{proof}
+
+\textbf{Attribution and unit-roundoff verification.} The induction factors
+$4j,5j,6j,7j$ and elimination of kernel errors follow Paige and Chen as cited
+above; $23,30,32$ are
+conservative sufficient constants. To verify~\eqref{eq:epsu} under rounding to nearest
+with no overflow or underflow in the kernel operations~\cite[Lemma~3.1 and eqs.~(3.5), (3.11)--(3.12)]{Higham2002}, dot products satisfy
+error bound $\gamma_N$, axpy $\gamma_2$, and dense matvecs $\gamma_N\rho(A)$. For
+normalization $s=\operatorname{fl}(z^Tz)$, $\beta=\operatorname{fl}(\sqrt s)$,
+$\widehat q_i=\operatorname{fl}(z_i/\beta)$, one has $\beta\widehat q=z+\xi$
+with $\norm\xi\le u\norm z$, and with $g_*=\gamma_{N+2}\le1/99$,
+$\norm{\widehat q}^2$ lies between $(1-u)^2/[(1+g_*)(1+u)^2]$ and
+$(1+u)^2/[(1-g_*)(1-u)^2]$; the exact polynomial identities
+$(1+6g_*)(1-g_*)^3-(1+g_*)^2=g_*(1-16g_*+17g_*^2-6g_*^3)\ge0$ and
+$(1-g_*)^2-(1-6g_*)(1+g_*)^3=g_*(1+16g_*+17g_*^2+6g_*^3)\ge0$ show both deviate
+from $1$ by at most $6g_*\le\eps$.
+
+\subsection{Truncated moment densities, basic continuous lift, fixed-start uniqueness, and two-step counterexample}
+\label{sec:continuous}
+
+\begin{lemma}[Interior moments admit a positive density]\label{lem:moments}
+\resultorigin{Special case of \cite[Theorem~2.5 and Corollary~3.1]{diDio2025}.}
+
+Let $\Lambda$ be a finite union of nondegenerate compact intervals, and let a
+probability measure $\mu$ supported in the interior of $\Lambda$ have at least
+$k+1$ distinct support points. Then there exists a bounded probability density
+$w$, bounded below by a positive constant almost everywhere on $\Lambda$, such
+that
+\begin{equation}\label{eq:momentmatch}
+ \int_\Lambda t^\ell w(t)\,dt=\int t^\ell\,d\mu(t),
+ \qquad 0\le\ell\le2k.
+\end{equation}
+\end{lemma}
+\begin{proof}
+Put $d=2k$ and $v(t)=(t,t^2,\ldots,t^d)$. Writing $\operatorname{conv}$,
+$\operatorname{int}$, and $\partial$ for convex hull, interior, and boundary,
+the moment body $\mathcal C=\operatorname{conv}\{v(t):t\in\Lambda\}$ is compact and
+full-dimensional by Vandermonde determinants. If $b=\int v(t)\,d\mu(t)$ lay on
+$\partial\mathcal C$, a supporting hyperplane would give a nonzero polynomial
+$p$ of degree at most $2k$ with $p\ge0$ on $\Lambda$ and $\int p\,d\mu=0$;
+each of the $k+1$ interior support points would be an even-multiplicity zero,
+requiring at least $2k+2$ zeros, a contradiction. Hence $b\in\operatorname{int}\mathcal C$.
+Let $b_0$ be the moment vector of uniform probability measure on $\Lambda$ and
+choose $0<t_0<1$ small enough that $b'=(b-t_0b_0)/(1-t_0)\in\operatorname{int}\mathcal C$.
+Enclose $b'$ strictly inside a full-dimensional simplex with vertices in
+$\mathcal C$ (each a convex combination of at most $d+1$ points $v(t)$), and
+replace each point mass by uniform probability on a sufficiently short
+subinterval of $\Lambda$ so the perturbed simplex still contains $b'$ strictly.
+Its barycentric combination matches $b'$, and mixing with uniform probability
+on $\Lambda$ with weights $(1-t_0,t_0)$ matches $b$ with density at least
+$t_0/|\Lambda|>0$.
+\end{proof}
+
+\textbf{Attribution.} Existence of densities for interior truncated moment
+functionals is due to di~Dio as cited above;
+the $k+1$ interior support criterion and positive baseline tailor that principle
+to $\Lambda$.
+
+\begin{theorem}[Continuous-spectrum realization without band correspondence]\label{thm:continuous}
+\resultorigin{Synthesis of \cite[Theorem~5.7]{Chen2026}, \cite[Theorem~2.5 and Corollary~3.1]{diDio2025}, and \cite[eqs.~(1.1), (2.1)--(2.2), and Section~4, eqs.~(4.1)--(4.3)]{GolubWelsch1969}.}
+
+Assume $\beta_1,\ldots,\beta_k>0$, let $\delta$ be certified by
+Theorem~\ref{thm:finite} or~\ref{thm:optimal}, and let $\eta>0$. There exist a
+Hilbert space $\Hh$, a bounded self-adjoint $\Acal$ with purely absolutely
+continuous spectrum $\spec(\Acal)=\bigcup_{i=1}^N[\lambda_i-(\delta+\eta),\lambda_i+(\delta+\eta)]$,
+and an orthonormal exact Lanczos sequence $\phi_1,\ldots,\phi_{k+1}$ reproducing
+$\alpha_1,\ldots,\alpha_k$ and $\beta_1,\ldots,\beta_k$ such that, for any
+$X\in\R^{N\times(k+1)}$ with $\norm X\le1$, there exists an isometry
+$J:\R^N\to\Hh$ satisfying $J^*\phi_j=X(:,j)$.
+\end{theorem}
+\begin{proof}
+The spectral measure $\mu$ of $(B,U_+e_1)$ lies in $\spec(B)\subset\operatorname{int}\Lambda_{\delta+\eta}$
+and has at least $k+1$ support points since $U_+$ has $k+1$ orthonormal columns.
+Applying Lemma~\ref{lem:moments} gives $w>0$ on $\Lambda_{\delta+\eta}$ matching
+moments through degree $2k$, so the multiplication operator $(M_tf)(t)=tf(t)$ on $L^2(\Lambda_{\delta+\eta},w\,dt)$
+starting from $\phi_1=1$ reproduces $\alpha_j,\beta_j$ and has purely absolutely
+continuous spectrum $\Lambda_{\delta+\eta}$. Defining $R:\Hh\to\R^N$ as $X$ on
+$\operatorname{span}\{\phi_1,\ldots,\phi_m\}$, $(I_N-XX^T)^{1/2}$ on $N$
+orthogonal unit functions in $\{\phi_1,\ldots,\phi_m\}^\perp$, and $0$ elsewhere
+gives $RR^*=I_N$, so $J=R^*$ satisfies $J^*J=I_N$ and $J^*\phi_j=X(:,j)$.
+\end{proof}
+
+\textbf{Attribution and limitations.} Combining finite clustered moments,
+Lemma~\ref{lem:moments} and the Jacobi polynomials gives the trajectory on
+continuous bands. For the rectangular isometry the proof uses the square
+contraction defect of Sch\"affer~\cite[p.~322, defect formula $(I-T^*T)^{1/2}$]{Schaeffer1955}
+and the direct Gram identity $RR^*=I_N$. This construction alone supplies
+neither $J^*\Acal J=A$ nor $DE_i=\Pi_iD$. Moreover, if $\beta_k=0$, no
+absolutely continuous density $w\ge0$ can reproduce $\beta_k=0$ because a
+nonzero polynomial $p_k$ vanishes only on a finite set of Lebesgue measure zero.
+
+\begin{corollary}[Explicit continuous interval lengths]\label{cor:length}
+\resultorigin{Consequence of Theorems~\ref{thm:prior} and~\ref{thm:continuous}.}
+
+Under the hypotheses of Theorem~\ref{thm:prior}, for every $\eta>0$ the
+continuous realization of Theorem~\ref{thm:continuous} has centered interval
+length
+\begin{equation}\label{eq:length}
+ \boxed{\ell_i=2(\delta_k+\eta)=2\left[C_k\eps\norm A+\eta\right],}
+\end{equation}
+and choosing $\eta=\eps\norm A$ for $\eps>0$ gives $\ell_i=2(C_k+1)\eps\norm A$
+(explicitly $12(C_k+1)\gamma_{N+2}\rho(A)\norm A$ under~\eqref{eq:epsu}).
+\end{corollary}
+\begin{proof}
+Double the continuous radius $r=\delta_k+\eta$ from Theorems~\ref{thm:prior}
+and~\ref{thm:continuous}, and substitute~\eqref{eq:epsu} in the dense case.
+\end{proof}
+
+\begin{proposition}[What cannot remain fixed in the shadow interpretation]
+\label{prop:fixed-start}
+\resultorigin{Classical uniqueness of the three-term Jacobi recurrence \cite[eqs.~(2.1)--(2.2) and (4.1)--(4.3)]{GolubWelsch1969}; compression substitution.}
+
+For a fixed self-adjoint operator $\Acal_*$, fixed Hilbert inner product, and
+fixed unit starting vector $b$, all exact Lanczos coefficients and vectors are
+uniquely determined up to breakdown ($\beta_j>0$), independently of any
+observation map. Moreover, if $L_s$ is isometric with $L_s^*\Acal_*L_s=A$ and
+$b_s=L_sq_{\mathrm{init}}$, then $\alpha_1^{(s)}=q_{\mathrm{init}}^TAq_{\mathrm{init}}$
+is invariant across $s$.
+\end{proposition}
+\begin{proof}
+$\alpha_1=\ip b{\Acal_*b}$, $\beta_1=\norm{\Acal_*b-\alpha_1b}$, and
+$\phi_2=(\Acal_*b-\alpha_1b)/\beta_1$ determine step $1$ and inductively all
+nonterminated steps without invoking $D_s$. For $b_s=L_sq_{\mathrm{init}}$,
+$\ip{b_s}{\Acal_*b_s}=q_{\mathrm{init}}^TL_s^*\Acal_*L_sq_{\mathrm{init}}=q_{\mathrm{init}}^TAq_{\mathrm{init}}$.
+\end{proof}
+
+\begin{proposition}[Two-step counterexample to a uniformly moderate zero-leak scale]
+\label{prop:twostep}
+\resultorigin{Explicit counterexample developed here under~\eqref{eq:kernels}--\eqref{eq:normkernel}, using Theorem~\ref{thm:obstruction}.}
+
+In the admissible kernel-error model~\eqref{eq:kernels}--\eqref{eq:normkernel}
+there exist two-step runs with local error $\tau\norm A$ ($0<\tau\le1/200$) for
+which every observation satisfying $v_i^TD=v_i^TDE_i$ at radius $r>0$ obeys
+\begin{equation}\label{eq:twostep}
+ \kappa r^2\ge\frac{|2\tau-r^2|}{\sqrt2}\quad\text{and}\quad
+ \kappa r^2\ge\frac{\tau}{\sqrt2}
+\end{equation}
+(and $\kappa r^2\ge|2\tau-r^2|$ when $DE_i=\Pi_iD$ for both bands with $0<r<1$).
+Hence no linear radius bound $r\le M\tau\norm A$ with fixed $M$ is compatible
+with a uniform upper bound on $\kappa$ as $\tau\to0$.
+\end{proposition}
+\begin{proof}
+Take $A=\diag(-1,1)$, $q_1=(1,1)^T/\sqrt2$, $q_2=(-1,1)^T/\sqrt2$, $q_3=q_1$,
+$\alpha_1=\alpha_2=0$, $\beta_1=1$, and $\beta_2=\tau$, realized by perturbing
+only $Aq_2=q_1$ to $(1+\tau)q_1$ ($\eps=\tau$, $f_1=0$, $f_2=-\tau q_1$). For
+$\lambda_i=\pm1$, $(Z_3-\lambda_iI)^2e_1=(2,-2\lambda_i,\tau)^T$, giving
+$\ell_{i,2}=\tau/\sqrt2$ and $\tau_{i,2}(r)=(2\tau-r^2)/(\sqrt2\,r^2)$. Applying
+Theorem~\ref{thm:obstruction}(i)--(ii) yields~\eqref{eq:twostep}; if
+$r\le M\tau$, then $\kappa\ge1/(\sqrt2\,M^2\tau)\to\infty$ as $\tau\to0$.
+\end{proof}
+
+\section{Proofs of finite-dilation and controlled-leakage results}
+\label{app:proofs-finite}
+
+\begin{proof}[Proof of Theorem~\ref{thm:finite}]
+Symmetry of $Q_k^TAQ_k$ and $U^TA_0U-T_k$ makes $G=U^TE$ symmetric, and
+substituting $E=UG+E_\perp$ ($U^TE_\perp=0$) into~\eqref{eq:Delta} gives
+$\Delta=-UGU^T-E_\perp U^T-UE_\perp^T=\Delta^T$ and $\Delta U=-UG-E_\perp=-E$,
+proving~\eqref{eq:exactlift}. Since $U_+(:,1)=\col(q_1,0,\ldots,0)$, $U_+^TU_+=I_m$
+(Lemma~\ref{lem:lift}), and $\beta_1,\ldots,\beta_k>0$, induction identifies
+$U_+$ and $\alpha_j,\beta_j$ as the exact Lanczos vectors and coefficients of
+$(B,U_+e_1)$.
+
+For any unit vector $w=(\cos\vartheta)U\hat x+(\sin\vartheta)\hat z\in\R^{Nm}$
+($\norm{\hat x}=\norm{\hat z}=1$, $\hat z\perp\ran U$), put
+$\alpha_*=|\hat x^TG\hat x|\le\sigma$ and $\beta_*=|\hat z^TE_\perp\hat x|\le\rho$.
+Then
+\[
+ |w^T\Delta w|
+ =\bigl|(\cos^2\vartheta)(\hat x^TG\hat x)+(2\cos\vartheta\sin\vartheta)(\hat z^TE_\perp\hat x)\bigr|
+ \le\frac{\alpha_*+\sqrt{\alpha_*^2+4\beta_*^2}}{2}\le\frac{\sigma+\sqrt{\sigma^2+4\rho^2}}{2}.
+\]
+Orthogonality of $UG\hat x$ and $E_\perp\hat x$ gives
+$\alpha_*^2+\beta_*^2\le\norm{E\hat x}^2\le\norm E^2$. Writing
+$\alpha_*=r_*\cos\varphi$, $\beta_*=r_*\sin\varphi$ ($0\le r_*\le\norm E$,
+$\varphi\in[0,\pi/2]$), the identity
+$(4/\sqrt3-\cos\varphi)^2-(4-3\cos^2\varphi)=4(\cos\varphi-1/\sqrt3)^2\ge0$
+proves $(\alpha_*+\sqrt{\alpha_*^2+4\beta_*^2})/2\le(2/\sqrt3)\norm E$, with
+equality at $k=1$ when $G=[1/\sqrt3]$ and $E_\perp=\sqrt{2/3}\,\hat z$.
+Courant--Fischer min--max~\cite[Theorem~4.10]{Teschl2009} pairs the sorted
+eigenvalues of $B$ with those of $A_0$ (each $\lambda_i$ repeated $m$ times)
+within $\norm\Delta$; Lemma~\ref{lem:E} supplies the remaining radii in~\eqref{eq:certlist}.
+\end{proof}
+
+\textbf{Attribution.} Chen~\cite[Theorem~5.7 and eq.~(5.10)]{Chen2026}
+gives $(B,\Delta)$ and $\norm\Delta\le2\norm E$. The decomposition $E=UG+E_\perp$
+gives the $(\sigma,\rho)$ estimate and the sharp symmetric instance of the
+triangular Schur multiplier bound~\cite[Exercises~3.6.7--3.6.8]{Bhatia2007}.
+
+\begin{proof}[Proof of Theorem~\ref{thm:optimal}]
+Every symmetric $\Delta'$ with $\Delta'U=-E$ satisfies $\norm{\Delta'}\ge\norm{\Delta'U}=\norm E$.
+If $E=0$, take $\Delta_{\mathrm{opt}}=0$. Otherwise set $d=\norm E>0$,
+$E_\perp=E-UG$, $Q_0=(d^2I_k-G^2)^{1/2}$, and $K_0=E_\perp Q_0^\dagger$. Since
+$E_\perp^TE_\perp=E^TE-G^2\preceq Q_0^2$, one has $E_\perp\ker Q_0=0$,
+$K_0Q_0=E_\perp$, $U^TK_0=0$, and $\norm{K_0}\le1$, so $Z=[U\ \ K_0]$ is a
+contraction. Because $GQ_0=Q_0G$,
+\[
+ H_0=\begin{bmatrix}G&Q_0\\Q_0&-G\end{bmatrix},\qquad H_0^2=d^2I_{2k},\qquad
+ \Delta_{\mathrm{opt}}=-ZH_0Z^T=\Delta+K_0GK_0^T
+\]
+is symmetric of rank at most $2k$, satisfies $\norm{\Delta_{\mathrm{opt}}}\le d=\norm E$,
+and obeys $\Delta_{\mathrm{opt}}U=-UG-K_0Q_0=-E$. Exact recurrence and min--max
+spectral pairing follow as in Theorem~\ref{thm:finite}, and Lemma~\ref{lem:E}
+gives~\eqref{eq:optcert}.
+\end{proof}
+
+\textbf{Attribution.} Specialization of Davis's norm-preserving symmetric
+completion~\cite[Existence Theorem, p.~3, and completion formula, p.~6]{Davis1984}; note that $\Delta_{\mathrm{opt}}$ changes the finite
+operator relative to~\eqref{eq:Delta}, so the multiplier $1$ applies to
+$B_{\mathrm{opt}}$, not to the zero-block matrix $B$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:prior}]
+By Lemma~\ref{lem:local}, $f\le32k\eps a$ and $p\le30k\eps a$, so
+$\mu^2\le[4k(900k^2)+2k(k-1)(1024k^2)]\eps^2a^2=k^3(2048k+1552)\eps^2a^2\le2048k^3(k+1)\eps^2a^2$,
+giving $\mu\le32\sqrt2\,k\sqrt{k(k+1)}\,\eps a$. Using
+$(k+1)(4k^2+3k-1)=4k(k+1)^2-(k+1)^2<4k(k+1)^2$ yields
+$\sqrt{(4k^2+3k-1)/3}\,\mu\le(64\sqrt2/\sqrt3)k^2(k+1)\eps a$; inserting this
+and $f\le32k\eps a$ into the final bound of~\eqref{eq:optcert} gives~\eqref{eq:Ck}.
+Substituting~\eqref{eq:epsu} (verified after Lemma~\ref{lem:local}) yields~\eqref{eq:machinebound}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:balanced}]
+Relative to $A_{0,\mathrm b}=A_0\oplus A$, the perturbation is
+$\Delta_{\mathrm b}=\Delta\oplus(-H)$ with $\norm H=\norm{J^T\Delta J}\le\norm\Delta\le\delta$,
+so $\norm{\Delta_{\mathrm b}}\le\delta$ and $\spec(B_{\mathrm b})\subset\Lambda_\delta$.
+Since $A_{0,\mathrm b}J_{\mathrm b}=J_{\mathrm b}A$, one has
+$\norm{B_{\mathrm b}J_{\mathrm b}-J_{\mathrm b}A}=\norm{\Delta_{\mathrm b}J_{\mathrm b}}\le\delta$,
+while $J_{\mathrm b}^TB_{\mathrm b}J_{\mathrm b}=\tfrac12(A+H)+\tfrac12(A-H)=A$
+cancels $H$ exactly. Appending a zero bottom block preserves the exact Lanczos
+recurrence on $U_{\mathrm b}$ and gives $J_{\mathrm b}^TU_{\mathrm b}=J^TU_+/\sqrt2=Q/\sqrt{2m}$
+from~\eqref{eq:orthproj}.
+
+When $\delta<g/2$, $\norm{(B_{\mathrm b}-\lambda_jI)J_{\mathrm b}v_j}\le\delta$
+and $\dist(\lambda_j,\Lambda_\delta\setminus[\lambda_j-\delta,\lambda_j+\delta])\ge g_j-\delta$,
+proving~\eqref{eq:balancedone} by spectral integration~\cite[Theorem~3.1, eq.~(3.18)]{Teschl2009}.
+Similarly $\dist(\lambda_j,[\lambda_i-\delta,\lambda_i+\delta])\ge|\lambda_j-\lambda_i|-\delta$
+($i\ne j$) gives $\norm{E_i^{\mathrm b}J_{\mathrm b}v_j}\le\delta/(|\lambda_j-\lambda_i|-\delta)$;
+expanding $(I-\Pi_i)J_{\mathrm b}^Tz$ ($z\in\ran E_i^{\mathrm b}$) in $\{v_j\}_{j\ne i}$
+and summing squares proves the first bound in~\eqref{eq:balancedband}.
+Moreover, in orthonormal eigenbases $\{\psi_r\}_{r=1}^{k+2}$ of $\ran E_i^{\mathrm b}$
+($B_{\mathrm b}\psi_r=\xi_r\psi_r$, $|\xi_r-\lambda_i|\le\delta$) and
+$\{v_j\}_{j\ne i}$ of $\ran(I-\Pi_i)$, the identity
+$(\xi_r-\lambda_j)\psi_r^TJ_{\mathrm b}v_j=\psi_r^T(B_{\mathrm b}J_{\mathrm b}-J_{\mathrm b}A)v_j$
+and $|\xi_r-\lambda_j|\ge g_i-\delta$ give
+$\norm{(I-\Pi_i)J_{\mathrm b}^TE_i^{\mathrm b}}_2\le\norm{E_i^{\mathrm b}(B_{\mathrm b}J_{\mathrm b}-J_{\mathrm b}A)(I-\Pi_i)}_F/(g_i-\delta)
+\le\sqrt{\min(N-1,k+2)}\,\delta/(g_i-\delta)$, proving the second bound in~\eqref{eq:balancedband}.
+\end{proof}
+
+\textbf{Attribution and oblique completion.} Cancelling $H=J^T\Delta J$ via
+$B\oplus(A-H)$ is elementary, and the leakage estimates follow directly from
+spectral integration and orthogonal eigenbasis expansion. If an idempotent oblique
+projection is also desired, adjoining one exact block $\widetilde B_{\mathrm b}=B_{\mathrm b}\oplus A$
+on $\R^{N(k+3)}$ with $\widetilde J_{\mathrm b}=\col(J_{\mathrm b},0)$,
+$W_{\mathrm b}=\col(0,0,I_N)$, $c_{\mathrm b}=1/\kappa_{\mathrm b}$,
+$L_{\mathrm b}=c_{\mathrm b}\widetilde J_{\mathrm b}+\sqrt{1-c_{\mathrm b}^2}\,W_{\mathrm b}$,
+and $\widetilde D_{\mathrm b}=\widetilde J_{\mathrm b}^T/c_{\mathrm b}$ gives
+$\widetilde P_{\mathrm b}=L_{\mathrm b}\widetilde D_{\mathrm b}=\widetilde P_{\mathrm b}^2$,
+$\norm{\widetilde P_{\mathrm b}}=\kappa_{\mathrm b}=\sqrt{2(k+1)}$,
+$L_{\mathrm b}^T\widetilde B_{\mathrm b}L_{\mathrm b}=\widetilde D_{\mathrm b}\widetilde B_{\mathrm b}L_{\mathrm b}=A$,
+and zero extra leakage from $W_{\mathrm b}$.
+
+\begin{proof}[Proof of Corollary~\ref{cor:balanced-ritz}]
+Taking the transpose of $\norm{B_{\mathrm b}J_{\mathrm b}-J_{\mathrm b}A}\le\delta$
+in~\eqref{eq:balancedexact} and multiplying by $\kappa_{\mathrm b}=\sqrt{2(k+1)}$
+gives $\norm{AD_{\mathrm b}-D_{\mathrm b}B_{\mathrm b}}\le\kappa_{\mathrm b}\delta$.
+Since $(I-E_i^{\mathrm b})$ is symmetric, the row vector
+$v_i^TD_{\mathrm b}(I-E_i^{\mathrm b})=\kappa_{\mathrm b}((I-E_i^{\mathrm b})J_{\mathrm b}v_i)^T$
+has Euclidean $2$-norm equal to $\kappa_{\mathrm b}\norm{(I-E_i^{\mathrm b})J_{\mathrm b}v_i}$,
+so~\eqref{eq:balancedone} yields~\eqref{eq:balanced-incoming}.
+
+For $1\le j\le k$ and $T_jy=\theta y$ ($\norm y=1$), set
+$\psi=U_{\mathrm b}(:,1:j)y=\col(U(:,1:j)y,0)$. Orthonormality of $U_{\mathrm b}$
+gives $\norm\psi=1$ and $(B_{\mathrm b}-\theta I)\psi=\beta_j(e_j^Ty)U_{\mathrm b}(:,j+1)$,
+so $\norm{(B_{\mathrm b}-\theta I)\psi}=\zeta$, $\dist(\theta,\spec B_{\mathrm b})\le\zeta$,
+and $\spec(B_{\mathrm b})\subset\Lambda_\delta$ gives $\dist(\theta,\spec A)\le\delta+\zeta$
+and Rayleigh-quotient containment $\lambda_1-\delta\le\psi^TB_{\mathrm b}\psi=\theta\le\lambda_N+\delta$,
+proving~\eqref{eq:scalarcert}.
+
+Finally, $x=D_{\mathrm b}\psi=Q(:,1:j)y$ and $D_{\mathrm b}U_{\mathrm b}(:,j+1)=q_{j+1}$
+($\norm{q_{j+1}}=1$) give
+\[
+ (A-\theta I)x=(AD_{\mathrm b}-D_{\mathrm b}B_{\mathrm b})\psi+\beta_j(e_j^Ty)q_{j+1}.
+\]
+Because the bottom $N$-block of $\psi$ is zero and $D_{\mathrm b}=\begin{bmatrix}D&\sqrt m\,I_N\end{bmatrix}$
+with $\norm D=\sqrt m=\sqrt{k+1}$ from~\eqref{eq:sum}, one has
+$(AD_{\mathrm b}-D_{\mathrm b}B_{\mathrm b})\psi=(AD-DB)U(:,1:j)y=-D\Delta U(:,1:j)y=DE(:,1:j)y$,
+whose norm is at most $\sqrt{k+1}\,\norm E\le\sqrt{k+1}\,\delta\le\kappa_{\mathrm b}\delta$.
+The triangle inequality proves the residual bound in~\eqref{eq:balanced-angle};
+dividing by $\nu=\norm x>0$ and expanding $z=x/\nu$ in $\{v_\ell\}$ gives
+$\norm{(A-\theta I)z}^2\ge\gamma_i(\theta)^2\norm{(I-\Pi_i)z}^2$, proving the
+angle bound in~\eqref{eq:balanced-angle}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:residual}]
+Multiplying~\eqref{eq:matrixrec} by $y$ gives $(A-\theta I)Q_ky=\beta_kq_{k+1}e_k^Ty+Fy$,
+proving~\eqref{eq:residual} by the triangle inequality since $\norm{q_{k+1}}=1$
+and $\norm y=1$. Writing $z=x/\norm x$,
+$r_{\mathrm{phys}}^2=\sum_{\ell=1}^N|\lambda_\ell-\theta|^2|v_\ell^Tz|^2$ bounds
+$\dist(\theta,\spec A)^2$ on the full sum and $g_i(\theta)^2\norm{(I-\Pi_i)z}^2$
+on $\ell\ne i$, proving~\eqref{eq:angle}. Replacing $Q,F$ by $\widehat Q,\widehat F$
+inserts $\norm{\widehat q_{k+1}}$.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:overlap}]
+Write $z_j=a_jv_i+h_j$ with $h_j\perp v_i$, $\norm{h_j}\le t_j<1$, and
+$|a_j|=\sqrt{1-\norm{h_j}^2}\ge\sqrt{1-t_j^2}$. Applying the reverse triangle
+inequality and Cauchy--Schwarz to $z_1^Tz_2=a_1a_2+h_1^Th_2$ yields~\eqref{eq:overlap}.
+\end{proof}
+
+\section{Proofs of pure Plato's cave continuous realizations}
+\label{app:proofs-plato}
+
+\begin{proof}[Proof of Theorem~\ref{thm:simultaneous}]
+\emph{1. Coefficient-matching cyclic model.} Let $d\nu=w(t)dt$ on $\Lambda$ be
+the bounded positive probability density supplied by Lemma~\ref{lem:moments}
+for the spectral measure of $(B,U_+e_1)$, let $p_0,\ldots,p_k$ be its
+orthonormal polynomials with positive leading coefficients, and put
+$p(t)=(p_0(t),\ldots,p_k(t))^T$. On $\Hh_0=L^2(\Lambda,\nu)$, multiplication
+$M_t$ starting at $\phi_1=p_0=1$ generates $\phi_j=p_{j-1}$ with the exact
+recorded coefficients (Theorem~\ref{thm:continuous}). All auxiliary summands
+adjoined below have zero component in $\phi_1$, leaving this run untouched.
+
+\emph{2. Bandwise minimum-norm interpolation.} For each $1\le i\le N$, define
+\begin{equation}\label{eq:bandgram}
+ G_i=\int_{I_i}p(t)p(t)^T\,d\nu(t),\qquad
+ b_i=V^Tv_i,\qquad H_i=b_i^TG_i^{-1}b_i.
+\end{equation}
+Each $G_i$ is symmetric positive definite since $w>0$ on the nondegenerate
+interval $I_i$. Set
+\begin{equation}\label{eq:c-band}
+ H_*=\max(1,H_1,\ldots,H_N),\qquad c=\frac1{2\sqrt{H_*}},\qquad
+ h_i^0(t)=c\,\mathbf1_{I_i}(t)\,p(t)^TG_i^{-1}b_i.
+\end{equation}
+Then
+\begin{equation}\label{eq:interpolation}
+ \ip{h_i^0}{\phi_j}=c\,v_i^TV(:,j),\qquad
+ s_i:=\norm{h_i^0}^2=c^2H_i\le\tfrac14,
+\end{equation}
+and $d_i:=\ip{h_i^0}{(M_t-\lambda_i)h_i^0}$ satisfies $|d_i|\le rs_i$.
+
+\emph{3. Norm and centroid correction.} For each $i$, adjoin two orthogonal
+$L^2$ summands with uniform probability measures on
+$I_i^\pm=[\lambda_i\pm r/4,\lambda_i\pm 3r/4]$ (taking $[\lambda_i-3r/4,\lambda_i-r/4]$
+for $I_i^-$), multiplication by $t$, and constant unit functions $e_i^\pm$
+having centered expectations $\pm r/2$. Put
+\begin{equation}\label{eq:centroidweights}
+ w_i^+=\frac{1-s_i}{2}-\frac{d_i}{r},\qquad
+ w_i^-=\frac{1-s_i}{2}+\frac{d_i}{r}.
+\end{equation}
+Since $|d_i|\le rs_i$ and $s_i\le1/4$, both satisfy $w_i^\pm\ge(1-3s_i)/2\ge1/8$.
+Setting
+\begin{equation}\label{eq:hconstruction}
+ h_i=h_i^0+\sqrt{w_i^+}\,e_i^++\sqrt{w_i^-}\,e_i^-\in\ran E_i
+\end{equation}
+gives $\norm{h_i}^2=s_i+w_i^++w_i^-=1$ and
+$\ip{h_i}{(\Acal-\lambda_i)h_i}=d_i+(r/2)(w_i^+-w_i^-)=0$. Disjoint band
+supports make $Jv_i=h_i$ an isometry satisfying~\eqref{eq:sim-spectrum}--\eqref{eq:sim-band}.
+
+\emph{4. Oblique completion.} Adjoin one further orthogonal uniform-probability
+$L^2(I_i)$ summand per band with constant unit function $Wv_i$, so
+$W^*W=I_N$, $W^*\Acal W=A$, $J^*W=J^*\Acal W=W^*\phi_j=0$, and $E_iW=W\Pi_i$.
+Setting $L=cJ+\sqrt{1-c^2}\,W$ and $D=J^*/c$ gives $L^*L=DL=I_N$, $P=LD=P^2$,
+$\norm P=\norm D=1/c$, $L^*\Acal L=c^2A+(1-c^2)A=A$, $D\Acal L=A$, and
+\eqref{eq:sim-run}--\eqref{eq:sim-projection}.
+\end{proof}
+
+\textbf{Attribution.} Minimum-norm bandwise interpolation $p^TG_i^{-1}b_i$ is
+classical~\cite[Theorem~21 and eqs.~(16)--(18)]{WangXu2021}, and norm/isometry completions follow
+\cite[p.~322, defect formula $(I-T^*T)^{1/2}$]{Schaeffer1955}; combining them with two-subinterval centroid
+balancing and $W$ yields the simultaneous identities without band enlargement.
+
+\begin{proof}[Proof of Corollary~\ref{cor:sim-width}]
+Theorem~\ref{thm:simultaneous} adds no spectral width beyond
+Theorem~\ref{thm:continuous}, giving~\eqref{eq:sim-width}--\eqref{eq:sim-machine-width}.
+Because $(\Acal-\lambda_i)Jv_i\in\ran E_i$ has norm at most $r$ for each $i$
+with mutually orthogonal supports, expanding any $x\in\R^N$ in $\{v_i\}$ gives
+$\norm{\Acal J-JA}\le r$ and likewise $\norm{\Acal L-LA}\le r$; taking adjoints
+and dividing by $c$ gives $\norm{D\Acal-AD}\le r/c$. Subtracting $D$ applied to
+the exact recurrence of $\phi_j$ from the raw recurrence for $\widehat Q$ gives
+$(AD-D\Acal)\phi_j=\widehat f_j$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:fixed-operator}]
+\emph{1. Move the run-dependent density into $b_s$.} For each $s\in\mathcal S$,
+Lemma~\ref{lem:moments} supplies a bounded density $w_s>0$ a.e.\ on $\Lambda$
+matching the spectral moments of $(B_s,U_{+,s}e_1)$ through degree $2k$, with
+orthonormal polynomials $p_0^{(s)},\ldots,p_k^{(s)}$. Define in the fixed space
+$\Hh_*=L^2(\Lambda,dt)$
+\begin{equation}\label{eq:universal-start}
+ b_s(t)=\sqrt{w_s(t)},\qquad
+ \phi_{j+1}^{(s)}(t)=p_j^{(s)}(t)\sqrt{w_s(t)}\qquad(0\le j\le k).
+\end{equation}
+Then $\ip{\phi_{i+1}^{(s)}}{\phi_{j+1}^{(s)}}=\int_\Lambda p_i^{(s)}p_j^{(s)}w_s\,dt=\delta_{ij}$,
+and multiplication by $t$ on $\Hh_*$ reproduces $\alpha_j^{(s)},\beta_j^{(s)}$.
+
+\emph{2. Scalar bandwise interpolation.} Suppressing $s$, set
+$G_i=\int_{I_i}pp^Tw\,dt\succ0$, $z_i=V^Tv_i$, $H_i=z_i^TG_i^{-1}z_i$,
+$c=1/\sqrt{5\max(1,H_1,\ldots,H_N)}$, and
+$h_i^0(t)=c\,\mathbf1_{I_i}(t)\sqrt{w(t)}\,p(t)^TG_i^{-1}z_i\in E_i\Hh_*$, so
+$\ip{h_i^0}{\phi_j}=c\,v_i^TV(:,j)$, $\sigma_i:=\norm{h_i^0}^2=c^2H_i\le1/5$,
+and $d_i:=\ip{h_i^0}{(\Acal_*-\lambda_i)h_i^0}$ satisfies $|d_i|\le r\sigma_i$.
+
+\emph{3. Subinterval norm and centroid corrections inside scalar $L^2(\Lambda,dt)$.}
+Partition pieces of $I_i$ into four subintervals with disjoint interiors:
+$I_i^-=[\lambda_i-3r/4,\lambda_i-r/4]$, $I_i^{0,-}=[\lambda_i-r/4,\lambda_i-r/8]$,
+$I_i^{0,+}=[\lambda_i+r/8,\lambda_i+r/4]$, and $I_i^+=[\lambda_i+r/4,\lambda_i+3r/4]$.
+For any subinterval $K\subset I_i$ of positive length,
+$\mathcal V(K)=\operatorname{span}\{\phi_1|_K,\ldots,\phi_m|_K,(t\phi_m)|_K\}\subset L^2(K,dt)$
+has dimension at most $k+2<\infty$, while $\dim L^2(K,dt)=\infty$. Choose unit
+functions $e_i^\pm\in L^2(I_i^\pm,dt)\cap\mathcal V(I_i^\pm)^\perp$. Since
+$h_i^0|_{I_i^\pm}$ and $(th_i^0)|_{I_i^\pm}$ lie in $\mathcal V(I_i^\pm)$,
+$h_i^0,e_i^+,e_i^-$ are mutually orthogonal with
+$\ip{e_i^\pm}{\phi_j}=\ip{(\Acal_*-\lambda_i)h_i^0}{e_i^\pm}=0$,
+$\mu_i^+:=\ip{e_i^+}{(\Acal_*-\lambda_i)e_i^+}\in[r/4,3r/4]$, and
+$\mu_i^-:=\ip{e_i^-}{(\Acal_*-\lambda_i)e_i^-}\in[-3r/4,-r/4]$. Put
+\[
+ \omega_i^+=\frac{-d_i-\mu_i^-(1-\sigma_i)}{\mu_i^+-\mu_i^-},\qquad
+ \omega_i^-=\frac{(1-\sigma_i)\mu_i^++d_i}{\mu_i^+-\mu_i^-},\qquad
+ h_i=h_i^0+\sqrt{\omega_i^+}\,e_i^++\sqrt{\omega_i^-}\,e_i^-.
+\]
+Because $-\mu_i^-\ge r/4$, $\mu_i^+\ge r/4$, $|d_i|\le r\sigma_i$, and
+$\sigma_i\le1/5$, both numerators are at least $r(1-5\sigma_i)/4\ge0$, so
+$\omega_i^\pm\ge0$, $\omega_i^++\omega_i^-=1-\sigma_i$, and
+$\mu_i^+\omega_i^++\mu_i^-\omega_i^-=-d_i$, giving $\norm{h_i}=1$ and
+$\ip{h_i}{\Acal_*h_i}=\lambda_i$.
+
+\emph{4. Scalar oblique completion.} Choose unit functions
+$u_i^\pm\in L^2(I_i^{0,\pm},dt)\cap\mathcal V(I_i^{0,\pm})^\perp$ with centered
+expectations $\nu_i^+\in[r/8,r/4]$ and $\nu_i^-\in[-r/4,-r/8]$, and set
+\[
+ Wv_i=\sqrt{\frac{-\nu_i^-}{\nu_i^+-\nu_i^-}}\,u_i^+
+     +\sqrt{\frac{\nu_i^+}{\nu_i^+-\nu_i^-}}\,u_i^-\in E_i\Hh_*.
+\]
+Disjoint supports and orthogonality to $\mathcal V(I_i^{0,\pm})$ yield
+$W^*W=I_N$, $W^*\Acal_*W=A$, $E_iW=W\Pi_i$, and $J^*W=J^*\Acal_*W=W^*\phi_j=0$.
+Restoring $s$, $D_s=J_s^*/c_s$, $L_s=c_sJ_s+\sqrt{1-c_s^2}\,W_s$, and
+$P_s=L_sD_s$ satisfy all identities~\eqref{eq:universal-observe}--\eqref{eq:universal-project}
+on scalar $L^2(\Lambda,dt)$ (multiplicity one, norm $\norm A+r$).
+\end{proof}
+
+\textbf{Remarks on fixed-density $\sqrt{5}$-optimality, multiplicity-three fixed auxiliaries, and band localization.}
+To verify~\eqref{eq:sqrt5-opt-report} for any exact self-adjoint realization
+$(\Hh,\Acal,b_s)$ with starting spectral measure $w_s(t)\,dt$ satisfying
+$D\phi_j^{(s)}=V_s(:,j)$, $v_i^TD=v_i^TDE_i$, and $DL=I_N$ ($\norm L=1$), note
+first that $1=\norm{DL}\le\norm D$. Moreover, for each $i$ with $H_{i,s}>0$,
+$\ell_i:=D^*v_i=E_iD^*v_i\in\ran E_i$ satisfies
+$\ip{\ell_i}{E_i\phi_j^{(s)}}=(V_s^Tv_i)_j$, where $\{E_i\phi_j^{(s)}\}_{j=1}^{k+1}$
+has Gram matrix $G_{i,s}$; applying Cauchy--Schwarz to
+$\psi_i:=\sum_{j=1}^{k+1}(G_{i,s}^{-1}V_s^Tv_i)_jE_i\phi_j^{(s)}$
+($\norm{\psi_i}=\sqrt{H_{i,s}}$, $\ip{\ell_i}{\psi_i}=H_{i,s}$) gives
+$\norm D\ge\norm{\ell_i}\ge\sqrt{H_{i,s}}$, hence $\norm D\ge M_s$, while
+Theorem~\ref{thm:fixed-operator} attains $\norm{D_s}=\sqrt{5}\,M_s$ (and
+Theorem~\ref{thm:simultaneous} attains $2M_s$).
+If one wishes $e_i^\pm$ and $W$ themselves to be independent of $s$, taking
+$\Hh_*=L^2(\Lambda,dt;\R^3)$ (multiplicity three) places $\phi_j^{(s)},h_i^0$ in
+coordinate $1$, constant functions on $I_i^\pm$ in coordinate $2$ (with
+$c_s=1/(2\sqrt{\max(1,H_{1,s},\ldots,H_{N,s})})$), and constant functions on $I_i$ in
+coordinate $3$. Finally, to verify~\eqref{eq:samemodellocal} for
+$\psi=\sum_{j=1}^k y_j\phi_j^{(s)}$ ($T_ky=\theta y$, $\norm y=1$), note that
+$\norm{(\Acal_*-\theta I)\psi}=\beta_k|e_k^Ty|=\zeta$ gives
+$\norm{(I-E_i)\psi}\le\zeta/s_i(\theta)$ by spectral integration outside $I_i$,
+and $(I-\Pi_i)D_s\psi=D_s(I-E_i)\psi$ with $\norm{D_s}=1/c_s$ yields the second
+inequality in~\eqref{eq:samemodellocal}.
+
+\section{Proofs of obstruction, leakage-tradeoff, Jordan-block, and continuous-smearing results}
+\label{app:proofs-obstruction}
+
+\begin{proof}[Proof of Theorem~\ref{thm:obstruction}]
+Since $\phi_j=p_{j-1}(\Acal)b$, $Dh(\Acal)b=Vz$. When $v_i^TD=v_i^TDE_i$,
+\[
+ |v_i^TVz|=|v_i^TDE_ih(\Acal)b|\le\kappa\norm{h(\Acal)E_ib}
+ \le\kappa\max_{I_i}|h|\,\norm{E_ib}\le\kappa\max_{I_i}|h|,
+\]
+proving~\eqref{eq:polynomial-obstruction}. Because $d\le k$ multiplications by
+$Z_m$ starting from $e_1$ never use entry $(m,m)$ or exit coordinates $1,\ldots,m$,
+multiplication by $Z_m$ matches multiplication by $t$ in $\{p_{j-1}\}_{j=1}^m$
+through degree $k$. Choosing $h(t)=((t-\lambda_i)/a)^d$ ($\max_{I_i}|h|=(r/a)^d$)
+proves~\eqref{eq:width-norm}; choosing $h(t)=T_d((t-\lambda_i)/r_0)$ for $r_0\ge r$
+($\max_{I_i}|h|\le1$ by~\cite[eq.~(18.5.1)]{DLMF}) gives $z=t_{i,d}(r_0)$ and
+proves~\eqref{eq:chebyshev-single}. When $I_1,\ldots,I_N$ are pairwise disjoint,
+$E_1,\ldots,E_N$ are mutually orthogonal projections, so choosing $d_i\in\{0,\ldots,k\}$
+maximizing $|\tau_{i,d}(r)|$ in each band and summing
+$|\tau_{i,d_i}(r)|^2\le\kappa^2\norm{E_ib}^2$ over $i$ yields
+$\sum_{i=1}^N|\tau_{i,d_i}(r)|^2\le\kappa^2\sum_{i=1}^N\norm{E_ib}^2\le\kappa^2\norm b^2=\kappa^2$,
+proving~\eqref{eq:chebyshev-multiband}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:leak-jordan}]
+\emph{Part~(i).} Because $d-1\le k-1$ steps of the tridiagonal matrix $Z_m$ from
+$e_1$ reach at most coordinate $d\le k<m$, $(w_{i,d-1})_m=0$. Put
+$u=(w_{i,d-1})_{1:k}\in\R^k$. Then $(Z_m-\lambda_iI)w_{i,d-1}=\Tb u-\lambda_i\col(u,0)$,
+so multiplying on the left by $V$ and substituting $V\Tb=AV_k-F_V$ gives
+\[
+ a\,Vz_{i,d}=V(Z_m-\lambda_iI)w_{i,d-1}=(V\Tb-\lambda_iV_k)u=(A-\lambda_iI)V_ku-F_Vu.
+\]
+Left-multiplying by $v_i^T$ and using $v_i^T(A-\lambda_iI)=0$ proves~\eqref{eq:ell-from-F}.
+
+\emph{Part~(ii).} Split $v_i^TVc=v_i^TDh(\Acal)b=v_i^TDE_ih(\Acal)b+v_i^TD(I-E_i)h(\Acal)b$.
+The first term is bounded by $\kappa\norm{E_ib}\max_{I_i}|h|$ and the second by
+$\eps_i\norm{(I-E_i)h(\Acal)b}$. Since $I-E_i$ is an orthogonal projection and
+$\phi_1,\ldots,\phi_m$ are orthonormal,
+$\norm{(I-E_i)h(\Acal)b}\le\norm{h(\Acal)b}=\norm{\sum_{j=1}^m c_j\phi_j}=\norm c_2$,
+proving~\eqref{eq:poly-leak} and its specialization~\eqref{eq:monomial-leak}.
+
+\emph{Part~(iii).} The spectral-calculus bound $\norm{h(\Acal)E_i}\le\sup_{t\in I_i}|h(t)|$
+\cite[Theorem~3.1]{Teschl2009} holds for every bounded self-adjoint $\Acal$
+regardless of spectral multiplicity or point/continuous type. For
+$\mathcal V_i=\ker(\Acal-\lambda_iI)\subset\ran E_i$, self-adjointness makes
+$\mathcal V_i$ reducing with $(\Acal-\lambda_iI)|_{\mathcal V_i}=0$. Hence for
+$d\ge1$, $E_i(\Acal-\lambda_iI)^db=(\Acal-\lambda_iI)^d(E_i-P_{\mathcal V_i})b$,
+whose norm is at most $r^d\norm{(E_i-P_{\mathcal V_i})b}=r^d\sqrt{\norm{E_ib}^2-\norm{P_{\mathcal V_i}b}^2}$,
+proving~\eqref{eq:point-tighten}. If $\spec(\Acal)\subseteq\{\lambda_1,\ldots,\lambda_N\}$,
+then $I=\sum_{i=1}^NP_{\mathcal V_i}$, so $\Acal^\ell b=\sum_{i=1}^N\lambda_i^\ell P_{\mathcal V_i}b$
+lies in a subspace of dimension at most $N$. For singleton bands,
+$E_i(\Acal-\lambda_i I)^d b=0$ for every $d\ge1$. The recorded recurrence
+identifies $a^d\ell_{i,d}$ with its observed component for $1\le d\le k$,
+which proves vanishing on this degree range.
+
+\emph{Part~(iv).} Notice that $\Acal\phi_j=\beta_{j-1}\phi_{j-1}+\alpha_j\phi_j+\beta_j\phi_{j+1}$
+($1\le j\le k$) implies $(\Acal-\lambda_iI)^db=[\phi_1,\ldots,\phi_m](Z_m-\lambda_iI)^de_1$
+for $1\le d\le k$ by induction (since coordinate $m$ is never multiplied by
+$\Acal$ before step $k+1$), without using self-adjointness. Applying $v_i^TD=v_i^TDE_i$
+and $\Acal E_i=E_i\Acal=(\lambda_iI+N_i)E_i$ gives
+\[
+ a^d\ell_{i,d}=v_i^TD(\Acal-\lambda_iI)^db=v_i^TDN_i^d(E_ib),
+\]
+and taking norms yields~\eqref{eq:jordan-tradeoff}.
+
+Conversely, take $\Hh=\bigoplus_{i=1}^N\Hh_i$, where $\Hh_i$ has orthonormal
+basis $\{e_{i,1},\ldots,e_{i,m},f_{i,1},f_{i,2},u_{i,1}\}$ ($\dim\Hh_i=k+4$).
+Set $\phi_j=N^{-1/2}\bigoplus_{i=1}^N e_{i,j}$ ($1\le j\le m$), so
+$\ip{\phi_r}{\phi_s}=\delta_{rs}$. On $\mathcal M_i=\operatorname{span}\{e_{i,1},\ldots,e_{i,m}\}$,
+define $N_ie_{i,j}=\beta_{j-1}e_{i,j-1}+(\alpha_j-\lambda_i)e_{i,j}+\beta_je_{i,j+1}$
+($1\le j\le k$). Since $\beta_1\cdots\beta_k>0$, $N_i^re_{i,1}$ has nonzero
+coefficient $\beta_1\cdots\beta_r$ on $e_{i,r+1}$ ($0\le r\le k$), so
+$\{e_{i,1},N_ie_{i,1},\ldots,N_i^ke_{i,1}\}$ is a basis of $\mathcal M_i$;
+uniquely defining $N_ie_{i,m}\in\mathcal M_i$ so that $N_i^{k+1}e_{i,1}=0$ makes
+$N_i|_{\mathcal M_i}$ nilpotent ($N_i^{k+1}|_{\mathcal M_i}=0$) while
+$\bigl[\bigoplus_{i=1}^N(\lambda_iI+N_i)\bigr]\phi_j=\beta_{j-1}\phi_{j-1}+\alpha_j\phi_j+\beta_j\phi_{j+1}$
+($1\le j\le k$). Orthonormality of $\phi_1,\ldots,\phi_m$ ensures that the exact
+three-term Lanczos recurrence on $\Acal$ from $\phi_1$ produces $\phi_1,\ldots,\phi_m$
+and $(\alpha_j,\beta_j)_{j=1}^k$.
+
+Put $c=1/(\sqrt{2N}\max(1,\norm V_2))\le1/\sqrt2$ and
+$h_i^0=c\sqrt N\sum_{j=1}^m(v_i^TV(:,j))e_{i,j}\in\mathcal M_i$. Then
+$\ip{h_i^0}{\phi_j}=c\,v_i^TV(:,j)$ and
+$\sigma_i:=\norm{h_i^0}^2=c^2N\norm{V^Tv_i}_2^2\le c^2N\norm V_2^2\le1/2$. Let
+$d_i=\ip{h_i^0}{N_ih_i^0}$. On $\operatorname{span}\{f_{i,1},f_{i,2}\}$, set
+$N_if_{i,1}=0$ and $N_if_{i,2}=\gamma_if_{i,1}$ with $\gamma_i=-2d_i/(1-\sigma_i)$,
+and on $\operatorname{span}\{u_{i,1}\}$ set $N_iu_{i,1}=0$. Then
+$N_i^{k+1}=0$ on all of $\Hh_i$ (or, on $\Hh_i\cong\ell^2(\mathbb N)$, adjoin
+an orthogonal quasinilpotent shift $g_{i,n}\mapsto(n+1)^{-1}g_{i,n+1}$ so
+$\spec(N_i)=\{0\}$ with $N_i^d\ne0$ for all $d$), hence $\spec(\Acal)=\{\lambda_1,\ldots,\lambda_N\}$.
+Setting
+\[
+ Jv_i=h_i:=h_i^0+\sqrt{\frac{1-\sigma_i}{2}}\,f_{i,1}+\sqrt{\frac{1-\sigma_i}{2}}\,f_{i,2},
+ \qquad Wv_i=u_{i,1},
+\]
+gives $\norm{h_i}^2=1$, $\ip{h_i}{N_ih_i}=d_i+\tfrac12(1-\sigma_i)\gamma_i=0$,
+hence $J^*\Acal J=A$. Because $\mathcal M_i\oplus\operatorname{span}\{f_{i,1},f_{i,2}\}$
+and $\operatorname{span}\{u_{i,1}\}$ are mutually orthogonal and both $N_i$- and
+$N_i^*$-invariant, $J^*\Acal W=W^*\Acal J=0$ and $W^*\Acal W=A$. Thus
+$L=cJ+\sqrt{1-c^2}\,W$, $D=J^*/c$, and $P=LD$ satisfy $L^*L=DL=I_N$,
+$D\phi_j=V(:,j)$, $L^*\Acal L=D\Acal L=A$, $E_iJ=J\Pi_i$, $E_iL=L\Pi_i$,
+$DE_i=\Pi_iD$, and~\eqref{eq:jordan-moderate}.
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{prop:continuous-balanced}]
+Apply Theorem~\ref{thm:continuous} at $r=\delta+\eta$ to $X=V/M_V$ to obtain
+$\Hh_0=L^2(\Lambda,w\,dt)$ with $M_t$, $\phi_1,\ldots,\phi_m$, and $J_0:\R^N\to\Hh_0$
+satisfying $J_0^*\phi_j=V(:,j)/M_V$. Put $H_0=J_0^*M_tJ_0-A$; since
+$\norm{M_t}\le a+r$, $\norm{H_0}\le2a+r$ and $\norm{M_tJ_0-J_0A}\le2a+r$.
+For any symmetric $S_{\mathrm{fin}}=\sum_{\ell=1}^N\mu_\ell u_\ell u_\ell^T$ and
+$\eps_*>0$, let $\mathcal K(S_{\mathrm{fin}},\eps_*)=\bigoplus_{\ell=1}^NL^2([\mu_\ell-\eps_*,\mu_\ell+\eps_*],\tfrac{dt}{2\eps_*})$
+with multiplication by $t$ and constant-function isometry $(\iota y)_\ell(t)=u_\ell^Ty$,
+so $\iota^*M_t\iota=S_{\mathrm{fin}}$ and $\norm{M_t\iota-\iota S_{\mathrm{fin}}}=\eps_*/\sqrt3$.
+
+Put $A_{\mathrm c}=A-\gamma H_0$ with $\gamma=\alpha^2/(1-\alpha^2)$. Because
+$2a+r\ge\eta$, $\alpha\le1/4$ and $\alpha(2a+r)<\eta/2$, whence
+$\gamma(2a+r)\le(16/15)\alpha^2(2a+r)\le(4/15)\alpha(2a+r)<2\eta/15<\eta/6$.
+Thus $\spec(A_{\mathrm c})$ lies within $\eta/6$ of $\spec(A)$, so
+$(\Hh_1,M_1,J_1)=\mathcal K(A_{\mathrm c},\eta/2)$ and
+$(\Hh_2,M_2,W)=\mathcal K(A,\eta/2)$ have purely absolutely continuous spectra
+inside $\bigcup_i[\lambda_i-2\eta/3,\lambda_i+2\eta/3]\subset\Lambda$. On
+$\Hh_{\mathrm{ac}}=\Hh_0\oplus\Hh_1\oplus\Hh_2$, set
+$\Acal_{\mathrm{ac}}=M_t\oplus M_1\oplus M_2$, $\widetilde\phi_j=(\phi_j,0,0)$,
+$J_{\mathrm{ac}}x=(\alpha J_0x,\sqrt{1-\alpha^2}\,J_1x,0)$, $W_{\mathrm{ac}}x=(0,0,Wx)$,
+and $L_{\mathrm{ac}}=c_{\mathrm{ac}}J_{\mathrm{ac}}+\sqrt{1-c_{\mathrm{ac}}^2}\,W_{\mathrm{ac}}$.
+Then $J_{\mathrm{ac}}^*\Acal_{\mathrm{ac}}J_{\mathrm{ac}}=\alpha^2(A+H_0)+(1-\alpha^2)(A-\gamma H_0)=A$,
+proving~\eqref{eq:ac-bal-obs}--\eqref{eq:ac-bal-comp}. For any unit $x\in\R^N$,
+\[
+ \norm{(\Acal_{\mathrm{ac}}J_{\mathrm{ac}}-J_{\mathrm{ac}}A)x}^2
+ \le\alpha^2(2a+r)^2+\left(\frac{\eta}{2\sqrt3}+\gamma(2a+r)\right)^2
+ <\frac{\eta^2}{4}+\left(\frac{\eta}{2\sqrt3}+\frac{\eta}{6}\right)^2<\eta^2,
+\]
+and $\norm{M_2W-WA}=\eta/(2\sqrt3)<\eta$, proving~\eqref{eq:ac-bal-norm}.
+Using $\dist(\lambda_j,\Lambda\setminus I_j)\ge g_j-r$ and
+$\dist(\lambda_j,I_i)\ge|\lambda_j-\lambda_i|-r$ ($i\ne j$) yields~\eqref{eq:ac-bal-leak}
+just as in the proof of Theorem~\ref{thm:balanced}.
+\end{proof}
+
+\textbf{Observation-leakage amplification.} With
+$b_i=(\sum_{j\ne i}(|\lambda_j-\lambda_i|-r)^{-2})^{1/2}$,
+$D_{\mathrm{ac}}=J_{\mathrm{ac}}^*/c_{\mathrm{ac}}$ gives
+$\norm{(I-\Pi_i)D_{\mathrm{ac}}E_i^{\mathrm{ac}}}\le\kappa_{\mathrm{ac}}\eta b_i=2(2a+r+\eta)M_Vb_i$
+($\eta$ cancels). For $N\ge2$ and a unit lifted Ritz vector $\psi$ with
+$\zeta=\norm{(\Acal_{\mathrm{ac}}-\theta I)\psi}$,
+$s_i=\dist(\theta,\Lambda\setminus I_i)>0$, and $\norm{D_{\mathrm{ac}}\psi}\ge\nu>0$,
+\[
+ \frac{\norm{(I-\Pi_i)D_{\mathrm{ac}}\psi}}{\norm{D_{\mathrm{ac}}\psi}}
+ \le\frac{\kappa_{\mathrm{ac}}\eta b_i\norm{E_i^{\mathrm{ac}}\psi}+\kappa_{\mathrm{ac}}\zeta/s_i}{\nu}.
+\]
+
+\clearpage
+\section{Constants, reproduction provenance, and attribution index}
+\label{app:reference}
+
+\subsection{Summary of constants and assumptions}
+\begin{center}
+\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.31\textwidth}p{0.61\textwidth}}
+\toprule
+Symbol or requirement & Definition or explicit bound\\
+\midrule
+$u$, $\gamma_s$ & Scalar unit roundoff; $\gamma_s=su/(1-su)$ ($su<1$)\\
+$\rho(A)$, $a$ & $\norm{|A|}/\norm A\in[1,\sqrt N]$; $a=\norm A>0$\\
+$\eps$ & Kernel parameter in~\eqref{eq:kernels}--\eqref{eq:normkernel}. Dense choice $6\gamma_{N+2}\rho(A)$ under all arithmetic and smallness assumptions of Theorem~\ref{thm:prior}.\\
+Normalized local bounds & $\norm{f_j}\le32j\eps a$, $|\beta_jq_j^Tq_{j+1}|\le30j\eps a$\\
+Explicit a priori constant & $C_k=64k^2\bigl(1+4\sqrt{2/3}\,k(k+1)\bigr)$\\
+Finite discrete radius & $\delta=\norm E$, $\norm E_F$, local bound in~\eqref{eq:optcert}, or $\delta_k=C_k\eps a$\\
+Continuous radius & $r=\delta+\eta$ ($\eta>0$); band union $\Lambda=\bigcup_{i=1}^N[\lambda_i-r,\lambda_i+r]$\\
+Finite block-sum norm & $\norm D=\sqrt{k+1}$ for normalized columns $Q$\\
+Balanced finite model & $\kappa_{\mathrm b}=\norm{D_{\mathrm b}}=\sqrt{2(k+1)}$, incoming leak $\le\kappa_{\mathrm b}\delta/(g_i-\delta)$ for $\delta<g/2$\\
+Balanced Ritz angle & $\sin\angle(Q_jy,v_i)\le(\sqrt{k+1}\,\delta+\beta_j|e_j^Ty|)/(\norm{Q_jy}\,\gamma_i(\theta))$\\
+Continuous smearing norm & $\kappa_{\mathrm{ac}}=2(2a+r+\eta)\max(1,\norm V)/\eta$, isometry leak $\le\eta/(g_i-r)$\\
+Exact zero-leak scale & With $H_*=\max(1,H_1,\ldots,H_N)$, $1/(2\sqrt{H_*})$ or $1/\sqrt{5H_*}$ on scalar $L^2(\Lambda,dt)$\\
+Local-error ($1\le d\le k$) & $\ell_{i,d}=-\tfrac1a v_i^TF_V(w_{i,d-1})_{1:k}$; $|\ell_{i,d}|\le\kappa(r/a)^d+\eps_i\norm{z_{i,d}}_2$\\
+Non-self-adjoint Jordan & $\norm D\norm{E_ib}\norm{N_i^d}\ge a^d|\ell_{i,d}|$; constructive norm $\sqrt{2N}\max(1,\norm V)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Reproduction commands and provenance}
+To verify all preserved trajectories, numerical unit tests, PDF-validator
+regression tests, interval/rational certificates, and both compiled PDFs in a
+working copy of the bundle:
+\begin{quote}\raggedright\small\ttfamily
+python3 -m pip install -r requirements.txt\\
+python3 -m unittest discover -v\\
+OPENBLAS\_NUM\_THREADS=1 OMP\_NUM\_THREADS=1 python3 run\_lanczos\_comparisons.py -{}-from-npz\\
+python3 make\_lanczos\_figures.py\\
+python3 validate\_comparison\_results.py\\
+python3 verify\_lanczos\_model.py -{}-from-npz\\
+python3 certify\_lanczos\_geometry.py\\
+python3 construct\_continuous\_example.py\\
+python3 run\_additional\_checks.py\\
+pdflatex inexact\_lanczos\_hilbert\_report.tex\\
+bibtex inexact\_lanczos\_hilbert\_report\\
+pdflatex inexact\_lanczos\_hilbert\_report.tex\quad(\textnormal{run 2 more times})\\
+pdflatex platos\_cave\_theorem.tex\\
+bibtex platos\_cave\_theorem\\
+pdflatex platos\_cave\_theorem.tex\quad(\textnormal{run 2 more times})\\
+python3 validate\_updated\_artifacts.py
+\end{quote}
+Passing \texttt{-{}-from-npz} preserves all 63 stored \texttt{.npz} trajectories
+byte-for-byte while recomputing diagnostics; omitting \texttt{-{}-from-npz}
+regenerates floating-point runs and can alter native reduction trajectories
+across platforms. Interval enclosures use private \texttt{mpmath} contexts, and
+strict polynomial/leakage/Jordan bounds use Python's exact \texttt{fractions.Fraction}.
+
+\clearpage
+\subsection{Result-by-result attribution index}
+\label{app:attribution}
+
+``Candidate'' indicates a combination or application developed here and not
+located in the reviewed literature; it is not a verified claim of first
+historical priority.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.08}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}p{0.22\textwidth}>{\raggedright\arraybackslash}p{0.55\textwidth}@{}}
+\toprule
+Result & Assessment & Specific content or difference\\
+\midrule
+Thm.~\ref{thm:finite} & Reproduced, sharp bound & Chen's symmetric correction; sharp $2/\sqrt3$ block-norm factor and min--max pairing.\\
+Thm.~\ref{thm:optimal} & Classical completion & Norm-optimal symmetric completion $\norm{\Delta_{\mathrm{opt}}}=\norm E$.\\
+Thm.~\ref{thm:prior} & Derived certificate & Explicit closed-form $C_k$ and unit-roundoff conversion from local and block-norm bounds.\\
+Thm.~\ref{thm:balanced} & Elementary construction & Cancels compression defect $H$; explicit outgoing/band spectral-integration leakage.\\
+Cor.~\ref{cor:balanced-ritz} & Candidate transfer bound & Incoming leakage $\kappa_{\mathrm b}\delta/(g_i-\delta)$, Ritz containment $\delta+\zeta$, and sharpened $\sqrt{k+1}\,\delta+\zeta$ angle transfer.\\
+Thm.~\ref{thm:residual} & Classical application & Direct $\R^N$ perturbed recurrence and residual/gap bound with $\norm{Q_ky}$.\\
+Cor.~\ref{cor:overlap} & Elementary consequence & Angle-addition overlap certificate for duplicate physical Ritz directions.\\
+Thm.~\ref{thm:simultaneous} & Candidate construction & Bandwise interpolation plus norm/centroid correction and oblique unscaled recovery.\\
+Cor.~\ref{cor:sim-width} & Direct consequence & Certified continuous widths, embedding commutators, and raw recurrence identity.\\
+Thm.~\ref{thm:fixed-operator} & Quantifier strengthening & Universal scalar $L^2(\Lambda,dt)$ operator (multiplicity one) across all runs $s\in\mathcal S$.\\
+Thm.~\ref{thm:obstruction} & Candidate application & Single- and multi-band $\ell^2$ Chebyshev/monomial lower bounds on $\norm P=\norm D$.\\
+Thm.~\ref{thm:leak-jordan} & Candidate synthesis & Exact identity $\ell_{i,d}=-\tfrac1a v_i^TF_Vw$, incoming-leakage bound, point-spectrum invariance, and Jordan tradeoff + $r=0$ construction.\\
+Prop.~\ref{prop:continuous-balanced} & Candidate construction & Purely ac smearing model on $\Lambda$ eliminating $(a/r)^k$ growth, with explicit isometry leakage.\\
+Prop.~\ref{prop:obstruction} & Classical & Pythagorean identity, Cauchy--Schwarz, and Bessel rank bound.\\
+Prop.~\ref{prop:frame} & Classical & Rectangular contraction square-root defect completion.\\
+Lem.~\ref{lem:lift} & Reproduced & Paige's Gram identity and Chen's stacked nilpotent lift.\\
+Lem.~\ref{lem:commutator} & Quantitative adaptation & Inherited triangular Gram commutator; explicit entry-count bound $\mu$.\\
+Lem.~\ref{lem:E} & Quantitative adaptation & Exchange residual induction with boundary nilpotence and Minkowski bound.\\
+Prop.~\ref{prop:reduced-E} & Algebraic reduction & Collapses $E^TE$, $G$, and nonzero spectrum of $\Delta$ to orders $k$ and $2k$.\\
+Lem.~\ref{lem:local} & Quantitative adaptation & Classical local bounds ($4,5,6,7$ in Chen; $23,30,32$ explicit sufficient constants).\\
+Lem.~\ref{lem:moments} & Known principle & Interior truncated moments admit positive densities on $\Lambda$.\\
+Thm.~\ref{thm:continuous} & Synthesis & Combines finite cluster moments, positive density, and defect completion.\\
+Cor.~\ref{cor:length} & Direct consequence & Diameter formula separating discrete perturbation $\delta_k$ from $\eta$.\\
+Prop.~\ref{prop:fixed-start} & Classical application & Jacobi recurrence uniqueness and invariance of first Rayleigh quotient.\\
+Prop.~\ref{prop:twostep} & Explicit counterexample & Two-step kernel perturbation excluding linear radius with bounded zero-leak norm.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\clearpage
+\begingroup
+\small
+\setlength{\parskip}{0pt}
+\bibliographystyle{abbrvurl}
+\bibliography{references}
+\endgroup
+\end{document}
