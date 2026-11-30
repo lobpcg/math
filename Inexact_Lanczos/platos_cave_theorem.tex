@@ -1,0 +1,229 @@
+\documentclass[10pt]{article}
+\usepackage[letterpaper,top=0.52in,bottom=0.52in,left=0.59in,right=0.59in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,amsthm,xcolor,xurl}
+\usepackage[colorlinks=true,linkcolor=blue!45!black,citecolor=blue!45!black,urlcolor=blue!45!black]{hyperref}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{1.8pt}
+\setlength{\emergencystretch}{2em}
+\newcommand{\R}{\mathbb R}
+\newcommand{\Hh}{\mathcal H_*}
+\newcommand{\Ac}{\mathcal A_*}
+\newcommand{\norm}[1]{\left\lVert#1\right\rVert}
+\newcommand{\spec}{\operatorname{spec}}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\col}{\operatorname{col}}
+\newtheorem*{mainthm}{Plato's Cave Theorem}
+\hypersetup{pdftitle={One fixed Hilbert-space operator for inexact Lanczos: Plato's Cave Theorem and Controlled Leakage},pdfauthor={Research summary prepared for Andrew Knyazev}}
+\begin{document}
+\begin{center}
+{\Large\bfseries One fixed Hilbert-space operator for inexact Lanczos}
+\end{center}
+
+\textbf{Data and notation.}
+Let $A=A^T\in\R^{N\times N}$ have simple eigenvalues
+$\lambda_1<\cdots<\lambda_N$, orthonormal eigenvectors $v_i$, and
+$\Pi_i=v_iv_i^T$, with $a=\norm A>0$, $g_i=\min_{j\ne i}|\lambda_j-\lambda_i|$,
+and $g=\min_i g_i$ ($g_1=g=+\infty$ if $N=1$). Fix $k\ge1$, put $m=k+1$, and
+let $\mathcal S$ index any set of recorded runs. Run $s\in\mathcal S$ consists
+of nonzero stored vectors
+$\widehat Q_s=[\widehat q_{1,s},\ldots,\widehat q_{m,s}]\in\R^{N\times m}$ and
+coefficients $\alpha_{j,s}\in\R$ and $\beta_{j,s}>0$ ($1\le j\le k$), with
+$\beta_{0,s}=0$. Unmarked norms $\norm{\cdot}=\norm{\cdot}_2$ are Euclidean or
+spectral ($\norm{\cdot}_F$ Frobenius); $^*$ denotes the Hilbert-space adjoint;
+$I_n$ (or $I$) and $e_j$ denote the identity and $j$th coordinate vector;
+$M(:,j)$, $M(:,1:j)$, $M(1:j,1:j)$, and $w_{1:k}$ denote column/submatrix/prefix
+slices; $\col$ is vertical stacking, $\otimes$ Kronecker product, $\oplus$ block
+direct sum, $\ker$ kernel, $\spec(\cdot)$ spectrum, $\dist(x,S)=\inf_{y\in S}|x-y|$,
+$\mathbf1_S$ the indicator of $S$ (and $\mathbf1_S(\mathcal A)$ the spectral
+projection of self-adjoint $\mathcal A$), and
+$\sin\angle(x,v_i)=\norm{(I-\Pi_i)(x/\norm x)}$ ($x\ne0$).
+
+\textbf{Spectral certificate.}
+A number $\delta_s\ge0$ is admissible if there exist a finite real
+symmetric matrix $B_s$ and orthonormal vectors $u_{1,s},\ldots,u_{m,s}$
+such that, with $u_{0,s}=0$,
+\[
+ B_su_{j,s}=\beta_{j-1,s}u_{j-1,s}+\alpha_{j,s}u_{j,s}
+             +\beta_{j,s}u_{j+1,s}\quad(1\le j\le k),\qquad
+ \spec(B_s)\subseteq\bigcup_{i=1}^N[\lambda_i-\delta_s,\lambda_i+\delta_s].
+\]
+Any such witness suffices for the raw-column theorem below. The balanced companion
+on page~2 uses the particular stacked witness constructed there.
+
+\begin{mainthm}
+Suppose every run $s\in\mathcal S$ has an admissible certificate $\delta_s$,
+and fix $\delta_*\ge0$ and $r$ such that
+\[
+ \delta_s\le\delta_*<r<g/2\quad(s\in\mathcal S),\qquad
+ I_i=[\lambda_i-r,\lambda_i+r],\qquad \Lambda=\bigcup_{i=1}^N I_i.
+\]
+Independently of the run, choose the scalar Lebesgue space and multiplication
+operator
+\[
+ \boxed{\Hh=L^2(\Lambda,dt),\qquad (\Ac f)(t)=t f(t),\qquad
+ E_if=\mathbf1_{I_i}f,}
+\]
+with inner product $\langle f,h\rangle=\int_\Lambda f(t)h(t)\,dt$.
+Then $\Ac$ is bounded and self-adjoint, has purely absolutely continuous
+spectrum $\spec(\Ac)=\Lambda$ of uniform spectral multiplicity one (minimal
+for any self-adjoint operator with spectrum $\Lambda$), and satisfies
+$\norm{\Ac}=\norm A+r$; $E_i$ is its spectral projection onto $I_i$.
+
+For every $s\in\mathcal S$ there exist a unit vector $b_s\in\Hh$, isometries
+$J_s,L_s:\R^N\to\Hh$, a scalar $0<c_s<1$, and a bounded observation
+$D_s=J_s^*/c_s:\Hh\to\R^N$ with $D_sL_s=I_N$, such that exact Lanczos on
+$\Ac$ from $b_s$ produces orthonormal $\phi_{1,s},\ldots,\phi_{m,s}$
+with $\phi_{1,s}=b_s$, $\phi_{0,s}=0$, and
+\[
+ \Ac\phi_{j,s}=\beta_{j-1,s}\phi_{j-1,s}
+       +\alpha_{j,s}\phi_{j,s}+\beta_{j,s}\phi_{j+1,s}
+       \qquad(1\le j\le k).
+\]
+Both the orthogonal projection $P_{J,s}=J_sJ_s^*$ with scaled observations and the unscaled
+rank-$N$ oblique projection $P_s=L_sD_s$ ($P_s^2=P_s$,
+$\norm{P_s}=\norm{D_s}=1/c_s$) satisfy, simultaneously for all
+$1\le j\le m$ and $1\le i\le N$,
+\begin{align*}
+ J_s^*\phi_{j,s}&=c_s\widehat q_{j,s},&
+ D_s\phi_{j,s}&=\widehat q_{j,s},&
+ P_s\phi_{j,s}&=L_s\widehat q_{j,s},\\
+ J_s^*\Ac J_s&=A,&
+ L_s^*\Ac L_s&=A,&
+ D_s\Ac L_s&=A,\\
+ E_iJ_s&=J_s\Pi_i,&
+ E_iL_s&=L_s\Pi_i,&
+ D_sE_i&=\Pi_iD_s,\\
+ P_sE_i&=E_iP_s,&
+ P_s(E_i\Hh)&=L_s\operatorname{span}\{v_i\},&
+ P_{J,s}(E_i\Hh)&=J_s\operatorname{span}\{v_i\}.
+\end{align*}
+Thus one scalar operator, inner product, and family of spectral projections
+work for the whole class, with full band width $2r$. If all stored initial
+vectors equal $q_{\rm init}$, then $D_sb_s=q_{\rm init}$ for every run.
+\end{mainthm}
+
+\textbf{Interpretation: pure cave shadows and controlled leakage.}
+Following Plato's \emph{Allegory of the Cave} (\emph{Republic}, Book~VII,
+514a--517c), the exact Hilbert-space process represents an ideal reality and
+the recorded finite-precision vectors are its observed shadows. One fixed
+operator $\Ac$, with varying lifted starts and possibly varying zero-leak projections, produces
+different observed runs; the nonzero physical shadows of orthogonal ideal vectors supported
+in one band are parallel. Indeed, replacing $\widehat Q_s$ by any target $V_s\in\R^{N\times m}$ still admits the same simultaneous band-intertwining, isometric right-inverse, and exact-$A$-compression construction (within a factor $\sqrt{5}$ of the least possible zero-leak norm $\norm{D_s}$ for a fixed representing density), so the universal theorem leaves physical Ritz directions undetermined without a bound on $\norm{D_s}$ or physical residuals: in Plato's analogy, the infinite-dimensional ideal world can map onto an arbitrary physical reality, yet ironically, mapping onto the actually observed floating-point reality at zero leakage incurs prohibitive costs, casting a shadow on Plato's pure cave concept itself. A finite Ritz vector can have components on several bands; its observed
+direction depends on the lifted residual, separation, observation norm, and observed norm. As quantified on page~2, zero cross-band leakage can force
+extreme shadow amplification, whereas allowing controlled cross-band leakage in
+a run-dependent self-adjoint dilation restores moderate observation norm and
+transfers lifted localization quantitatively to physical eigenvector accuracy. At full width $8.32\cdot10^{-5}$, the 24-step normalized columns require $\norm D>1.9627\cdot10^{151}$ at zero leakage and admit $\norm D=\sqrt{50}$ in the balanced model.
+
+\newpage
+\setlength{\abovedisplayskip}{3.5pt plus 1pt minus 1.5pt}
+\setlength{\belowdisplayskip}{3.5pt plus 1pt minus 1.5pt}
+\textbf{Fully specified sufficient radii (no arithmetic-model assumption).}
+For a fixed run $s\in\mathcal S$, suppress $s$ on intermediate quantities, set
+$q_j=\widehat q_j/\norm{\widehat q_j}$, $Q=[q_1,\ldots,q_m]$, $Q_k=Q(:,1:k)$,
+and define $\underline T_k\in\R^{m\times k}$ by its symmetric tridiagonal top
+block $T_k$ ($\alpha_1,\ldots,\alpha_k$ on the diagonal, $\beta_1,\ldots,\beta_{k-1}$
+off-diagonal) and bottom row $\beta_k e_k^T$. Write $Q^TQ=I_m+R+R^T$ ($R$
+strictly upper triangular) and set $C=(I_m+R)^{-1}$, $K=I_m-C$~\cite[Theorem~2.1 and eq.~(2.3)]{Paige2009},
+$U_+=\col(QC,QCK,\ldots,QCK^{m-1})$~\cite[eq.~(5.6) and Lemma~5.3]{Chen2026}, $U=U_+(:,1:k)$, and
+$E=(I_m\otimes A)U-U_+\underline T_k$. Then $U_+^TU_+=I_m$, and a
+norm-preserving symmetric completion $\Delta=\Delta^T$ with $\Delta U=-E$ and
+$\norm\Delta=\norm E_2$~\cite[Existence Theorem, p.~3, and completion formula, p.~6]{Davis1984}
+gives $B=I_m\otimes A+\Delta$. Put $f=\max_{1\le j\le k}\norm{(AQ_k-Q\underline T_k)(:,j)}$,
+$p=\max_{1\le j\le k}|\beta_jq_j^Tq_{j+1}|$, and $\mu=\sqrt{4kp^2+2k(k-1)f^2}$.
+This witness admits each radius
+\[
+ \boxed{\delta_s=\norm{E}_2\quad\hbox{or}\quad\delta_s=\norm{E}_F,}
+ \qquad\hbox{or}\qquad
+ \boxed{\delta_s=2kf+4k\sqrt{(4k^2+3k-1)/3}\,\mu.}
+\]
+An outward upper enclosure of any displayed radius is also admissible;
+kernel-dependent machine-precision bounds are in the full report.
+
+\textbf{Obstruction, local-error identity, and leakage / Jordan tradeoffs.}
+Let $Z_{m,s}$ be symmetric tridiagonal with diagonal $(\alpha_{1,s},\ldots,\alpha_{k,s},0)$
+and off-diagonal $(\beta_{1,s},\ldots,\beta_{k,s})$, and $T_d(\cos\vartheta)=\cos(d\vartheta)$
+(Chebyshev). For any self-adjoint model reproducing the raw columns and coefficients,
+let $E_i$ be its spectral projections on the disjoint bands above.
+If $D_sE_i=\Pi_iD_s$ for all $i$, then
+\[
+ \norm{D_s}\ge
+ \left(\sum_{i=1}^N\max_{0\le d\le k}
+ \left|v_i^T\widehat Q_s\,T_d\!\left(\frac{Z_{m,s}-\lambda_i I_m}{r}\right)e_1\right|^2\right)^{1/2}.
+\]
+On a preserved 24-step binary32 run ($a=100$, certified full width
+$2r=8.32\cdot10^{-5}$), exact rational evaluation forces
+$\norm{D_s}>1.5610\cdot10^{151}$. Suppress $s$, put $\widehat Q_k=\widehat Q(:,1:k)$,
+$F_{\rm raw}=A\widehat Q_k-\widehat Q\underline T_k$,
+$z=((Z_m-\lambda_iI_m)/a)^ke_1$, and $w=((Z_m-\lambda_iI_m)/a)^{k-1}e_1$;
+then $\ell_{i,k}:=v_i^T\widehat Q z$ satisfies the exact identity and
+incoming-leakage relaxation ($\varepsilon_i:=\norm{v_i^TD(I-E_i)}$, $\kappa:=\norm D$)
+\[
+ \ell_{i,k}=-\frac1a\,v_i^TF_{\rm raw}\,w_{1:k},\qquad
+ |\ell_{i,k}|\le\kappa\left(\frac r a\right)^k+\varepsilon_i\norm z_2.
+\]
+Thus $\ell_{i,k}$ is a polynomially weighted combination of local recurrence
+errors (so the blowup is strictly \emph{a posteriori}: roundoff upper bounds cannot exclude cancellation). On the 24-step raw run, $\kappa\le8$ requires
+$\varepsilon_{12}>5.2368\cdot10^{-9}$; attainment of this threshold is open.
+Adding infinite-dimensional self-adjoint eigenspaces leaves the Chebyshev bound unchanged and tightens the monomial bound.
+For a zero-leak model with bounded commuting projections $E_i$, unit start $b$,
+and $N_i=(\mathcal A-\lambda_i I)|_{\operatorname{ran}E_i}$,
+$\kappa\norm{E_i b}\norm{N_i^k}\ge a^k|\ell_{i,k}|$.
+Orthogonal blocks with nilpotent $N_i$ realize $r=0$ and
+$\kappa=\sqrt{2N}\max(1,\norm{\widehat Q}_2)$.
+With orthogonal blocks the 24-step data force $\norm{N_{12}}>39.51$ at $\kappa\le5$.
+For quasinilpotent $N_i$ the maximum resolvent norm on a circle of radius $\rho>0$
+about $\lambda_i$ is at least $\norm{N_i^k}/\rho^{k+1}$.
+
+\textbf{Controlled-leakage balanced realization (quantitative companion).}
+For each run use the stacked $B=I_m\otimes A+\Delta$ above and $\delta\ge\norm\Delta$.
+Put $J=\col(I_N,\ldots,I_N)/\sqrt m$,
+$H=J^T\Delta J$, $B_{\rm b}=B\oplus(A-H)\in\R^{N(k+2)\times N(k+2)}$,
+$J_{\rm b}=\col(J,I_N)/\sqrt2$, $U_{\rm b}=\col(U_+,0)$, and
+$D_{\rm b}=\kappa_{\rm b}J_{\rm b}^T$ with $\kappa_{\rm b}=\norm{D_{\rm b}}=\sqrt{2(k+1)}$.
+Then $B_{\rm b}=B_{\rm b}^T$ reproduces the exact coefficients on $U_{\rm b}$,
+satisfies $\spec(B_{\rm b})\subseteq\bigcup_i[\lambda_i-\delta,\lambda_i+\delta]$,
+$J_{\rm b}^TB_{\rm b}J_{\rm b}=A$, $D_{\rm b}U_{\rm b}=Q$ (normalized columns),
+and, for $E_i^{\rm b}=\mathbf1_{[\lambda_i-\delta,\lambda_i+\delta]}(B_{\rm b})$,
+incoming leakage $\norm{v_i^TD_{\rm b}(I-E_i^{\rm b})}\le\kappa_{\rm b}\delta/(g_i-\delta)$
+when $\delta<g/2$. For $T_j=T_k(1:j,1:j)$ ($1\le j\le k$) and any unit
+eigenvector $T_jy=\theta y$
+with $\zeta=\beta_j|e_j^Ty|$, $x=Q(:,1:j)y$, $\nu=\norm x>0$, and
+$\gamma_i(\theta)=\min_{\ell\ne i}|\lambda_\ell-\theta|>0$ ($N\ge2$),
+\[
+ \dist(\theta,\spec A)\le\delta+\zeta,\qquad
+ \norm{(A-\theta I)x}\le\sqrt{k+1}\,\delta+\zeta,\qquad
+ \sin\angle(x,v_i)\le\frac{\sqrt{k+1}\,\delta+\zeta}{\nu\,\gamma_i(\theta)}
+ \le\frac{\kappa_{\rm b}\delta+\zeta}{\nu\,\gamma_i(\theta)}.
+\]
+Controlled leakage thus preserves exact scalar Lanczos dynamics on narrow
+bands while transferring lifted localization to physical eigenvector accuracy,
+with explicit dependence on $\delta,\zeta,\gamma_i(\theta)$, and $\nu$.
+
+\textbf{Novelty and limitations.}
+The Plato's Cave Theorem combines the finite clustered lift above, smooth
+representing densities for interior truncated moment functionals~\cite[Theorem~2.5 and Corollary~3.1]{diDio2025},
+classical perturbed-recurrence cluster models~\cite[Theorem~1, eq.~(4.7)]{Greenbaum1989}, and spectral-gap perturbation bounds. Candidate contributions are the simultaneous scalar zero-leak realization
+($\exists(\Hh,\Ac)\,\forall s\,\exists(b_s,L_s,D_s)$), its exact-rational
+obstruction and leakage/Jordan tradeoffs, and the balanced exact-compression
+companion; historical priority is not claimed, and unbounded-horizon
+compatibility or causal lift selection is not asserted.
+
+\begingroup\footnotesize
+\setlength{\parskip}{0pt}
+\makeatletter
+\renewcommand{\@openbib@code}{\setlength{\itemsep}{0.4pt}\setlength{\parsep}{0pt}\setlength{\topsep}{1.5pt}}
+\renewenvironment{thebibliography}[1]{%
+  \vspace{2pt}\noindent\textbf{References}\par\vspace{1pt}%
+  \list{\@biblabel{\@arabic\c@enumiv}}%
+       {\settowidth\labelwidth{\@biblabel{#1}}%
+        \leftmargin\labelwidth\advance\leftmargin\labelsep
+        \@openbib@code\usecounter{enumiv}\let\p@enumiv\@empty
+        \renewcommand\theenumiv{\@arabic\c@enumiv}}%
+  \sloppy\clubpenalty4000\@clubpenalty\clubpenalty\widowpenalty4000\sfcode`\.\@m}
+ {\def\@noitemerr{\@latex@warning{Empty `thebibliography' environment}}\endlist}
+\makeatother
+\bibliographystyle{abbrvurl}
+\bibliography{references}
+\endgroup
+\end{document}

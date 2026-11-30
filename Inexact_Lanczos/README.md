@@ -1,26 +1,65 @@
-# math
-math reports and related software on inexact Lanczos theory
+# Repeated Lanczos Eigenvectors as Reflections in Plato's Cave
 
-# [math / Andrew Knyazev] — Research Papers & Implementations on inexact Lanczos
+Reproducible manuscripts, numerical verification suites, recorded floating-point Lanczos trajectories, and exact-rational/interval certificates for the SIMAX paper **"Repeated Lanczos eigenvectors as reflections in Plato's cave"** (A. V. Knyazev), together with its companion full technical report and two-page standalone theorem summary.
 
-This repository serves as a central archive for the source code, datasets, and supplementary materials accompanying our research papers on arXiv on inexact Lanczos.
+## Repository Structure
 
-## Repository Index
+### Manuscripts and Figures
+- `simax_platos_cave_lanczos.tex` / `.pdf` — SIMAX journal manuscript (*Repeated Lanczos eigenvectors as reflections in Plato's cave*).
+- `inexact_lanczos_hilbert_report.tex` / `.pdf` — Extended technical report (includes `comparison_experiments.tex` and `duplicate_table.tex`).
+- `platos_cave_theorem.tex` / `.pdf` — Two-page standalone summary of Plato's Cave Theorem.
+- `references.bib`, `siamart250211.cls`, `siamplain.bst` — Shared BibTeX bibliography and SIAM journal class/style files.
+- `lanczos_ghosts.pdf` / `.svg` — Figure 1 (24-step binary32 benchmark: ghost emergence, lifted spectrum, pairwise sines, and raw-column Ritz error bounds).
 
-| Paper Title | Venue / arXiv | Directory | Description |
-| :--- | :--- | :--- | :--- |
-| **[tbd]** | [arXiv:YYYY.YYYYY](https://arxiv.org) | [`./tbd/](./tbd/) | [tbd] |
+### Python Verification, Certification, and Plotting Code
+- `lanczos_experiments.py` — Core exact/inexact Lanczos routines, lifted finite models, balanced dilations, outward interval enclosures, and exact-rational polynomial obstructions.
+- `verify_lanczos_model.py` — Reproduces the 24-step binary32 benchmark diagnostics (`lanczos_validation.json`) and generates Figure 1 (`lanczos_ghosts.pdf`/`.svg`).
+- `certify_lanczos_geometry.py` — Computes 50- and 100-digit outward interval enclosures and exact-rational (`fractions.Fraction`) Chebyshev zero-leakage lower bounds (`lanczos_geometry_certificates.json`).
+- `construct_continuous_example.py` — Constructs and verifies the explicit two-step scalar $L^2(\Lambda,dt)$ example (attained observation norm `1431` at radius `1/50`).
+- `run_lanczos_comparisons.py` — Runs/recomputes the 54-trajectory multi-precision sweep (`diagonal` and `hadamard`, $N\in\{8,16,32\}$, $k=2N$, $p\in\{11,24,53\}$, $a\in\{2^{-20},1,2^{20}\}$) and Table 1 interval/rational certificates.
+- `make_lanczos_figures.py` — Generates Figure 2 (`comparison_data/precision_radius.pdf`/`.svg`) and companion report figures/summaries.
+- `validate_comparison_results.py` — Validates all 54 sweep trajectories, Ritz-angle bounds, and certificates.
+- `run_additional_checks.py` — Runs 12 additional $N=8, k=16, p=24$ dense/clustered and sparse tridiagonal stress tests (`validation/additional_cases.json`).
+- `validate_updated_artifacts.py` — Performs structural PDF/SVG/vector checks (via PyMuPDF), bibliography link checks, and exact-rational certificate checks across all three manuscripts.
+- `test_lanczos_experiments.py`, `test_benchmark_figure.py`, `test_artifact_validation.py` — Unit and regression test suites (fixtures in `tests/fixtures/`).
 
-## Getting Started
+### Recorded Trajectories and Certificates
+- `lanczos_recorded_run.npz`, `lanczos_validation.json`, `lanczos_geometry_certificates.json` — Preserved 24-step binary32 benchmark trajectory and its certified bounds (`> 1.5610e151` raw, `> 1.9627e151` normalized at full width `0.0000832`).
+- `comparison_data/` — All 61 preserved `.npz` sweep trajectories, JSON/CSV results, generated LaTeX tables (`*.tex`), and pure-vector figures (`*.pdf`, `*.svg`).
+- `continuous_example/` — Recorded two-step trajectory (`recorded_run.npz`), rational construction data (`construction.json`), and density plot (`density.pdf`/`.svg`).
+- `validation/` — Machine-readable JSON validation summaries (`additional_cases.json`, `artifact_validation.json`, `figure_1_coordinates.json`).
+- `tests/fixtures/` — Minimal PDF fixtures for PyMuPDF structural inspection tests.
+- `requirements.txt`, `SHA256SUMS.txt` — Pinned Python dependencies and SHA-256 checksums for all files in this directory.
 
-Each paper is self-contained within its respective subdirectory. To run experiments or explore a specific project, e.g., Numerical examples for the paper "Majorization-type cluster robust bounds for block filters and eigensolvers" :
+## Quick Reproduction
 
-1. Navigate to the corresponding paper directory:
-   ```bash
-   cd 2023_Majorization-type_cluster_robust_bounds_for_block_filters_and_eigensolvers
-   ```
-2. Follow the setup, installation, and usage instructions in that folder's `README.md`.
+```bash
+python -m pip install -r requirements.txt
 
-## Citation
+# 1. Run unit and regression tests
+python -m unittest discover -v
 
-Please refer to the individual `README.md` file inside each paper's subdirectory for the specific BibTeX citation entry.
+# 2. Validate recorded trajectories, certificates, figures, and PDFs
+python validate_comparison_results.py
+python validate_updated_artifacts.py
+
+# 3. (Optional) Recompute diagnostics & figures from preserved .npz trajectories
+#    Set OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 for deterministic BLAS diagnostics
+python verify_lanczos_model.py --from-npz
+python certify_lanczos_geometry.py
+python construct_continuous_example.py
+python run_lanczos_comparisons.py --from-npz
+python make_lanczos_figures.py
+python run_additional_checks.py
+```
+
+### Rebuilding the PDFs (TeX Live with `pdflatex`, `bibtex`, `abbrvurl`)
+
+```bash
+for doc in simax_platos_cave_lanczos inexact_lanczos_hilbert_report platos_cave_theorem; do
+  pdflatex "$doc.tex"
+  bibtex "$doc"
+  pdflatex "$doc.tex"
+  pdflatex "$doc.tex"
+done
+```
