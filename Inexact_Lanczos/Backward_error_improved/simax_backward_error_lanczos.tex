@@ -1,0 +1,582 @@
+% SIAM Journal on Matrix Analysis and Applications (SIMAX) Submission Manuscript
+\documentclass[review,onefignum,onetabnum]{siamart250211}
+%\documentclass[final,onefignum,onetabnum]{siamart250211}
+
+\usepackage{amsfonts,amssymb,mathtools,booktabs,graphicx,microtype,xurl}
+\setlength{\emergencystretch}{1.5em}
+\relpenalty=10000
+\binoppenalty=10000
+
+% Remark environment sharing the section-wise theorem counter in SIAM style
+\newsiamremark{remark}{Remark}
+
+% Mathematical notation macros
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Hh}{\mathcal{H}}
+\newcommand{\Acal}{\mathcal{A}}
+\newcommand{\Bcal}{\mathcal{B}}
+\newcommand{\Ecal}{\mathcal{E}}
+\newcommand{\Kcal}{\mathcal{K}}
+\newcommand{\Lcal}{\mathcal{L}}
+\newcommand{\Scal}{\mathcal{S}}
+\newcommand{\Vcal}{\mathcal{V}}
+\newcommand{\Zcal}{\mathcal{Z}}
+\newcommand{\Tb}{\underline{T}_k}
+\newcommand{\norm}[1]{\left\lVert #1 \right\rVert}
+\newcommand{\ip}[2]{\left\langle #1, #2 \right\rangle}
+\newcommand{\eps}{\varepsilon}
+\DeclareMathOperator{\spec}{spec}
+\DeclareMathOperator{\dist}{dist}
+\DeclareMathOperator{\ran}{range}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\col}{col}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\tridiag}{tridiag}
+\DeclareMathOperator{\triu}{triu}
+\DeclareMathOperator{\tr}{tr}
+
+% Running headers and title/author metadata
+\newcommand{\TheTitle}{Lifted backward-error analysis of finite-precision Lanczos and the geometry of ghost eigenvectors}
+\newcommand{\TheShortTitle}{Lifted backward errors and ghost eigenvectors in Lanczos}
+\newcommand{\TheAuthors}{A. V. Knyazev}
+
+\headers{\TheShortTitle}{\TheAuthors}
+
+\title{\TheTitle}
+
+\author{Andrew V. Knyazev\thanks{Department of Mathematical and Statistical Sciences, University of Colorado Denver, Denver, CO 80217-3364, USA (\email{andrew.knyazev@ucdenver.edu}).}}
+% Anti-spam text form: andrew.knyazev at ucdenver (dot) edu
+
+\ifpdf
+\hypersetup{
+  pdftitle={\TheTitle},
+  pdfauthor={Andrew V. Knyazev}
+}
+\fi
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Classical backward error analysis interprets a finite-precision computation as the exact output on a slightly perturbed problem. For unreorthogonalized symmetric Lanczos on a nonzero real symmetric matrix, this fails in the original space once orthogonality collapses or steps reach the matrix dimension, even as clustered ``ghost'' Ritz values yield accurate approximations. We~formulate a lifted backward-error framework in a Hilbert space of identical physical sheets whose fixed self-adjoint core preserves the spectrum identically, while rounding errors enter through a bounded self-adjoint perturbation. Using Davis's norm-minimal symmetric completion, we construct a finite-rank minimal-norm realization with run-independent observation, improving on zero-block perturbations, and characterize exactly when minimal norm supports coupled continuous-spectrum realizations with arbitrary prescribed tail densities and non-terminating continuation. To certify near-optimality over all lifts, we establish model-independent Krylov singular-value and minimal-polynomial lower bounds, guaranteeing strict positivity once steps reach the number of distinct eigenvalues. Applying this lift to ghost eigenvectors, mapping any converged lifted Ritz cluster back to the original space collapses it onto the true eigenspace, separating visible directions from canceling combinations; its leading singular vectors recover the excited eigenspace directions without dividing by small ghost norms. On~the constructive lift, a shift symmetry proves conditional orthogonal sheet saturation, squared-norm conservation, and uniform singular-value amplification, excluding total cancellation under small defects and distinguishing ghosts from excited multiplicity. We extend the framework, including balanced multi-sheet saturation for arbitrary multiplicity, to variable-block Lanczos. Experiments~confirm tight bounds, linear precision scaling, and our ghost theory.
+\end{abstract}
+
+\begin{keywords}
+Lanczos algorithm, finite-precision arithmetic, backward error analysis, ghost eigenvalues, ghost eigenvectors, Ritz vectors, operator dilation, subspace angles
+\end{keywords}
+
+\begin{MSCcodes}
+65F15, 65G50, 15A18, 15A42, 47A20, 47B36
+\end{MSCcodes}
+
+\section{Introduction}\label{sec:intro}
+A central theme of numerical linear algebra, formalized by Wilkinson \cite[p.~554]{Wilkinson1971} and systematized by Higham \cite[Section~1.5, pp.~6--7]{Higham2002}, is \emph{backward error analysis}: interpreting a computed output as the \emph{exact} result of the same algorithm on a slightly perturbed problem so exact perturbation theory delivers forward accuracy and structural insight directly.
+
+For the unreorthogonalized symmetric Lanczos algorithm on an arbitrary nonzero real symmetric matrix $A=A^T\in\R^{N\times N}$, this paradigm meets a classical obstacle. Let~$\lambda_1<\dots<\lambda_s$ ($1\le s\le N$) be the distinct eigenvalues of $A$, with orthogonal spectral projections $\Pi_1,\dots,\Pi_s$ ($\sum_{i=1}^s\Pi_i=I_N$, $m_i:=\rank\Pi_i\ge 1$), eigenspaces $\Vcal_i:=\ran\Pi_i$, spectral decomposition $A=\sum_{i=1}^s\lambda_i\Pi_i$, local gaps $g_i:=\min_{\ell\ne i}|\lambda_\ell-\lambda_i|$, and global gap $g:=\min_i g_i$ ($g_1=g=+\infty$ if $s=1$). Across $k$ nonterminated steps, let $Q=[q_1,\dots,q_{k+1}]\in\R^{N\times(k+1)}$ hold the unit-norm normalizations of the stored Lanczos vectors ($\norm{\widehat q_j}_2=1+O(u)$ at unit round-off $u$), and let $T_j$ ($1\le j\le k$) be the recorded symmetric tridiagonal matrix. From Paige's local Gram relations \cite[eqs.~(15)--(23)]{Paige1976} and spectral analysis \cite[Theorem~3.1 (p.~246) and p.~256]{Paige1980} (cf.\ \cite[Chapter~13]{Parlett1998}, \cite[Section~4.2, p.~508]{MeurantStrakos2006}), orthogonality loss in converged Ritz directions typically collapses orthogonality in $Q$, allowing continuation past $s$ and $N$ with duplicate \emph{ghost} Ritz values. Yet $(T_k,Q)$ cannot be exact Lanczos output of \emph{any} $A+\delta A$ on $\R^N$ once orthogonality fails or $k\ge N$.
+
+We embed finite-horizon realizations inside a single Hilbert space of identical physical sheets whose core operator depends only on $A$. With $\ell^2(\N)$ ($\N:=\{1,2,\dots\}$) and identity $I_{\ell^2}$, fix
+\begin{equation}\label{eq:intro-core}
+  \Hh_0 := \ell^2(\N)\otimes\R^N, \qquad \Acal_0 := I_{\ell^2}\otimes A = \sum_{i=1}^s \lambda_i E_i^{(0)}, \qquad E_i^{(0)} := I_{\ell^2}\otimes\Pi_i,
+\end{equation}
+extending the finite setup of \cite[Sections~5.1 and 5.3--5.4, eqs.~(5.5)--(5.6), and Theorem~5.7]{Chen2026}. The core $\Acal_0$ preserves $\spec(A)$ identically while assigning infinite multiplicity to every $\lambda_i$. We construct a lifted start $\phi_1$ depending only on $q_1$ and a bounded observation map $D:\Hh_0\to\R^N$ depending only on $N$ and $k$ that obeys \emph{exact core eigenspace alignment}, $DE_i^{(0)}=\Pi_i D$ ($1\le i\le s$, equivalently $D\Acal_0=AD$). All rounding errors of a $k$-step trajectory enter through a run-dependent bounded self-adjoint perturbation $\Bcal=\Bcal^*$ ($\norm{\Bcal}\le 1$) in the perturbed core operator
+\begin{equation}\label{eq:intro-pert}
+  \Acal = \Acal_0 + \alpha\Bcal, \qquad \alpha\ge 0,
+\end{equation}
+confining $\spec(\Acal)$ to $\Lambda_\alpha:=\bigcup_{i=1}^s[\lambda_i-\alpha,\lambda_i+\alpha]$, whose exact orthonormal Lanczos process from $\phi_1$ produces $T_k$ and $\Phi_+=[\phi_1,\dots,\phi_{k+1}]$ with $D\Phi_+=Q$.
+
+Related analyses span several paradigms \cite[Chapter~13]{Parlett1998}, \cite[Section~4]{MeurantStrakos2006}. Paige~\cite[Theorem~2.1]{Paige2009} embedded arbitrary unit-norm sequences into orthogonal matrices and \cite[Corollary~3.2]{Paige2010} realized $(T_k,Q)$ inside an $(N+k)\times(N+k)$ augmented matrix without a fixed $I_\ell\otimes A$ core confining $\spec$ to $\Lambda_\alpha$. Greenbaum \cite[Theorem~1$'$, eqs.~(7.31), (8.21)]{Greenbaum1989} realized $T_k$ for a larger run-dependent clustered matrix, and \v{S}imonov\'a and Tich\'y \cite[Abstract]{SimonovaTichy2025} extended that continuation to block Lanczos under sufficient conditions. Under spectral regularity, Chen and Trogdon \cite[Theorem~3.1]{ChenTrogdon2023} matched moments via perturbed measures. Closest to us, Chen \cite[Section~5.1, eqs.~(5.5)--(5.7), Theorem~5.7]{Chen2026} paired Paige's embedding with a zero-block perturbation $\Delta_0$ of $I_{k+1}\otimes A$ recovering $(T_k,\beta_k)$ and unperturbed-core starting weights (perturbed spectral measures nearby in Wasserstein-$1$ distance \cite[Remark~5.8]{Chen2026}; $Q$ follows by telescoping), and Sinha \cite[Section~7.4]{Sinha} adapted this to variable-block Lanczos on $k$ copies of $A$ with a contractive trailing block altering the last off-diagonal block.
+
+\paragraph{Main contributions and organization}
+In \cref{sec:framework,sec:constructive,sec:necessary-alpha}, we formalize lifted realizations on $(\Hh_0,\Acal_0)$ (\cref{def:lifted-be,lem:core-id}) and construct a finite-rank realization for any horizon $k$ (\cref{thm:minimal-Q}) replacing Chen's $\Delta_0$ \cite[Theorem~5.7]{Chen2026} with Davis's norm-minimal symmetric completion \cite[pp.~3, 6]{Davis1984} at run-independent observation norm $\kappa_{\mathrm{opt}}=\sqrt{k+1}$, attaining minimal $\alpha_{\mathrm{opt}}\le\norm{\Delta_0}_2$ (lifted-residual spectral norm) at rank at most $2k$ (Remark~\ref{rem:chen-davis-u}). Exploiting tail sheets $b>m$ ($m:=k+1$), \cref{cor:cont-spec} characterizes exactly when minimal norm $\alpha_{\mathrm{opt}}$ supports coupled continuous-spectrum realizations with prescribed tail densities and non-terminating continuation on the same lift and observation. To certify near-optimality over \emph{all} lifts, \cref{sec:necessary-alpha} establishes the observation-independent Krylov singular-value floor $\underline\alpha_{\mathrm{sv}}\ge\underline\alpha_{\mathrm{Ritz}}$ (\cref{thm:necessary-alpha}), a minimal-polynomial positivity floor for $k\ge s$ (\cref{thm:minpoly-lb}), and separation from Greenbaum's tridiagonal-only cluster model (Remark~\ref{rem:greenbaum-cluster}).
+
+In \cref{sec:ghosts,sec:block}, we develop a lifted geometric theory of ghost eigenvectors by lifting entire $r$-eigenvalue Ritz clusters simultaneously without dividing by small physical ghost norms. Model-independently (\cref{sec:ghosts-bright-dark}), exact core alignment yields rank-$m_i$ collapse (\cref{thm:rank-collapse}), bright/dark subspace splitting (\cref{thm:bright-dark}), and bright SVD extraction (\cref{cor:svd-extract} and Remark~\ref{rem:ghost-birth}). On the constructive lift (\cref{sec:ghosts-sheets}), an exact unilateral sheet-shift intertwining identity (\cref{thm:sheet-shift,cor:off-cluster}) proves orthogonal $r$-sheet saturation and interference for simple eigenvalues (\cref{thm:sheet-saturation}), universal squared-norm conservation near $r$ with $\sqrt{r}$ amplification (\cref{thm:energy-conservation}) and a no-total-cancellation floor (\cref{cor:no-cancel}), uniform/zero-sum bright-dark identification (\cref{thm:bright-dark-sheets} and Remark~\ref{rem:svd-role}), and Gram-trace multiplicity separation (Remark~\ref{rem:mult-energy}). \Cref{sec:block} extends this framework to variable-block Lanczos on $m=k+1$ sheets (\cref{thm:block-lift}, preserving the final off-diagonal block untouched) and proves balanced $q$-sheet saturation for arbitrary $m_i\ge 1$ when $r=qm_i$, with uniform $\sqrt{q}$ amplification and bright/dark subspace alignment (\cref{thm:block-saturation}).
+
+Finally, \cref{sec:experiments} validates two-sided tightness across challenging spectra, horizons, and IEEE binary16/32/64 precisions together with single-vector and block ghost-sheet geometry; we close with open problems, and Appendix~\ref{app:proofs} collects deferred proofs.
+
+\section{Lifted backward-error framework and core identities}\label{sec:framework}
+Retaining the spectral notation of \cref{sec:intro}, we write $\norm{\cdot}=\norm{\cdot}_2$ for Euclidean and spectral norms, $\norm{\cdot}_F$ for the Frobenius norm, $I_n$ (or $I$) for the identity, $\otimes$ for the Kronecker or Hilbert-space tensor product, $M(:,j)$ and $M(:,1:j)$ for column $j$ and columns $1$ through $j$, $\diag$, $\ran$, $\rank$, $\dim$, and $\tr$ for diagonal matrices, range, rank, dimension, and trace, $\col$ for vertical stacking, $\oplus$ for orthogonal block direct sum, $\triu(\cdot,1)$ for strict upper triangles, and $X\succeq 0$ for symmetric positive semi-definiteness ($X\preceq Y\iff Y-X\succeq 0$). For nonzero $x\in\R^N$ and a subspace $\Vcal\subseteq\R^N$ with orthogonal projection $\Pi_{\Vcal}$, $\sin\angle(x,\Vcal):=\norm{(I-\Pi_{\Vcal})(x/\norm{x})}$ (writing $\sin\angle(x,v):=\sin\angle(x,\mathrm{span}\{v\})$).
+
+Fix a horizon $k\ge 1$, put $m:=k+1$, and consider a nonterminated $k$-step trajectory with unit-norm columns $Q=[q_1,\dots,q_m]\in\R^{N\times m}$ and scalars $\alpha_1,\dots,\alpha_k\in\R$, $\beta_1,\dots,\beta_k>0$ ($\beta_0:=0$; truncate if breakdown $\beta_j=0$ occurs). Set $Q_j:={Q(:,1:j)}$ ($1\le j\le k$), $T_k:=\tridiag(\beta_{j-1},\alpha_j,\beta_j)\in\R^{k\times k}$ ($T_j:={T_k(1:j,1:j)}$), $\Tb:=\col(T_k,\beta_k e_k^T)\in\R^{m\times k}$ ($e_j$ the $j$th coordinate vector), $Z_m:=\left[\begin{smallmatrix}T_k & \beta_k e_k\\ \beta_k e_k^T & 0\end{smallmatrix}\right]\in\R^{m\times m}$, and physical residual $F:=AQ_k-Q\Tb\in\R^{N\times k}$. Viewing $\Hh_0=\ell^2(\N)\otimes\R^N$ as square-summable sheet sequences $z=(z_1,z_2,\dots)$ ($z_b\in\R^N$), any finite $\R^{N\ell}$ embeds isometrically onto the first $\ell$ sheets, where $\Acal_0$ acts as $I_\ell\otimes A$ and $E_i^{(0)}$ as $I_\ell\otimes\Pi_i$.
+
+\begin{definition}[Lifted self-adjoint backward-error realization]\label{def:lifted-be}
+Given a nonterminated $k$-step run $(\alpha_j,\beta_j)_{j=1}^k$ and unit-norm trajectory $Q\in\R^{N\times m}$, a triple $(\Bcal,\Phi_+,D)$ on $(\Hh_0,\Acal_0)$ is a \emph{lifted self-adjoint backward-error realization of norm $\alpha\ge 0$} if $\Bcal=\Bcal^*$ is bounded on $\Hh_0$ with $\norm{\Bcal}\le 1$ (setting $\Acal:=\Acal_0+\alpha\Bcal$), $\Phi_+=[\phi_1,\dots,\phi_m]:\R^m\to\Hh_0$ is an isometry ($\Phi_+^*\Phi_+=I_m$) obeying $\Acal\Phi_k=\Phi_+\Tb$ from $\phi_1$ (so $\Phi_j:={\Phi_+(:,1:j)}$ satisfies $\Acal\Phi_j=\Phi_j T_j+\beta_j\phi_{j+1}e_j^T$ for $1\le j\le k$), and $D:\Hh_0\to\R^N$ is a bounded linear map obeying $D\Phi_+=Q$ and \emph{exact core eigenspace alignment} $DE_i^{(0)}=\Pi_i D$ for every $1\le i\le s$ simultaneously.
+\end{definition}
+
+Recovering non-orthogonal unit columns $q_j=D\phi_j$ from orthonormal $\phi_j$ forces $\norm{D}>1$: an orthogonal projection $P$ with $\norm{P\phi_j}=1$ would fix every $\phi_j$ and preserve orthogonality. The basic identities of \cref{def:lifted-be} follow (Appendix~\ref{app:proofs}).
+
+\begin{lemma}[Core intertwining, residual identity, and spectral containment]\label{lem:core-id}
+Let~$(\Bcal,\Phi_+,D)$ be a lifted self-adjoint backward-error realization of norm $\alpha\ge 0$ for $(T_k,Q)$ on $(\Hh_0,\Acal_0)$. Then exact core eigenspace alignment $DE_i^{(0)}=\Pi_i D$ ($1\le i\le s$) holds if and only if $D\Acal_0=AD$, the physical residual satisfies
+\begin{equation}\label{eq:exact-res-id}
+  F = AQ_k - Q\Tb = -\alpha\,D\Bcal\Phi_k,
+\end{equation}
+and one has $\norm{D}\ge\norm{Q}_2\ge 1$ together with $\spec(\Acal)\subseteq\Lambda_\alpha$.
+\end{lemma}
+
+\section{Constructive minimal-norm lift}\label{sec:constructive}
+On $\R^{Nm}$ ($m=k+1$), set $A_0:=I_m\otimes A$ and $R:=\triu(Q^T Q,1)$, forming Paige's Gram factorization \cite[Theorem~2.1]{Paige2009}, Chen's stacked lift $U_+\in\R^{Nm\times m}$ \cite[eq.~(5.6)]{Chen2026}, and its residual $E$:
+\begin{equation}\label{eq:U-E}
+\begin{gathered}
+  Q^T Q = I_m + R + R^T, \qquad \Gamma = (I_m+R)^{-1}, \qquad K = I_m-\Gamma = R\Gamma,\\
+  U_+ = \col(Q\Gamma,\,Q\Gamma K,\,\dots,\,Q\Gamma K^{m-1}), \quad U = {U_+(:,1:k)}, \quad E = A_0 U - U_+\Tb.
+\end{gathered}
+\end{equation}
+Define the block-sum map $D_{\mathrm{sum}}(z_1,\dots,z_m):=\sum_{b=1}^m z_b$ and diagonal isometry $J:=\col(I_N,\dots,I_N)/\sqrt{m}\in\R^{Nm\times N}$, obeying $D_{\mathrm{sum}}=\sqrt{m}\,J^T$, $\norm{D_{\mathrm{sum}}}=\sqrt{m}$, and $D_{\mathrm{sum}}(I_m\otimes\Pi_i)=\Pi_i D_{\mathrm{sum}}$. Applying Davis's norm-preserving symmetric completion \cite[pp.~3 and 6]{Davis1984} (\cref{lem:finite-known} in Appendix~\ref{app:proofs}) yields a rank-at-most-$2k$ symmetric perturbation $\Delta_{\mathrm{opt}}\in\R^{Nm\times Nm}$ with $\Delta_{\mathrm{opt}}U=-E$ and $\norm{\Delta_{\mathrm{opt}}}=\norm{E}_2$, defining $B_{\mathrm{opt}}:=A_0+\Delta_{\mathrm{opt}}$ and embedding onto sheets $1,\dots,m$ of $\Hh_0$ (Appendix~\ref{app:proofs}).
+
+\begin{theorem}[Minimal-norm lifted realization]\label{thm:minimal-Q}
+Let $(U_+,E)$ be given by \cref{eq:U-E}, let $\Delta_{\mathrm{opt}}$ be the minimal-norm symmetric completion of \cref{lem:finite-known} ($\Delta_{\mathrm{opt}}U=-E$, $\norm{\Delta_{\mathrm{opt}}}=\norm{E}_2$, $\rank(\Delta_{\mathrm{opt}})\le 2k$), and set $\alpha_{\mathrm{opt}}:=\norm{E}_2$ and $\kappa_{\mathrm{opt}}:=\sqrt{m}=\sqrt{k+1}$. On sheets $1,\dots,m$ of $\Hh_0$ (zero beyond), define
+\begin{equation}\label{eq:minimal-Q}
+\begin{gathered}
+  \alpha_{\mathrm{opt}}\Bcal_{\mathrm{opt}} := \Delta_{\mathrm{opt}} \oplus 0 \oplus 0 \oplus \cdots, \qquad \Acal_{\mathrm{opt}} := \Acal_0 + \alpha_{\mathrm{opt}}\Bcal_{\mathrm{opt}},\\
+  \Phi_{\mathrm{opt}} := \col(U_+,0,0,\dots), \qquad J_{\mathrm{opt}} := \col(J,0,0,\dots), \qquad D_{\mathrm{opt}} := \kappa_{\mathrm{opt}} J_{\mathrm{opt}}^*.
+\end{gathered}
+\end{equation}
+Then $(\Bcal_{\mathrm{opt}},\Phi_{\mathrm{opt}},D_{\mathrm{opt}})$ is an admissible realization of norm $\alpha_{\mathrm{opt}}$ for $(T_k,Q)$ on $(\Hh_0,\Acal_0)$ obeying $\norm{\Bcal_{\mathrm{opt}}}\le 1$, $\rank(\alpha_{\mathrm{opt}}\Bcal_{\mathrm{opt}})\le 2k$, $\spec(\Acal_{\mathrm{opt}})\subseteq\Lambda_{\alpha_{\mathrm{opt}}}$, $D_{\mathrm{opt}}\Phi_{\mathrm{opt}}=Q$, $\norm{D_{\mathrm{opt}}}=\kappa_{\mathrm{opt}}$, and $D_{\mathrm{opt}}E_i^{(0)}=\Pi_i D_{\mathrm{opt}}$ ($1\le i\le s$). Moreover, $(J_{\mathrm{opt}},D_{\mathrm{opt}})$ depend solely on $N$ and $k$, $\Phi_{\mathrm{opt}}e_1=\col(q_1,0,\dots)$ depends solely on $q_1$ (while $(\Bcal_{\mathrm{opt}},\Phi_{\mathrm{opt}})$ depend on the run), and $\alpha_{\mathrm{opt}}=\norm{E}_2$ is minimal over all self-adjoint perturbations of $\Acal_0$ generating $\Phi_{\mathrm{opt}}$ with $(T_k,\beta_k)$.
+\end{theorem}
+
+\begin{remark}[Davis completion versus Chen's zero-block perturbation and precision scaling]\label{rem:chen-davis-u}
+On the leading $m=k+1$ sheets, \cref{thm:minimal-Q} shares $A_0=I_m\otimes A$, $U_+$, and $E$ with Chen \cite[Section~5.1, eqs.~(5.5)--(5.7), and Theorem~5.7]{Chen2026} (where block-sum recovery $D_{\mathrm{sum}}U_+=Q$ follows by telescoping, though recovery is stated only for $(T_k,\beta_k)$ and the unperturbed-core spectral weights of $q_1$). Setting $G:=U^T E$ and $E_\perp:=(I-UU^T)E$, Chen's zero-block perturbation $\Delta_0:=-UGU^T-E_\perp U^T-UE_\perp^T$ obeys $\norm{E}_2\le\norm{\Delta_0}_2\le\frac{2}{\sqrt{3}}\norm{E}_2$, exceeding $\norm{E}_2$ by $3\%$--$14\%$ in \cref{sec:exp-hard}; adding Davis's orthogonal-complement corner (\cref{lem:finite-known}) attains the exact minimum $\alpha_{\mathrm{opt}}=\norm{E}_2$ at rank at most $2k$. Thus $\alpha_{\mathrm{opt}}\le\norm{\Delta_0}_2$ unconditionally; for Chen's Algorithm~1 (Paige variant~A1) with maximal horizon $k_{\max}\ge k$ and kernel accuracy parameter $\epsilon\le 1/(100k_{\max})$ \cite[Assumptions~2.1--2.3, Theorem~5.7]{Chen2026}, $\norm{\Delta_0}_2$ obeys a qualitative $k$-dependent multiple of $\epsilon\norm{A}_2$ (not an explicit universal constant). Empirically (\cref{sec:exp-hard}), $\alpha_{\mathrm{opt}}$ scales linearly in $u$, motivating \cref{sec:necessary-alpha}.
+\end{remark}
+
+Because $\alpha_{\mathrm{opt}}\Bcal_{\mathrm{opt}}$ vanishes on the orthogonal tail $\Hh_{\mathrm{tail}}:=\ell^2(\{m+1,\dots\})\otimes\R^N$, the unused sheets also support continuous-spectrum realizations on the exact same $(\Phi_{\mathrm{opt}},D_{\mathrm{opt}})$ (proved in Appendix~\ref{app:proofs}). Let $\Scal_{\mathrm{tail}}$ be the unilateral shift $(\Scal_{\mathrm{tail}}\xi)_b:=\xi_{b+1}$ ($b>m$) on $\ell^2(\{m+1,m+2,\dots\})$ and set $\mathcal{T}_{\mathrm{tail}}:=\tfrac{1}{2}(\Scal_{\mathrm{tail}}+\Scal_{\mathrm{tail}}^*)$ ($\norm{\mathcal{T}_{\mathrm{tail}}}=1$, purely absolutely continuous spectrum $[-1,1]$).
+
+\begin{corollary}[Exact-$\alpha_{\mathrm{opt}}$ continuous-spectrum realizations and prescribed tail densities]\label{cor:cont-spec}
+Retain $(U_+,U,E,G,E_\perp,N_0,\Delta_{\mathrm{opt}},B_{\mathrm{opt}})$ and $(\Phi_{\mathrm{opt}},D_{\mathrm{opt}},\alpha_{\mathrm{opt}},\kappa_{\mathrm{opt}})$ from \cref{thm:minimal-Q} and \cref{lem:finite-known}, assume $\alpha_{\mathrm{opt}}>0$, and put $\Hh_{\mathrm{fin}}:=\R^{Nm}$, $\phi_m:={\Phi_{\mathrm{opt}}(:,m)}$, $\Hh_k:=\ran\Phi_k$, $\Hh_{\mathrm{fin}}^\perp:=\Hh_{\mathrm{fin}}\ominus\Hh_k$, $\Omega_0:=I_{\Hh_{\mathrm{fin}}^\perp}-N_0 N_0^*\succeq 0$, $S_{\mathrm{sat}}:=\Hh_k\oplus\ker(\Omega_0)$, $\Kcal_0:=\Kcal(B_{\mathrm{opt}},\phi_1):=\mathrm{span}\{B_{\mathrm{opt}}^\ell\phi_1:\ell\ge 0\}$, and pure-point subspace $\Hh_{\mathrm{pp}}(\Acal)$.
+(i)~Putting $\alpha_{\mathrm{opt}}\Bcal_{\mathrm{cont}}:=\Delta_{\mathrm{opt}}\oplus(\alpha_{\mathrm{opt}}\mathcal{T}_{\mathrm{tail}}\otimes I_N)$ and $\Acal_{\mathrm{cont}}:=\Acal_0+\alpha_{\mathrm{opt}}\Bcal_{\mathrm{cont}}$ yields an admissible realization $(\Bcal_{\mathrm{cont}},\Phi_{\mathrm{opt}},D_{\mathrm{opt}})$ with $\norm{\Bcal_{\mathrm{cont}}}=1$ and $\spec(\Acal_{\mathrm{cont}})=\spec_{\mathrm{ess}}(\Acal_{\mathrm{cont}})=\Lambda_{\alpha_{\mathrm{opt}}}$.
+(ii)~On fixed $(\Phi_{\mathrm{opt}},D_{\mathrm{opt}})$, an admissible realization of \emph{exact minimal norm $\alpha=\alpha_{\mathrm{opt}}$} with $\phi_1\notin\Hh_{\mathrm{pp}}(\Acal)$ exists iff $\Kcal_0\not\subseteq S_{\mathrm{sat}}$ (holding whenever $\norm{N_0^*\phi_m}_2<1$, failing e.g.\ for $A=\diag(0,1)$, $Q=I_2$, $T_1=[0]$, $\beta_1=1$). When $\Kcal_0\not\subseteq S_{\mathrm{sat}}$, let $d\ge k$ be minimal with $v_d:=B_{\mathrm{opt}}^d\phi_1\notin S_{\mathrm{sat}}$ ($d=k$ if $\norm{N_0^*\phi_m}_2<1$), $\chi:=\Omega_0 P_{\Hh_{\mathrm{fin}}^\perp}v_d\ne 0$, and $\nu_d:=\ip{v_d}{\chi}>0$. For any atom-free probability measures $\{\mu_i\}_{i=1}^s$ on $[-1,1]$ with nonzero AC densities $w_i$ (zero off $[-1,1]$) and Jacobi operators $\mathcal{J}_i$ on $\ell^2(\{m+1,\dots\})$ ($\norm{\mathcal{J}_i}\le 1$, cyclic vector $e_{m+1}$), unit $v_i\in\Vcal_i$, weights $\xi_i>0$ ($\sum_{i=1}^s\xi_i^2=1$), $h_{\mathrm{coup}}:=\sum_{i=1}^s\xi_i(e_{m+1}\otimes v_i)$, any $\alpha_{\mathrm{tail}}\in(0,\alpha_{\mathrm{opt}})$ and $0<\omega\le\sqrt{\alpha_{\mathrm{opt}}(\alpha_{\mathrm{opt}}-\alpha_{\mathrm{tail}})/\nu_d}$ (or $\alpha_{\mathrm{tail}}=\alpha_{\mathrm{opt}}$ with $0<\omega\le\alpha_{\mathrm{opt}}/\sqrt{\nu_d\sum_i\xi_i^2 C_{\mu_i}}$ when $C_{\mu_i}:=\max_{\sigma=\pm 1}\int_{-1}^1(1-\sigma t)^{-1}\,d\mu_i(t)<\infty$, e.g.\ the operator $\mathcal{T}_{\mathrm{tail}}$ with $C_{\mu_i}=2$),
+\begin{equation}\label{eq:cont-coup}
+\begin{gathered}
+  \alpha_{\mathrm{opt}}\Bcal_{\mathrm{coup}} := \Bigl(\Delta_{\mathrm{opt}}\oplus\sum_{i=1}^s\bigl(\alpha_{\mathrm{tail}}\mathcal{J}_i\otimes\Pi_i\bigr)\Bigr) + \omega\bigl(h_{\mathrm{coup}}\chi^* + \chi h_{\mathrm{coup}}^*\bigr),\\
+  \Acal_{\mathrm{coup}} := \Acal_0 + \alpha_{\mathrm{opt}}\Bcal_{\mathrm{coup}}
+\end{gathered}
+\end{equation}
+gives an admissible realization of exact norm $\alpha_{\mathrm{opt}}$ ($\norm{\Bcal_{\mathrm{coup}}}=1$) with $\spec_{\mathrm{ess}}(\Acal_{\mathrm{coup}})$ equal to $\bigcup_{i=1}^s(\lambda_i+\alpha_{\mathrm{tail}}\mathrm{supp}(\mu_i))$ ($\spec=\spec_{\mathrm{ess}}=\Lambda_{\alpha_{\mathrm{opt}}}$ if $\mathrm{supp}(\mu_i)=[-1,1]$ at full width) and strictly positive AC density of $\phi_1$ a.e.\ where $\tilde w(\lambda)$ given by $\sum_{i=1}^s\xi_i^2\alpha_{\mathrm{tail}}^{-1}w_i((\lambda-\lambda_i)/\alpha_{\mathrm{tail}})$ is strictly positive, so exact Lanczos never terminates. When~$\Kcal_0\subseteq S_{\mathrm{sat}}$, any $\alpha>\alpha_{\mathrm{opt}}$ restores coupling via $M_\alpha:=(\alpha^2 I_k-G^2)^{1/2}$, $N_\alpha:=E_\perp M_\alpha^{-1}$, $\Delta_\alpha:=-UGU^T-E_\perp U^T-UE_\perp^T+N_\alpha G N_\alpha^T$, and $\chi=\phi_m$ (with $c_\alpha:=1-\alpha_{\mathrm{opt}}^2/\alpha^2>0$), taking $0<\omega\le\sqrt{\alpha(\alpha-\alpha_{\mathrm{tail}})c_\alpha}$ ($\alpha_{\mathrm{tail}}<\alpha$) or $\omega\le\alpha\sqrt{c_\alpha/\sum_i\xi_i^2 C_{\mu_i}}$ ($\alpha_{\mathrm{tail}}=\alpha$).
+\end{corollary}
+
+\Cref{cor:cont-spec} shows finite-horizon spectral-type non-uniqueness in $(\Hh_0,\Acal_0)$: $(T_k,Q)$ cannot distinguish discrete clusters (\cref{thm:minimal-Q}, cf.\ \cite[Theorem~5.7, Remark~5.8]{Chen2026}, \cite[Theorem~1$'$]{Greenbaum1989}) from continuous bands around $\spec(A)$ (compare regular-spectrum moment matching in \cite[Theorem~3.1]{ChenTrogdon2023}), even at minimal norm $\alpha_{\mathrm{opt}}$ when $\Kcal_0\not\subseteq S_{\mathrm{sat}}$, and \cref{sec:ghosts} holds identically for both.
+
+\section{Model-independent lower bounds on \texorpdfstring{$\alpha$}{alpha}}\label{sec:necessary-alpha}
+To assess how closely $\alpha_{\mathrm{opt}}=\norm{E}_2$ approaches the smallest backward error achievable by \emph{any} admissible realization on $(\Hh_0,\Acal_0)$, we establish universal lower bounds independent of $\Phi_+$ and $D$. Put~$\underline{I}_k:=\col(I_k,0)\in\R^{m\times k}$, $\mu_{\mathrm{out}}:=\tfrac{1}{2}(\lambda_1+\lambda_s)$, $R_{\mathrm{out}}:=\tfrac{1}{2}(\lambda_s-\lambda_1)$, and for $s\ge 2$ the gap midpoints $\mu_i:=\tfrac{1}{2}(\lambda_i+\lambda_{i+1})$ and half-widths $R_i:=\tfrac{1}{2}(\lambda_{i+1}-\lambda_i)$ ($1\le i\le s-1$).
+
+\begin{theorem}[Residual, Ritz-distance, and Krylov singular-value lower bounds on $\alpha$]\label{thm:necessary-alpha}
+Let $(\Bcal,\Phi_+,D)$ be any lifted self-adjoint backward-error realization of norm $\alpha\ge 0$ for $(T_k,Q)$ on $(\Hh_0,\Acal_0)$, and set $\kappa:=\norm{D}\ge 1$. Then $\alpha\ge\max\{\norm{F}_2/\kappa,\,\underline\alpha_{\mathrm{sv}}\}$, where the observation-independent Krylov singular-value floor obeys $\underline\alpha_{\mathrm{sv}}\ge\underline\alpha_{\mathrm{Ritz}}$:
+\begin{equation}\label{eq:alpha-sv-lb}
+\begin{aligned}
+  \underline\alpha_{\mathrm{sv}} &:= \max\!\Bigl\{\lambda_{\max}(T_k)-\lambda_s,\;\lambda_1-\lambda_{\min}(T_k),\;\sigma_{\max}(\Tb-\mu_{\mathrm{out}}\underline{I}_k)-R_{\mathrm{out}},\\
+  &\qquad\qquad \max_{1\le i\le s-1}\bigl(R_i-\sigma_{\min}(\Tb-\mu_i\underline{I}_k)\bigr)\Bigr\}\\
+  &\ge \underline\alpha_{\mathrm{Ritz}} := \max_{1\le j\le k}\,\max_{\substack{T_j y=\theta y\\ \norm{y}=1}}\bigl(\dist(\theta,\spec A) - \beta_j|e_j^T y|\bigr)
+\end{aligned}
+\end{equation}
+(omitting the gap maximum when $s=1$).
+\end{theorem}
+\begin{proof}
+From \cref{eq:exact-res-id}, $\norm{F}_2=\alpha\norm{D\Bcal\Phi_k}_2\le\alpha\kappa$. Since $\spec(\Acal)\subseteq\Lambda_\alpha$, which lies in $[\lambda_1-\alpha,\lambda_s+\alpha]$ (\cref{lem:core-id}), and $\Phi_+$ is an isometry obeying $\Acal\Phi_k=\Phi_+\Tb$, Rayleigh bounds give $\lambda_{\max}(T_k)\le\lambda_s+\alpha$ and $\lambda_{\min}(T_k)\ge\lambda_1-\alpha$, while $\sigma_{\max}(\Tb-\mu_{\mathrm{out}}\underline{I}_k)$ equals $\norm{(\Acal-\mu_{\mathrm{out}}I)\Phi_k}_2$, which is at most $\norm{\Acal-\mu_{\mathrm{out}}I}_2\le R_{\mathrm{out}}+\alpha$. On each gap $(\lambda_i,\lambda_{i+1})$, every unit $w\in\R^k$ yields $\psi:=\Phi_k w$ with $R_i-\alpha\le\dist(\mu_i,\spec\Acal)$ bounded above by $\norm{(\Acal-\mu_i I)\psi}_2=\norm{(\Tb-\mu_i\underline{I}_k)w}_2$ \cite[Theorem~3.1, eqs.~(3.18)--(3.19)]{Teschl2009}; minimizing over $\norm{w}=1$ gives $R_i-\sigma_{\min}(\Tb-\mu_i\underline{I}_k)\le\alpha$, proving $\alpha\ge\underline\alpha_{\mathrm{sv}}$. For any $1\le j\le k$ and unit Ritz pair $T_j y=\theta y$ ($\zeta:=\beta_j|e_j^T y|$), padding $w:=\col(y,0)\in\R^k$ gives $\theta-\lambda_s-\zeta\le\lambda_{\max}(T_k)-\lambda_s$ if $\theta>\lambda_s$ (and symmetrically if $\theta<\lambda_1$), while for $\theta\in[\lambda_i,\lambda_{i+1}]$ with $\delta:=\dist(\theta,\spec A)\le R_i$, column nesting yields $\sigma_{\min}(\Tb-\mu_i\underline{I}_k)\le\norm{(\underline{T}_j-\mu_i\underline{I}_j)y}_2$, which equals $\sqrt{(R_i-\delta)^2+\zeta^2}\le(R_i-\delta)+\zeta$, proving $\underline\alpha_{\mathrm{sv}}\ge\underline\alpha_{\mathrm{Ritz}}$.
+\end{proof}
+
+By Weyl's inequality, $\mu\mapsto\sigma_{\min}(\Tb-\mu\underline{I}_k)$ is $1$-Lipschitz, so the supremum $\sup_{\mu\in\R}(\dist(\mu,\spec A)-\sigma_{\min}(\Tb-\mu\underline{I}_k))$ is attained at the $s-1$ midpoints $\mu_i$ and $\mu\to\pm\infty$; with the separate outer $\sigma_{\max}$ bound, $\underline\alpha_{\mathrm{sv}}$ needs only $s+1$ evaluations at step $k$ and sharpens each gap Ritz bound $\delta-\zeta$ to $R_i-\sqrt{(R_i-\delta)^2+\zeta^2}$ (at least $\delta-\zeta^2/(2(R_i-\delta))$ for $\delta<R_i$, reducing to $R_i-\zeta$ at $\delta=R_i$, with zero residual loss outside $[\lambda_1,\lambda_s]$). In \cref{sec:exp-hard}, $\alpha_{\mathrm{opt}}/\underline\alpha_{\mathrm{sv}}\in[1.12,4.30]$ (under $2\times$ on all four challenging spectra). Next, \cref{thm:minpoly-lb} (Appendix~\ref{app:proofs}) ensures $\alpha>0$ for $k\ge s$.
+
+\begin{theorem}[Minimal-polynomial strict-positivity floor for $k\ge s$]\label{thm:minpoly-lb}
+Let~any lifted self-adjoint backward-error realization $(\Bcal,\Phi_+,D)$ of norm $\alpha\ge 0$ for $(T_k,Q)$ on $(\Hh_0,\Acal_0)$ be given, and put $P_{\min}(t):=\prod_{i=1}^s(t-\lambda_i)$. Whenever $k\ge s$, independently of $D$ and $Q$, it satisfies
+\begin{equation}\label{eq:alpha-pa-lb}
+  \alpha\max_{1\le i\le s}\prod_{\ell\ne i}\bigl(|\lambda_\ell-\lambda_i|+\alpha\bigr) \ge \max_{t\in\Lambda_\alpha}|P_{\min}(t)| \ge \norm{P_{\min}(Z_m)e_1}_2 \ge \beta_1\beta_2\cdots\beta_s > 0,
+\end{equation}
+taking the empty product to be $1$ if $s=1$. Consequently, no nonterminated run of length $k\ge s$ admits $\alpha=0$, even when $s\le k<N$ for a matrix with repeated eigenvalues.
+\end{theorem}
+
+\begin{remark}[Separation from Greenbaum's tridiagonal-only cluster model]\label{rem:greenbaum-cluster}
+Reproducing $T_k$ alone \cite[Theorem~1$'$]{Greenbaum1989} allows block-diagonal $\alpha\Bcal$ commuting with every $E_i^{(0)}$. Simultaneous $(T_k,Q)$ recovery under $DE_i^{(0)}=\Pi_i D$ separates them: without cross-eigenspace coupling, \emph{cluster alignment} $DE_i(\Acal)=\Pi_i D$ for the spectral projection $E_i(\Acal)$ of $\Acal$ onto $[\lambda_i-\alpha,\lambda_i+\alpha]$ ($\alpha<g/2$) yields, for any unit Ritz state $\psi$ ($x:=D\psi$, $\zeta:=\norm{(\Acal-\theta I)\psi}_2$) with $\gamma_i(\theta):=\min_{p\ne i}|\lambda_p-\theta|>\alpha$, $\norm{(I-\Pi_i)x}_2\le\norm{D}\zeta/(\gamma_i(\theta)-\alpha)$, forcing $\norm{D}\ge(\gamma_i(\theta)-\alpha)\norm{(I-\Pi_i)x}_2/\zeta$ ($\zeta>0$; likewise on band-diagonal $L^2(\Lambda_\alpha,d\mu)$), whereas \cref{cor:cont-spec} attains $\norm{D_{\mathrm{opt}}}=\sqrt{k+1}$ via cross-eigenspace coupling (cf.\ \cite[eq.~(8.21)]{Greenbaum1989}).
+\end{remark}
+
+\section{Lifted geometry of ghost eigenvectors: bright/dark states, sheet quantization, and energy conservation}\label{sec:ghosts}
+We now apply $(\Hh_0,\Acal_0,\Acal=\Acal_0+\alpha\Bcal,D)$ to explain ghost eigenvectors beyond single-vector residual bounds: model-independent rank-$m_i$ collapse, bright/dark splitting, and bright SVD extraction (\cref{sec:ghosts-bright-dark}), followed by unilateral sheet-shift saturation, interference, and universal squared-norm conservation on the constructive lift (\cref{sec:ghosts-sheets}).
+
+\subsection{Model-independent cluster rank collapse, bright/dark states, and SVD extraction}\label{sec:ghosts-bright-dark}
+Classical single-vector residual bounds \cite[Section~2, $\sin\Theta$ theorem, pp.~10--11; Theorem~6.1, pp.~26--27]{DavisKahan1970}, \cite[Theorem~11.7.1]{Parlett1998} divide by the individual Ritz-vector norm $\nu_\ell=\norm{x_\ell}_2$, degrading whenever a ghost exhibits severe norm cancellation ($\nu_\ell\ll 1$, as occurs down to $\nu_\ell\approx 5.0\times 10^{-3}$ in \cref{sec:exp-ghost-sheets}) without commensurate residual cancellation. Lifting an \emph{entire $r$-eigenvalue cluster simultaneously} into $\Hh_0$ eliminates division by $\nu_\ell$ and reveals the bright/dark state structure of ghost clusters.
+
+Throughout \cref{sec:ghosts-bright-dark}, let $(\Bcal,\Phi_+,D)$ be any lifted self-adjoint backward-error realization of norm $\alpha\ge 0$ for $(T_k,Q)$ on $(\Hh_0,\Acal_0)$ (\cref{def:lifted-be}). Fix step $1\le j\le k$ and a Ritz cluster $C\subseteq\{1,\dots,j\}$ of size $r\ge 1$, ordering its $r$ Ritz pairs of $T_j$ as $(\theta_\ell,y_\ell)$ ($\ell=1,\dots,r$) with orthonormal eigenvectors $Y_C=[y_1,\dots,y_r]\in\R^{j\times r}$ ($T_j Y_C=Y_C\Theta_C$, $\Theta_C=\diag(\theta_1,\dots,\theta_r)$, $Y_C^T Y_C=I_r$), and set $\Psi_C=[\psi_1,\dots,\psi_r]:=\Phi_j Y_C$, $\zeta_C:=\beta_j Y_C^T e_j\in\R^r$, and $X_C=[x_1,\dots,x_r]:=Q_j Y_C=D\Psi_C\in\R^{N\times r}$. When~$s\ge 2$, fix an eigenvalue $\lambda_i$ of $A$ with multiplicity $m_i=\rank\Pi_i$ and gap $g_i>0$, and set $\delta_C:=\max_{1\le\ell\le r}|\theta_\ell-\lambda_i|$ and $\gamma_i(C):=\min_{1\le\ell\le r,\,p\ne i}|\lambda_p-\theta_\ell|$ (Appendix~\ref{app:proofs}).
+
+\begin{lemma}[Ritz localization and norm-independent lifted core trapping]\label{lem:lifted-trapping}
+\mbox{Every}~Ritz pair $(\theta_\ell,y_\ell)$ ($1\le\ell\le r$, $\zeta_\ell:=|(\zeta_C)_\ell|$) obeys
+\begin{equation}\label{eq:scalarcert}
+  \dist(\theta_\ell,\spec A) \le \alpha + \zeta_\ell, \qquad \lambda_1 - \alpha \le \theta_\ell \le \lambda_s + \alpha.
+\end{equation}
+Moreover, when $s\ge 2$, the orthonormal lifted cluster $\Psi_C$ ($\Psi_C^*\Psi_C=I_r$) satisfies
+\begin{equation}\label{eq:lifted-trapping}
+  \norm{(I-E_i^{(0)})\Psi_C}_2 \le \eta_C := \frac{\sqrt{\delta_C^2 + \|\zeta_C\|_2^2} + \alpha}{g_i},
+\end{equation}
+and whenever $\gamma_i(C)>0$,
+\begin{equation}\label{eq:lifted-trapping-F}
+  \eps_C := \norm{(I-E_i^{(0)})\Psi_C}_F \le \eta_{C,F} := \frac{\norm{\zeta_C}_2 + \sqrt{r}\,\alpha}{\gamma_i(C)}.
+\end{equation}
+\end{lemma}
+
+Applying $DE_i^{(0)}=\Pi_i D$ to \cref{lem:lifted-trapping} yields norm-independent rank-$m_i$ collapse (cf.\ \cite[Corollary~7, sec.~7.7]{Sinha}; proved in Appendix~\ref{app:proofs}).
+
+\begin{theorem}[Simultaneous cluster rank-$m_i$ collapse]\label{thm:rank-collapse}
+When $s\ge 2$, exact core alignment splits $X_C=D\Psi_C$ orthogonally as
+\begin{equation}\label{eq:Xc-split}
+  X_C = X_C^{\mathrm{core}} + \Delta X_C, \qquad X_C^{\mathrm{core}} := \Pi_i D\Psi_C, \qquad \Delta X_C := (I-\Pi_i)X_C,
+\end{equation}
+with $\Delta X_C=[\Delta x_1,\dots,\Delta x_r]=D(I-E_i^{(0)})\Psi_C$, $\rank(X_C^{\mathrm{core}})\le m_i$, $\norm{\Delta X_C}_2\le\norm{D}\eta_C$, and, whenever $\gamma_i(C)>0$, the Frobenius bound
+\begin{equation}\label{eq:DeltaXc-F}
+  \norm{\Delta X_C}_F \le \min\!\left\{\norm{D}\eta_{C,F},\; \frac{\norm{F(:,1:j)Y_C}_F + \norm{\zeta_C}_2}{\gamma_i(C)}\right\}.
+\end{equation}
+Consequently, whenever $r>m_i$, $\sigma_{m_i+1}(X_C)\le\norm{\Delta X_C}_2\le\norm{D}\eta_C$.
+\end{theorem}
+
+\begin{theorem}[Bright/dark lifted subspace decomposition]\label{thm:bright-dark}
+When $s\ge 2$, setting $\Lcal_C:=\ran\Psi_C\subset\Hh_0$, $\Lcal_{\mathrm{dark}}:=\ker(\Pi_i D|_{\Lcal_C})$, and $\Lcal_{\mathrm{bright}}:=\Lcal_C\ominus\Lcal_{\mathrm{dark}}$ yields $\dim\Lcal_{\mathrm{bright}}\le m_i$ and $\dim\Lcal_{\mathrm{dark}}\ge\max(0,r-m_i)$. Every unit dark state $\psi\in\Lcal_{\mathrm{dark}}$ obeys $\norm{(\Acal-\lambda_i I)\psi}_2\le\sqrt{\delta_C^2+\|\zeta_C\|_2^2}$ and $\norm{(I-E_i^{(0)})\psi}_2\le\eta_C$, yet is annihilated by $D$ down to $\norm{D\psi}_2\le\norm{D}\eta_C$.
+\end{theorem}
+\begin{proof}
+Rank--nullity for $\Pi_i D|_{\Lcal_C}:\Lcal_C\to\Vcal_i$ gives the dimension bounds. Any unit $\psi=\Psi_C w\in\Lcal_{\mathrm{dark}}$ ($\norm{w}_2=1$) satisfies $(\Acal-\lambda_i I)\psi=\Psi_C(\Theta_C-\lambda_i I_r)w+(\zeta_C^T w)\phi_{j+1}$ (norm at most $\sqrt{\delta_C^2+\|\zeta_C\|_2^2}$ since $\Psi_C^*\phi_{j+1}=0$), $\norm{(I-E_i^{(0)})\psi}_2\le\eta_C$ by \cref{eq:lifted-trapping}, and $D\psi=D(I-E_i^{(0)})\psi$, giving $\norm{D\psi}_2\le\norm{D}\eta_C$.
+\end{proof}
+
+\begin{corollary}[Computable bright SVD eigenspace extraction]\label{cor:svd-extract}
+Under \cref{thm:rank-collapse}, whenever $r\ge m_i$ and $\sigma_{m_i}(X_C)>0$, the leading $m_i$ left singular vectors $U_{m_i}\in\R^{N\times m_i}$ of $X_C$ satisfy
+\begin{equation}\label{eq:svd-extract}
+  \norm{(I-\Pi_i)U_{m_i}}_2 \le \frac{\norm{\Delta X_C}_2}{\sigma_{m_i}(X_C)}.
+\end{equation}
+For a simple eigenvalue ($m_i=1$, $\Pi_i=v_i v_i^T$), writing $c_C:=X_C^T v_i\in\R^r$ yields $X_C=v_i c_C^T+\Delta X_C$, $\norm{c_C}_2^2\le\sigma_1(X_C)^2\le\norm{c_C}_2^2+\norm{\Delta X_C}_2^2$, and (for $c_C\ne 0$) a unique (up to sign) unit bright state $\psi_{\mathrm{bright}}:=\Psi_C(c_C/\norm{c_C}_2)$ spanning $\Lcal_{\mathrm{bright}}$ with $x_\ell=\norm{c_C}_2\ip{\psi_\ell}{\psi_{\mathrm{bright}}}v_i+\Delta x_\ell$ ($1\le\ell\le r$), while the leading left singular vector $u_1$ satisfies $\sin\angle(u_1,v_i)\le\norm{\Delta X_C}_2/\sigma_1(X_C)$, hence at most $\norm{\Delta X_C}_2/\norm{c_C}_2$.
+\end{corollary}
+\begin{proof}
+From the thin SVD $X_C=U_X\Sigma_X W_X^T$, $U_{m_i}=X_C W_{m_i}\Sigma_{m_i}^{-1}$ gives $(I-\Pi_i)U_{m_i}=\Delta X_C W_{m_i}\Sigma_{m_i}^{-1}$, proving \cref{eq:svd-extract}. For $m_i=1$, $v_i^T\Delta X_C=0$ gives $X_C^T X_C=c_C c_C^T+\Delta X_C^T\Delta X_C$, yielding the bounds on $\sigma_1(X_C)$. Since $\Psi_C w\in\Lcal_{\mathrm{dark}}$ holds if and only if $c_C^T w=0$, $\psi_{\mathrm{bright}}$ spans $\Lcal_{\mathrm{bright}}$ and $(c_C)_\ell=\ip{D\psi_\ell}{v_i}=\ip{\psi_\ell}{\Psi_C c_C}$, which equals $\norm{c_C}_2\ip{\psi_\ell}{\psi_{\mathrm{bright}}}$.
+\end{proof}
+
+Setting $r=1$ in \cref{eq:DeltaXc-F,eq:svd-extract} recovers $\sin\angle(x,\Vcal_i)\le\norm{(A-\theta I)x}/(\nu\gamma_i(\theta))$ ($\nu,\gamma_i(\theta)>0$) \cite[Theorem~6.1, pp.~26--27]{DavisKahan1970}, \cite[Theorem~11.7.1]{Parlett1998}, which degrades for $\nu_\ell\ll 1$ without proportional residual decay, whereas $U_{m_i}$ approximates $\Vcal_i$ directly with denominator $\sigma_{m_i}(X_C)$.
+
+\begin{remark}[Degenerate perturbation and sequential ghost arrival]\label{rem:ghost-birth}
+At $\alpha=0$, $E_i^{(0)}p(\Acal_0)\phi_1=p(\lambda_i)E_i^{(0)}\phi_1$ produces no ghosts. Once $0<\alpha<g_i/2$, the spectral projection $E_i(\Acal)$ onto $[\lambda_i-\alpha,\lambda_i+\alpha]$ obeys $\norm{(\Acal_0-\lambda_i I)\psi}\le 2\alpha\norm{\psi}$ on $\Ecal_i:=\ran E_i(\Acal)$, giving $\norm{(I-E_i^{(0)})E_i(\Acal)}_2\le 2\alpha/g_i$ and $\norm{(I-\Pi_i)DE_i(\Acal)}_2\le 2\alpha\norm{D}/g_i$. For~$H_i$ defined by $\alpha^{-1}(\Acal-\lambda_i I)|_{\Ecal_i}$ ($\norm{H_i}\le 1$) and $\phi_{1,i}:=E_i(\Acal)\phi_1$, Taylor expansion expresses $E_i(\Acal)p(\Acal)\phi_1$ as $\sum_{d=0}^{\deg p}\frac{\alpha^d}{d!}p^{(d)}(\lambda_i)H_i^d\phi_{1,i}$: heuristically, as successive Ritz values suppress lower derivatives $p^{(d)}(\lambda_i)$, unit orthogonalized Krylov combinations of $H_i^d\phi_{1,i}\in\Ecal_i$ emerge and collapse under $D$ onto $\Vcal_i$ to within $2\alpha\norm{D}/g_i$ in norm.
+\end{remark}
+
+\subsection{Sheet-shift intertwining, \texorpdfstring{$r$}{r}-sheet saturation, and universal energy conservation}\label{sec:ghosts-sheets}
+On $(\Phi_{\mathrm{opt}},D_{\mathrm{opt}})$ from \cref{thm:minimal-Q} and \cref{cor:cont-spec} ($m=k+1$), define the \emph{unilateral sheet-shift operator} $\Scal:\Hh_0\to\Hh_0$,
+\begin{equation}\label{eq:sheet-shift-def}
+  \Scal(z_1,z_2,z_3,\dots) := (z_2,z_3,z_4,\dots) \qquad (\norm{\Scal}=1).
+\end{equation}
+Because every sheet of $\Acal_0=I_{\ell^2}\otimes A$ is identical, $\Scal$ commutes with $\Acal_0$ while acting on $\Phi_{\mathrm{opt}}$ as right multiplication by Paige's strictly upper-triangular shift $K=R(I_m+R)^{-1}$ from \cref{eq:U-E}. Throughout \cref{sec:ghosts-sheets}, for $1\le j\le k$, put $\Phi_j:={\Phi_{\mathrm{opt}}(:,1:j)}$, $\phi_{j+1}:={\Phi_{\mathrm{opt}}(:,j+1)}$, $K_j:={K(1:j,1:j)}$, $k_{j+1}:={K(1:j,j+1)}\in\R^j$, and $E_j^{\mathrm{pad}}:=\col({E(:,1:j)},0,\dots)$ (Appendix~\ref{app:proofs}).
+
+\begin{theorem}[Exact sheet-shift intertwining and commutator identity]\label{thm:sheet-shift}
+On~$\Phi_{\mathrm{opt}}$ of \cref{thm:minimal-Q} and \cref{cor:cont-spec} ($\alpha_{\mathrm{opt}}=\norm{E}_2$), $\Scal$ in \cref{eq:sheet-shift-def} obeys $\Scal\Acal_0=\Acal_0\Scal$, $\Scal E_i^{(0)}=E_i^{(0)}\Scal$ ($1\le i\le s$),
+\begin{equation}\label{eq:shift-exact}
+  \Scal\Phi_{\mathrm{opt}} = \Phi_{\mathrm{opt}}K, \qquad \Scal\Phi_j = \Phi_j K_j, \qquad \Scal\phi_{j+1} = \Phi_j k_{j+1},
+\end{equation}
+and the backward-error commutator identity
+\begin{equation}\label{eq:K-comm}
+  K_j T_j - T_j K_j + \beta_j k_{j+1}e_j^T = \Phi_j^*\bigl(E_j^{\mathrm{pad}}K_j - \Scal E_j^{\mathrm{pad}}\bigr),
+\end{equation}
+whose spectral norm is at most $2\norm{E(:,1:j)}_2\le 2\alpha_{\mathrm{opt}}$.
+\end{theorem}
+Conversely, \cref{eq:shift-exact} is rigid under $D_{\mathrm{opt}}$: any $\Phi_+:\R^m\to\Hh_0$ obeying $\Scal\Phi_+=\Phi_+ K$ and $D_{\mathrm{opt}}\Phi_+=Q$ has blocks $\Phi_+^{(b)}=\Phi_+^{(1)}K^{b-1}$ ($1\le b\le m$, zero for $b>m$ as $K^m=0$) summing to $Q=\Phi_+^{(1)}\Gamma^{-1}$, forcing $\Phi_+=\Phi_{\mathrm{opt}}$.
+
+\begin{corollary}[Off-cluster invariance and exact sheet-tail norm]\label{cor:off-cluster}
+For any $r$-eigenvalue Ritz cluster $C\subseteq\{1,\dots,j\}$ of $T_j$ ($T_j Y_C=Y_C\Theta_C$, $Y_C^T Y_C=I_r$, $\Psi_C=\Phi_j Y_C$), $\norm{\Scal^b\Psi_C}_F=\norm{K_j^b Y_C}_F$ for every $b\ge 1$. Whenever $1\le r<j$ and $C$ is separated from $\Theta_\perp=\diag(\theta'_1,\dots,\theta'_{j-r})$ by $\gamma_C:=\min_{\ell,\ell'}|\theta'_{\ell'}-\theta_\ell|>0$ (with $Y=[Y_C,\;Y_\perp]$, $T_j Y_\perp=Y_\perp\Theta_\perp$), setting $K_C:=Y_C^T K_j Y_C$ and $K_{21}:=Y_\perp^T K_j Y_C$ gives $\Scal\Psi_C=\Psi_C K_C+\Phi_j Y_\perp K_{21}$ obeying the off-cluster bound
+\begin{equation}\label{eq:K21-bound}
+  \norm{K_{21}}_F \le \frac{2\sqrt{r}\,\norm{E(:,1:j)}_2 + \norm{\zeta_C}_2}{\gamma_C} \le \frac{2\sqrt{r}\,\alpha_{\mathrm{opt}} + \norm{\zeta_C}_2}{\gamma_C},
+\end{equation}
+independently of whether complementary Ritz values have converged.
+\end{corollary}
+
+Thus a converged cluster $\Psi_C$ stays nearly $\Scal$-invariant even while a nascent $(r+1)$st ghost in sheet $r+1$ shifts into sheets $1,\dots,r$ ($\norm{Y_C^T K_j Y_\perp}_2\approx 1$, $\norm{K_{21}}_F$ small). Next, fix a simple eigenvalue $\lambda_i$ ($m_i=1$, unit eigenvector $v_i$; $\eps_C=0$ and $\Delta X_C=0$ if $s=1$) and an $r$-eigenvalue cluster $C\subseteq\{1,\dots,j\}$ ($1\le r\le j\le k$) with $\Psi_C=\col(\Psi_C^{(1)},\dots,\Psi_C^{(m)},0,\dots)$ ($\Psi_C^{(b)}\in\R^{N\times r}$), $X_C=Q_j Y_C=D_{\mathrm{opt}}\Psi_C=v_i c_C^T+\Delta X_C$ ($c_C=X_C^T v_i$), dark subspace $\Lcal_{\mathrm{dark}}:=\ker(\Pi_i D_{\mathrm{opt}}|_{\ran\Psi_C})$, and the $r\times r$ sheet-amplitude matrix $W_C:=\col(v_i^T\Psi_C^{(1)},\dots,v_i^T\Psi_C^{(r)})$. Put $\tau_r:=\norm{\Scal^r\Psi_C}_F=\norm{K_j^r Y_C}_F$, $\eps_C:=\norm{(I-E_i^{(0)})\Psi_C}_F$, $\delta_{\mathrm{sheet}}:=\eps_C^2+\tau_r^2$, and $\rho_{\mathrm{cons}}:=\sqrt{r}\,\delta_{\mathrm{sheet}}+\sqrt{m-r}\,\tau_r$.
+
+\begin{theorem}[Orthogonal $r$-sheet saturation and sheet-interference formula]\label{thm:sheet-saturation}
+The matrix $W_C\in\R^{r\times r}$ obeys the bilateral near-orthogonality bounds
+\begin{equation}\label{eq:WC-orth}
+  0 \preceq I_r - W_C^T W_C \preceq \delta_{\mathrm{sheet}} I_r, \qquad 0 \preceq I_r - W_C W_C^T \preceq \delta_{\mathrm{sheet}} I_r,
+\end{equation}
+so every leading sheet $1\le b\le r$ saturates to unit energy along $v_i$, obeying $1-\delta_{\mathrm{sheet}}\le\norm{v_i^T\Psi_C^{(b)}}_2^2\le 1$ and $\norm{\Psi_C^{(b)}}_F^2\in[1-\delta_{\mathrm{sheet}},\,1+\delta_{\mathrm{sheet}}]$. \mbox{Setting}~the vector $\mathbf{1}_r:=(1,\dots,1)^T\in\R^r$, the signed physical amplitudes along $v_i$ obey
+\begin{equation}\label{eq:sheet-interference}
+  c_C^T = \mathbf{1}_r^T W_C + t_C^T, \qquad \norm{t_C}_2 \le \sqrt{m-r}\,\tau_r,
+\end{equation}
+so each ghost $x_\ell=\bigl(\sum_{b=1}^r (W_C)_{b,\ell}\bigr)v_i+(t_C)_\ell v_i+\Delta x_\ell$ reflects constructive or destructive interference of its orthogonal sheet amplitudes $(W_C)_{1,\ell},\dots,(W_C)_{r,\ell}$.
+\end{theorem}
+
+\Cref{thm:sheet-saturation} (Appendix~\ref{app:proofs}) yields squared-norm conservation and a no-total-cancellation floor (cf.\ \cite[eqs.~(3.28)--(3.29), pp.~244--245]{Paige1980}).
+
+\begin{theorem}[Universal squared-norm conservation and $\sqrt{r}$ bright-state amplification]\label{thm:energy-conservation}
+Whenever $\delta_{\mathrm{sheet}}<1$, the amplitude norm and leading singular value satisfy
+\begin{equation}\label{eq:energy-cons}
+  \bigl|\norm{c_C}_2 - \sqrt{r}\bigr| \le \rho_{\mathrm{cons}}, \qquad \bigl|\sigma_1(X_C) - \sqrt{r}\bigr| \le \rho_{\mathrm{cons}} + \norm{\Delta X_C}_2,
+\end{equation}
+and the total squared physical norm $\sum_{\ell=1}^r\norm{x_\ell}_2^2=\norm{c_C}_2^2+\norm{\Delta X_C}_F^2$ satisfies
+\begin{equation}\label{eq:sum-norms-r}
+  \bigl(\max(0,\sqrt{r}-\rho_{\mathrm{cons}})\bigr)^2
+  \le \sum_{\ell=1}^r \norm{x_\ell}_2^2
+  \le (\sqrt{r}+\rho_{\mathrm{cons}})^2 + \norm{\Delta X_C}_F^2.
+\end{equation}
+\end{theorem}
+\begin{proof}
+By \cref{eq:WC-orth}, $\sqrt{r}(1-\delta_{\mathrm{sheet}})\le\norm{\mathbf{1}_r^T W_C}_2\le\sqrt{r}$. The triangle inequality on \cref{eq:sheet-interference} gives the first bound in \cref{eq:energy-cons}; \cref{cor:svd-extract} implies that $\sigma_1(X_C)$ lies between $\norm{c_C}_2$ and $\norm{c_C}_2+\norm{\Delta X_C}_2$, yielding the second, and substituting into $\sum_{\ell=1}^r\norm{x_\ell}_2^2=\norm{c_C}_2^2+\norm{\Delta X_C}_F^2$ proves \cref{eq:sum-norms-r}.
+\end{proof}
+
+\begin{corollary}[No total cancellation and bright SVD error floor]\label{cor:no-cancel}
+If~$\delta_{\mathrm{sheet}}<1$, then $\max_{1\le\ell\le r}\norm{x_\ell}_2\ge 1-\rho_{\mathrm{cons}}/\sqrt{r}$ (strictly positive whenever $\rho_{\mathrm{cons}}<\sqrt{r}$, precluding total cancellation); whenever $\rho_{\mathrm{cons}}<\sqrt{r}$, the leading left singular vector $u_1$ of $X_C$ satisfies $\sin\angle(u_1,v_i)\le\norm{\Delta X_C}_2/(\sqrt{r}-\rho_{\mathrm{cons}})$.
+\end{corollary}
+\begin{proof}
+By \cref{eq:energy-cons,eq:sum-norms-r}, $\max_\ell\norm{x_\ell}_2\ge r^{-1/2}\norm{c_C}_2\ge 1-\rho_{\mathrm{cons}}/\sqrt{r}$, and \cref{eq:svd-extract} with $\sigma_1(X_C)\ge\sqrt{r}-\rho_{\mathrm{cons}}$ gives the angle bound.
+\end{proof}
+
+\begin{theorem}[Explicit bright uniform state and zero-sum dark subspace]\label{thm:bright-dark-sheets}
+Set~$\psi_{\mathrm{unif}}:=r^{-1/2}\sum_{b=1}^r (e_b\otimes v_i)\in\Hh_0$ and $\Zcal_r:=\bigl\{\sum_{b=1}^r a_b(e_b\otimes v_i):\sum_{b=1}^r a_b=0\bigr\}$ with orthogonal projection $\Pi_{\Zcal_r}$. Whenever $c_C\ne 0$ and $\delta_{\mathrm{sheet}}<1$, the unit bright state $\psi_{\mathrm{bright}}:=\Psi_C(c_C/\norm{c_C}_2)$ obeys
+\begin{equation}\label{eq:bright-unif}
+  \ip{\psi_{\mathrm{unif}}}{\psi_{\mathrm{bright}}} \ge 1 - \delta_{\mathrm{sheet}} - 2\sqrt{\frac{m-r}{r}}\,\tau_r,
+\end{equation}
+and every unit dark state $\psi\in\Lcal_{\mathrm{dark}}$ satisfies $\norm{(I-\Pi_{\Zcal_r})\psi}_2\le\bigl(\eps_C^2+(m/r)\tau_r^2\bigr)^{1/2}$ (proved in Appendix~\ref{app:proofs}).
+\end{theorem}
+
+\begin{remark}[Role of the lifted theory in cluster SVD extraction]\label{rem:svd-role}
+\mbox{Bounding}~the leakage $\norm{\Delta X_C}_F$ from $AX_C-X_C\Theta_C={F(:,1:j)}Y_C+q_{j+1}\zeta_C^T$ (\cref{eq:DeltaXc-F}, cf.\ \cite[Corollary~7, sec.~7.7]{Sinha}) and deriving \cref{eq:svd-extract} require only linear algebra in $\R^N$, which permits small norms $\nu_\ell=\norm{x_\ell}_2\ll 1$ and cannot exclude simultaneous cancellation ($\sigma_1(X_C)\approx 0$). The lifted sheet theory supplies three guarantees beyond $\R^N$ bounds: orthogonal saturation ($W_C^T W_C\approx I_r$, \cref{thm:sheet-saturation}) explains small $\nu_\ell$ as alignment with $\Zcal_r$ (\cref{thm:bright-dark-sheets}); near-orthogonality certifies $\sigma_1(X_C)\approx\sqrt{r}$ (\cref{thm:energy-conservation}) and the denominator-protected floor of \cref{cor:no-cancel}; and the leading right singular vector of \emph{unnormalized} $X_C$ recovers $\psi_{\mathrm{bright}}\approx\psi_{\mathrm{unif}}$, automatically down-weighting small-norm dark ghosts, whereas column normalization would destroy sheet orthogonality and amplify leakage by $1/\nu_\ell$. Hence cluster selection should filter by tridiagonal residuals $\zeta_\ell$ rather than column norms $\norm{x_\ell}_2$.
+\end{remark}
+
+\begin{remark}[Arbitrary multiplicity $m_i\ge 1$ and the Gram trace identity]\label{rem:mult-energy}
+For arbitrary $m_i\ge 1$, $R_j:=\triu(Q_j^T Q_j,1)$, and $R_C:=Y_C^T R_j Y_C$, Paige's splitting $Q_j^T Q_j=I_j+R_j+R_j^T$ yields (cf.\ \cite[eqs.~(3.28)--(3.29), pp.~244--245]{Paige1980})
+\begin{equation}\label{eq:trace-energy}
+  \sum_{\ell=1}^r \norm{x_\ell}_2^2 = \tr(X_C^T X_C) = \tr(I_r + R_C + R_C^T) = r + 2\tr(R_C).
+\end{equation}
+When $r\ge m_i$, \cref{eq:trace-energy} and \cref{thm:rank-collapse} imply that $\sum_{p=1}^{m_i}\sigma_p(X_C)^2$ equals $r+2\tr(R_C)$ minus $\sum_{p=m_i+1}^r\sigma_p(X_C)^2$ (zero-padded if $r>N$): for $|\tr(R_C)|\ll 1$, $\norm{X_C}_F^2\approx r$ tracks ghost count $r$, while with $h:=\rank(X_C^{\mathrm{core}})\le m_i$, the singular-value count of $X_C$ exceeding $\tau$ equals $h$ whenever $\norm{\Delta X_C}_2<\tau<\sigma_h(X_C^{\mathrm{core}})-\norm{\Delta X_C}_2$ ($h\ge 1$, or $\tau>\norm{\Delta X_C}_2$ if $h=0$; $h=m_i$ under \cref{thm:block-saturation}\textup{(iii)}; \cref{sec:exp-ghost-sheets}).
+\end{remark}
+
+\section{Extension to variable-block Lanczos and balanced multi-sheet saturation}\label{sec:block}
+Formulating the lifted framework in terms of orthonormal block subspaces extends \cref{sec:framework,sec:constructive,sec:necessary-alpha,sec:ghosts} cleanly to variable-block symmetric Lanczos on the same core $(\Hh_0,\Acal_0,\{E_i^{(0)}\}_{i=1}^s)$.
+
+Fix a nonterminated $k$-step variable-block run with block sizes $p_1,\dots,p_m\ge 1$ ($m:=k+1$) and cumulative dimensions $M_j:=\sum_{\ell=1}^j p_\ell$ ($1\le j\le m$, $M:=M_m$). Replace each full-column-rank stored block $\widehat V_j\in\R^{N\times p_j}$ spanning $\ran(\widehat V_j)\subseteq\R^N$ by its symmetric polar orthonormalization $V_j:=\widehat V_j(\widehat V_j^T\widehat V_j)^{-1/2}$ ($V_j^T V_j=I_{p_j}$, reducing to $q_j$ when $p_j=1$; cf.\ \cite[Section~7.4, p.~37]{Sinha}), and set $Q:=[V_1,\dots,V_m]\in\R^{N\times M}$ with prefixes $Q_j:=[V_1,\dots,V_j]\in\R^{N\times M_j}$ ($1\le j\le k$). Let $T_k\in\R^{M_k\times M_k}$ be the symmetric block-tridiagonal matrix with symmetric diagonal blocks $T_{j,j}\in\R^{p_j\times p_j}$ and full-row-rank off-diagonal blocks $B_j\in\R^{p_{j+1}\times p_j}$ ($1\le j\le k$, $B_0:=0$). With~$T_j:={T_k(1:M_j,1:M_j)}$, trailing-block inclusion $\iota_j:\R^{p_j}\to\R^{M_j}$ (reducing to $e_j$ when $p_\ell\equiv 1$), $\Tb:=\col(T_k,B_k\iota_k^T)\in\R^{M\times M_k}$, and $Z_M:=\left[\begin{smallmatrix}T_k & \iota_k B_k^T\\ B_k\iota_k^T & 0\end{smallmatrix}\right]\in\R^{M\times M}$, the physical residual keeps the exact form $F:=AQ_k-Q\Tb$.
+
+\Cref{def:lifted-be} and \cref{lem:core-id} extend verbatim via a lifted isometry $\Phi_+:\R^M\to\Hh_0$, written blockwise as $[\Phi_{[1]},\dots,\Phi_{[m]}]$ ($\ran(\Phi_+)=\bigoplus_{j=1}^m\ran(\Phi_{[j]})$, with prefixes $\Phi_j$ equal to ${\Phi_+(:,1:M_j)}$), obeying $\Acal\Phi_k=\Phi_+\Tb$ (so $\Acal\Phi_j=\Phi_j T_j+\Phi_{[j+1]}B_j\iota_j^T$), $D\Phi_+=Q$, and $DE_i^{(0)}=\Pi_i D$. \mbox{Splitting}~$Q^T Q=I_M+R+R^T$ with $R\in\R^{M\times M}$ strictly \emph{block} upper triangular ($V_a^T V_b$ for $1\le a<b\le m$, zero for $a\ge b$) yields $R^m=0$ independently of $p_1,\dots,p_m$. \mbox{Putting}~$\Gamma:=(I_M+R)^{-1}$ and $K:=I_M-\Gamma=R\Gamma$ ($K^m=0$), and setting $U_+:=\col(Q\Gamma,\dots,Q\Gamma K^{m-1})$ in $\R^{Nm\times M}$, $U:={U_+(:,1:M_k)}$, and $E:=A_0 U-U_+\Tb$ ($A_0:=I_m\otimes A$) on the \emph{same} $m=k+1$ sheets gives the following variable-block transfer theorem (proved in Appendix~\ref{app:proofs}).
+
+\begin{theorem}[Variable-block minimal lift, lower bounds, and sheet shift]\label{thm:block-lift}
+For~every nonterminated $k$-step variable-block trajectory $(T_k,B_k,Q)$:
+(i)~On $m=k+1$ sheets of $(\Hh_0,\Acal_0)$, $U_+^T U_+=I_M$, $D_{\mathrm{sum}}U_+=Q$, $\Phi_{\mathrm{opt},[1]}=\col(V_1,0,\dots)$ depends only on $V_1$, and Davis's completion $\Delta_{\mathrm{opt}}$ (\cref{eq:Delta-opt} with $G:=U^T E=G^T$) yields an admissible realization $(\Bcal_{\mathrm{opt}},\Phi_{\mathrm{opt}},D_{\mathrm{opt}})$ of minimal norm $\alpha_{\mathrm{opt}}:=\norm{E}_2$, rank at most $2M_k$, and observation norm $\kappa_{\mathrm{opt}}=\sqrt{m}=\sqrt{k+1}$, preserving $B_k$ unchanged. \mbox{Moreover,}~\cref{cor:cont-spec} extends with $\Kcal_0:=\Kcal(B_{\mathrm{opt}},\ran\Phi_{\mathrm{opt},[1]})$ (in particular, whenever some unit $\phi_{\mathrm{end}}\in\ran(\Phi_{\mathrm{opt},[m]})$ obeys $\norm{N_0^*\phi_{\mathrm{end}}}_2<1$ at exact $\alpha=\alpha_{\mathrm{opt}}$, or unconditionally for any $\alpha>\alpha_{\mathrm{opt}}$), yielding a coupled realization with $\ran(\Phi_{\mathrm{opt},[1]})\not\subseteq\Hh_{\mathrm{pp}}(\Acal_{\mathrm{coup}})$ and non-terminating exact block Lanczos continuation.
+(ii)~Every admissible variable-block realization $(\Bcal,\Phi_+,D)$ of norm $\alpha\ge 0$ obeys $\alpha\ge\max\{\norm{F}_2/\norm{D},\,\underline\alpha_{\mathrm{sv}}\}$ with $\underline{I}_{M_k}:=\col(I_{M_k},0)\in\R^{M\times M_k}$ (omitting the gap max if $s=1$):
+\begin{equation}\label{eq:block-ritz-lb}
+\begin{aligned}
+  \underline\alpha_{\mathrm{sv}} &:= \max\!\Bigl\{\lambda_{\max}(T_k)-\lambda_s,\;\lambda_1-\lambda_{\min}(T_k),\;\sigma_{\max}(\Tb-\mu_{\mathrm{out}}\underline{I}_{M_k})-R_{\mathrm{out}},\\
+  &\qquad\qquad \max_{1\le i\le s-1}\bigl(R_i-\sigma_{\min}(\Tb-\mu_i\underline{I}_{M_k})\bigr)\Bigr\}\\
+  &\ge \underline\alpha_{\mathrm{Ritz}} := \max_{1\le j\le k}\,\max_{\substack{T_j y=\theta y\\ \norm{y}=1}}\bigl(\dist(\theta,\spec A) - \norm{B_j\iota_j^T y}_2\bigr),
+\end{aligned}
+\end{equation}
+and whenever $k\ge s$ (with $B_1,\dots,B_s$ of full row rank),
+\begin{equation}\label{eq:block-pmin-lb}
+  \alpha\max_{1\le i\le s}\prod_{\ell\ne i}\bigl(|\lambda_\ell-\lambda_i|+\alpha\bigr) \ge \norm{P_{\min}(Z_M)\col(I_{p_1},0)}_2 \ge \norm{B_s\cdots B_1}_2 > 0.
+\end{equation}
+(iii)~For any $r$-eigenvalue Ritz cluster $C\subseteq\{1,\dots,M_j\}$ of $T_j$ ($T_j Y_C=Y_C\Theta_C$, $Y_C^T Y_C=I_r$, $\Psi_C:=\Phi_j Y_C$, $X_C:=Q_j Y_C=D\Psi_C$, $Z_C:=B_j\iota_j^T Y_C\in\R^{p_{j+1}\times r}$), \cref{lem:lifted-trapping,thm:rank-collapse,thm:bright-dark,cor:svd-extract} hold verbatim with $\norm{\zeta_C}_2$ replaced by $\norm{Z_C}_2$ (spectral) and $\norm{Z_C}_F$ (Frobenius). On $(\Phi_{\mathrm{opt}},D_{\mathrm{opt}})$, putting $K_j:={K(1:M_j,1:M_j)}$ and $K_{[j+1]}:={K(1:M_j,M_j+1:M_{j+1})}$, and defining $E_j^{\mathrm{pad}}$ as $\col({E(:,1:M_j)},0,\dots)$, yields $\Scal\Phi_j=\Phi_j K_j$, $\Scal\Phi_{[j+1]}=\Phi_j K_{[j+1]}$, $\norm{\Scal^b\Psi_C}_F=\norm{K_j^b Y_C}_F$ ($b\ge 1$), \cref{eq:K21-bound} with $\norm{Z_C}_F$ in place of $\norm{\zeta_C}_2$, and
+\begin{equation}\label{eq:block-K-comm}
+  K_j T_j - T_j K_j + K_{[j+1]} B_j \iota_j^T = \Phi_j^*\bigl(E_j^{\mathrm{pad}}K_j - \Scal E_j^{\mathrm{pad}}\bigr).
+\end{equation}
+\end{theorem}
+
+Whereas \v{S}imonov\'a and Tich\'y \cite[Abstract]{SimonovaTichy2025} extend Greenbaum's continuation under sufficient conditions whose universal satisfiability remains open, and Sinha \cite[Section~7.4, Theorem~6, Corollary~5]{Sinha} uses $k$ copies of $A$ with a contractive trailing block altering $B_k$, our $m=k+1$ Davis lift preserves $(T_k,B_k,Q)$ isometrically at minimal $\alpha_{\mathrm{opt}}$ with lower bounds and \cref{eq:block-K-comm}. When $p_j\ge m_i$ resolves $\Vcal_i$ per ghost arrival, clusters of size $r=qm_i$ satisfy balanced $q$-sheet saturation for arbitrary $m_i\ge 1$ (Appendix~\ref{app:proofs}).
+
+\begin{theorem}[Balanced $q$-sheet saturation for arbitrary multiplicity $m_i\ge 1$]\label{thm:block-saturation}
+On $(\Phi_{\mathrm{opt}},D_{\mathrm{opt}})$ of \cref{thm:block-lift} (including $p_\ell\equiv 1$), fix an eigenvalue $\lambda_i$ of multiplicity $m_i=\rank\Pi_i\ge 1$ and eigenspace $\Vcal_i=\ran\Pi_i$, and let $C\subseteq\{1,\dots,M_j\}$ be a cluster of $T_j$ of size $r=qm_i$ ($1\le q\le m$). Setting $\bar{e}_q:=q^{-1/2}\sum_{b=1}^q e_b\in\ell^2(\N)$, define the three $q$-sheet subspaces of $\Hh_0$:
+\begin{equation}\label{eq:block-subspaces}
+  \Hh_{q,i} := \mathrm{span}\{e_1,\dots,e_q\}\otimes\Vcal_i, \quad
+  \mathcal{U}_{q,i} := \mathrm{span}\{\bar{e}_q\}\otimes\Vcal_i, \quad
+  \Zcal_{q,i} := \Hh_{q,i}\ominus\mathcal{U}_{q,i},
+\end{equation}
+with orthogonal projections $\Pi_{q,i}$, $\Pi_{\mathcal{U}_{q,i}}=(\bar{e}_q\bar{e}_q^*)\otimes\Pi_i$, and $\Pi_{\Zcal_{q,i}}=\Pi_{q,i}-\Pi_{\mathcal{U}_{q,i}}$. Let $P_{q,i}:\R^r\to\Hh_0$ be any isometry onto $\Hh_{q,i}$, set $W_C:=P_{q,i}^*\Psi_C\in\R^{r\times r}$, $\tau_q:=\norm{\Scal^q\Psi_C}_F=\norm{K_j^q Y_C}_F$, $\eps_C:=\norm{(I-E_i^{(0)})\Psi_C}_F$ ($0$ if $s=1$), $\delta_{\mathrm{sheet},q}:=\eps_C^2+\tau_q^2$, and $\rho_{\mathrm{cons},q}:=\sqrt{q}\,\delta_{\mathrm{sheet},q}+\sqrt{m-q}\,\tau_q$. Then:
+(i)~$0\preceq I_r-W_C^T W_C\preceq\delta_{\mathrm{sheet},q}I_r$ and $0\preceq I_r-W_C W_C^T\preceq\delta_{\mathrm{sheet},q}I_r$, so every leading sheet $1\le b\le q$ obeys $m_i-\delta_{\mathrm{sheet},q}\le\norm{\Pi_i\Psi_C^{(b)}}_F^2\le m_i$ and $\norm{\Psi_C^{(b)}}_F^2\in[m_i-\delta_{\mathrm{sheet},q},\,m_i+\delta_{\mathrm{sheet},q}]$.
+(ii)~For $\delta_{\mathrm{sheet},q}<1$, each leading singular value $1\le p\le m_i$ of $X_C$ amplifies by $\sqrt{q}=\sqrt{r/m_i}$,
+\begin{equation}\label{eq:block-sv-amp}
+  \bigl|\sigma_p(X_C) - \sqrt{q}\bigr| \le \rho_{\mathrm{cons},q} + \norm{\Delta X_C}_2, \qquad \sigma_{m_i}(X_C) \ge \sqrt{q} - \rho_{\mathrm{cons},q},
+\end{equation}
+total squared physical norm conserves $r=qm_i$ via
+\begin{equation}\label{eq:block-energy}
+  m_i\bigl(\max(0,\sqrt{q}-\rho_{\mathrm{cons},q})\bigr)^2 \le \sum_{\ell=1}^r\norm{x_\ell}_2^2 \le m_i(\sqrt{q}+\rho_{\mathrm{cons},q})^2 + \norm{\Delta X_C}_F^2,
+\end{equation}
+and $\max_{1\le\ell\le r}\norm{x_\ell}_2\ge 1-\rho_{\mathrm{cons},q}/\sqrt{q}$.
+(iii)~For $\rho_{\mathrm{cons},q}<\sqrt{q}$, the leading $m_i$ left singular vectors $U_{m_i}$ of $X_C$ obey $\norm{(I-\Pi_i)U_{m_i}}_2\le\norm{\Delta X_C}_2/(\sqrt{q}-\rho_{\mathrm{cons},q})$, $\dim\Lcal_{\mathrm{bright}}=m_i=\dim\mathcal{U}_{q,i}$, $\dim\Lcal_{\mathrm{dark}}=(q-1)m_i=\dim\Zcal_{q,i}$, and the bright and dark lifted subspaces align simultaneously with $\mathcal{U}_{q,i}$ and $\Zcal_{q,i}$:
+\begin{equation}\label{eq:block-subspace-align}
+  \max\Bigl\{\norm{\Pi_{\Lcal_{\mathrm{bright}}} - \Pi_{\mathcal{U}_{q,i}}}_2,\; \norm{\Pi_{\Lcal_{\mathrm{dark}}} - \Pi_{\Zcal_{q,i}}}_2\Bigr\} \le \Bigl(\eps_C^2 + \frac{m}{q}\tau_q^2\Bigr)^{\!1/2}.
+\end{equation}
+\end{theorem}
+
+Setting $m_i=1$ ($q=r$) in \cref{thm:block-saturation} recovers \cref{thm:sheet-saturation,thm:energy-conservation,thm:bright-dark-sheets} together with \cref{cor:no-cancel} and extends Remark~\ref{rem:svd-role} to $m_i$-dimensional SVD recovery, whereas unbalanced clusters ($r$ not a multiple of $m_i$, such as $m_i=2,r=5$ in \cref{sec:exp-ghost-sheets}) still satisfy \cref{thm:rank-collapse} and \cref{eq:trace-energy} without uniform per-sheet saturation.
+
+\section{Numerical experiments}\label{sec:experiments}
+We validate two-sided backward-error tightness (\cref{thm:minimal-Q,thm:necessary-alpha,thm:minpoly-lb}), lifted ghost-eigenvector geometry (\cref{sec:ghosts}), and the variable-block extension (\cref{sec:block}) primarily in unreorthogonalized IEEE binary32 Lanczos ($u=2^{-24}\approx 6.0\times 10^{-8}$), evaluated in binary64 together with 60-digit interval and exact rational arithmetic for minimal-polynomial bounds.
+
+\subsection{Two-sided tightness across challenging spectra, horizons, and precisions}\label{sec:exp-hard}
+We test four classical spectra (NumPy seed $20261122$) together with a horizon sweep up to $k=8N$:
+(i)~the \emph{Greenbaum--Strako\v{s} graded spectrum} \cite[Section~4, p.~498]{MeurantStrakos2006} (with endpoint-consistent sign), $\lambda_i=0.1+\frac{i-1}{N-1}(100-0.1)\rho^{N-i}$ with $\rho=0.8$ ($\kappa(A)=1000$), at $N=24,k=48$ and $N=16,k\in\{16,32,64,128\}$;
+(ii)~a \emph{symmetric indefinite dense matrix} ($N=20,k=40$) with eigenvalues $\{\pm 0.5,\allowbreak\pm 1,\allowbreak\pm 2,\allowbreak\pm 3,\allowbreak\pm 5,\allowbreak\pm 7,\allowbreak\pm 10,\allowbreak\pm 15,\allowbreak\pm 25,\allowbreak\pm 50\}$ rotated by a random orthogonal matrix stored in binary32;
+(iii)~the \emph{Wilkinson tridiagonal matrix $W_{21}^+$} ($N=21,k=42$, diagonal $|10,9,\dots,1,0,1,\dots,10|$, unit off-diagonals, $\norm{A}_2\approx 10.75$, top pairs separated by $\approx 7.1\times 10^{-14}\ll u$); and
+(iv)~\emph{exact repeated eigenvalues ($s=12<N=20$)}, $A=U_{20}\diag(\lambda)U_{20}^T$ with exact binary32 block-Hadamard $U_{20}=I_5\otimes(H_4/2)$ and $s=12$ distinct eigenvalues ($1,2,3,4,5,7,10,50$ of multiplicity $2$; $15,20,35,100$ simple); at $k=15$ ($s\le k<N$), the degree-$N$ characteristic polynomial fails to apply, yet \cref{eq:alpha-pa-lb} yields $\norm{P_{\min}(Z_{16})e_1}_2\approx 5.1\times 10^{14}\ge\beta_1\cdots\beta_{12}\approx 4.4\times 10^{11}$, certifying $\alpha\ge 3.1\times 10^{-7}$.
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=0.98\textwidth]{horizon_and_spectra.pdf}
+  \caption{(a)~Horizon growth on the Greenbaum--Strako\v{s} matrix ($N=16$, $\rho=0.8$, binary32) for $k\in\{16,32,64,128\}$: minimal $\alpha_{\mathrm{opt}}=\norm{E}_2$ (\cref{thm:minimal-Q}) stays within $1.12\times$--$4.30\times$ of $\underline\alpha_{\mathrm{sv}}$ (\cref{thm:necessary-alpha}, tightening $\underline\alpha_{\mathrm{Ritz}}$) even as $\norm{Q^T Q-I}_2$ reaches $16.0$. (b)~Normalized two-sided brackets across four challenging binary32 spectra, with tightness ratios $\alpha_{\mathrm{opt}}/\underline\alpha_{\mathrm{sv}}$ annotated.}
+  \label{fig:hard}
+\end{figure}
+
+As shown in \cref{fig:hard}, across all four spectra ($\norm{Q^T Q-I}_2\in[3.22,5.28]$), $\alpha_{\mathrm{opt}}$ remains at round-off scale ($7.6\times 10^{-5}$, $2.5\times 10^{-5}$, $5.6\times 10^{-6}$, and $5.7\times 10^{-5}$, i.e., $5.0\times 10^{-7}$--$7.6\times 10^{-7}$ times $\norm{A}_2$, with Chen's $\norm{\Delta_0}_2$ exceeding $\alpha_{\mathrm{opt}}$ by $5\%$--$13\%$) and within $1.26\times$--$1.99\times$ of $\underline\alpha_{\mathrm{sv}}$ (versus $1.62\times$--$5.85\times$ for $\underline\alpha_{\mathrm{Ritz}}$). On the Strako\v{s} $N=16$ sweep up to $k=128=8N$ ($\norm{Q^T Q-I}_2=16.0$, $\kappa_{\mathrm{opt}}=\sqrt{129}\approx 11.36$), $\alpha_{\mathrm{opt}}$ grows modestly from $1.7\times 10^{-5}$ to $1.1\times 10^{-4}$ while $\alpha_{\mathrm{opt}}/\underline\alpha_{\mathrm{sv}}$ tightens from $4.30\times$ to $1.12\times$ ($k=32$), $1.18\times$ ($k=64$), and $1.74\times$ ($k=128$). On a 24-step diagonal benchmark $A=\diag(1,2,3,4,5,7,10,15,20,35,50,100)$ (seed $20261116$, $\norm{Q^T Q-I}_2=3.00$, $\kappa_{\mathrm{opt}}=5$), $\alpha_{\mathrm{opt}}\approx 2.0\times 10^{-5}$ versus $\underline\alpha_{\mathrm{sv}}\approx 8.1\times 10^{-6}$ ($2.50\times$, improving on $\underline\alpha_{\mathrm{Ritz}}\approx 5.1\times 10^{-6}$), with $\norm{P_{\min}(Z_{25})e_1}_2\approx 1.8\times 10^{15}$ certifying $\alpha\ge 1.1\times 10^{-6}$; furthermore, $\norm{N_0^*\phi_{25}}_2\approx 0.37<1$ verifies exact-$\alpha_{\mathrm{opt}}$ continuous-spectrum coupling (\cref{cor:cont-spec}) with both a Legendre tail and full-band Chebyshev-II tail to machine precision. Across an 18-configuration sweep ($N\in\{8,16,32\}$, $k=2N$, diagonal and dense Hadamard) in IEEE binary16, binary32, and binary64, $\alpha_{\mathrm{opt}}$ scales linearly with $u$ over 12 orders of magnitude ($\alpha_{\mathrm{opt}}/(u\norm{A}_2)\in[2.3,23.0]$), with $\norm{\Delta_0}_2$ exceeding $\alpha_{\mathrm{opt}}$ by $3\%$--$14\%$, and stays within $1.19\times$--$3.78\times$ of $\underline\alpha_{\mathrm{sv}}$ (versus $1.70\times$--$6.11\times$ for $\underline\alpha_{\mathrm{Ritz}}$).
+
+\subsection{Ghost-eigenvector geometry and block Lanczos verification}\label{sec:exp-ghost-sheets}
+We~validate \cref{sec:ghosts} on the 24-step benchmark ($N=12,k=24$), the repeated-eigenvalue run ($s=12<N=20,k=40$), and the Strako\v{s} run ($N=16,k=128$) (\cref{fig:ghost-sheets} and \cref{tab:ghost-sheets}), followed by a binary32 block Lanczos verification of \cref{sec:block}.
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{ghost_sheet_structure.pdf}
+  \caption{Lifted ghost-eigenvector geometry (\cref{sec:ghosts}). (a)~Sheet-filling cascade for $\lambda_{12}=100$ (24-step benchmark): sheets $b=1,\dots,4$ saturate sequentially to unit energy with the integer plateaus of $\norm{Q_j^T v_{12}}_2^2$, while sheet $5$ stays empty. (b)~Sharp $r$-sheet quantization with $10$- to $14$-order drops at $b=r+1$. (c)~Physical ghost norms $\norm{x_\ell}_2$ on Strako\v{s} $\lambda_{16}=100$ ($k=128,r=17$) spanning $[0.0050,3.55]$ while conserving $\sum_{\ell=1}^{17}\norm{x_\ell}_2^2=17.00001$ and $\sigma_1(X_C)=4.12\approx\sqrt{17}$. (d)~Bright SVD errors $\norm{(I-\Pi_i)U_{m_i}}_2$ versus individual ghost angles and both bounds of \cref{cor:svd-extract} ($50^*$ has $m_i=2$).}
+  \label{fig:ghost-sheets}
+\end{figure}
+
+\begin{table}[tbp]
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{1.7pt}
+  \caption{Verified ghost-cluster geometry (\cref{sec:ghosts}) across simple ($m_i=1$) and multiplicity-$2$ ($m_i=2$) clusters: norm range, $\sum_{\ell=1}^r\norm{x_\ell}_2^2$, $\sigma_{1:m_i}(X_C)$, $\sigma_{m_i+1}(X_C)$, $\tau_r=\norm{K_k^r Y_C}_F$, $\delta_W:=\norm{I_r-W_C^T W_C}_2$ (for $m_i=2$, $|\tr(R_C)|=3.3\cdot 10^{-6}$), and bright SVD error $\norm{(I-\Pi_i)U_{m_i}}_2$ versus worst individual ghost sine.}
+  \label{tab:ghost-sheets}
+  \begin{tabular}{@{}lccccccc@{}}
+    \toprule
+    Cluster ($m_i,r$) & $\norm{x_\ell}_2$ & $\sum\norm{x_\ell}^2$ & $\sigma_{1:m_i}$ & $\sigma_{m_i+1}$ & $\tau_r$ & $\delta_W$ & Bright / worst \\
+    \midrule
+    24-step, $20$ ($1,2$)      & $[0.43,1.35]$   & $1.99999$  & $1.414$     & $1.6\!\cdot\!10^{-6}$ & $3.4\!\cdot\!10^{-6}$ & $1.2\!\cdot\!10^{-11}$ & $1.2\!\cdot\!10^{-6}$/$4.9\!\cdot\!10^{-6}$ \\
+    24-step, $35$ ($1,2$)      & $[0.93,1.07]$   & $2.00000$  & $1.414$     & $2.9\!\cdot\!10^{-8}$ & $8.1\!\cdot\!10^{-7}$ & $6.6\!\cdot\!10^{-13}$ & $2.0\!\cdot\!10^{-8}$/$4.0\!\cdot\!10^{-8}$ \\
+    24-step, $50$ ($1,3$)      & $[0.96,1.04]$   & $3.00000$  & $1.732$     & $5.5\!\cdot\!10^{-3}$ & $1.7\!\cdot\!10^{-6}$ & $4.5\!\cdot\!10^{-5}$  & $2.2\!\cdot\!10^{-3}$/$6.7\!\cdot\!10^{-3}$ \\
+    24-step, $100$ ($1,4$)     & $[0.62,1.49]$   & $4.00000$  & $2.000$     & $7.3\!\cdot\!10^{-4}$ & $1.7\!\cdot\!10^{-7}$ & $7.2\!\cdot\!10^{-7}$  & $2.1\!\cdot\!10^{-4}$/$8.6\!\cdot\!10^{-4}$ \\
+    \midrule
+    Repeated, $100$ ($1,6$)    & $[0.24,1.59]$   & $6.00000$  & $2.449$     & $1.6\!\cdot\!10^{-7}$ & $3.0\!\cdot\!10^{-7}$ & $2.6\!\cdot\!10^{-13}$ & $5.0\!\cdot\!10^{-8}$/$3.4\!\cdot\!10^{-7}$ \\
+    Repeated, $50$ ($2,5$)     & $[0.24,1.88]$   & $5.00001$  & $2.06,0.86$ & $3.5\!\cdot\!10^{-7}$ & $1.9\!\cdot\!10^{-6}$ & ---                    & $2.1\!\cdot\!10^{-7}$/$8.1\!\cdot\!10^{-7}$ \\
+    \midrule
+    Strako\v{s}, $55.5$ ($1,11$) & $[0.06,2.21]$  & $11.00000$ & $3.317$     & $1.9\!\cdot\!10^{-7}$ & $1.2\!\cdot\!10^{-6}$ & $1.8\!\cdot\!10^{-12}$ & $2.0\!\cdot\!10^{-8}$/$1.4\!\cdot\!10^{-6}$ \\
+    Strako\v{s}, $100$ ($1,17$)  & $[0.005,3.55]$ & $17.00001$ & $4.123$     & $6.9\!\cdot\!10^{-6}$ & $2.9\!\cdot\!10^{-6}$ & $5.8\!\cdot\!10^{-11}$ & $4.2\!\cdot\!10^{-7}$/$3.3\!\cdot\!10^{-5}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Sheet-shift intertwining and $r$-sheet quantization}
+Diagonalizing $B_{\mathrm{opt}}=A_0+\Delta_{\mathrm{opt}}$ on the 24-step benchmark verifies Remark~\ref{rem:ghost-birth} across $\lambda\in\{20,35,50,100\}$, where $\norm{(I-E_i^{(0)})E_i(B_{\mathrm{opt}})}_2$ lies in $[1.4\times 10^{-7},7.1\times 10^{-7}]$ and stays at most $2\alpha_{\mathrm{opt}}/g_i$. Across all three runs, \cref{eq:K-comm} holds to within $5.0\times 10^{-14}$ and every cluster obeys \cref{eq:K21-bound}; even during emergence of the third ghost at $\lambda_{12}=100$ ($j=16,r=2$, $\norm{Y_C^T K_{16} Y_\perp}_2\approx 0.967$), the converged pair stays in sheets $1$--$2$ ($\norm{K_{21}}_F\approx 5.2\times 10^{-8}$, $\tau_2\approx 4.8\times 10^{-8}$, $\sum_{\ell=1}^2\norm{x_\ell}_2^2=2.0000001$, $\sigma_2(X_C)\approx 2.4\times 10^{-8}$). \Cref{fig:ghost-sheets}(a)--(b) and \cref{tab:ghost-sheets} confirm sequential unit-energy saturation and $10$- to $14$-order drops at $b=r+1$, with $\delta_W$ down to $2.6\times 10^{-13}$ and $\ip{\psi_{\mathrm{unif}}}{\psi_{\mathrm{bright}}}>0.999992$ (exceeding $0.9999999999$ when $\sigma_2(X_C)<10^{-5}$).
+
+\paragraph{Interference, bright SVD recovery, and multiplicity separation}
+At 24-step $\lambda=20$ ($r=2$), $W_C=\bigl[\begin{smallmatrix}-0.8871 & -0.4615\\ -0.4615 & 0.8871\end{smallmatrix}\bigr]$ ($\delta_W\approx 1.2\times 10^{-11}$) produces constructive and destructive norms $\norm{x_1}_2\approx 1.3487$ and $\norm{x_2}_2\approx 0.4256$. On Strako\v{s} $k=128$, $\lambda_{16}=100$ ($r=17$, \cref{fig:ghost-sheets}(c)), $u_1$ reduces error $21\times$ relative to the near-dark ghost ($\norm{x_\ell}_2\approx 0.0050$, $\sin\approx 8.9\times 10^{-6}$) and $80\times$ relative to the worst ghost ($4.2\times 10^{-7}$ versus $3.3\times 10^{-5}$); on Repeated $\lambda=100$ ($5.0\times 10^{-8}$ versus best ghost $6.5\times 10^{-8}$) and Strako\v{s} $\lambda=55.5$ ($2.0\times 10^{-8}$ versus best $3.3\times 10^{-8}$, $70\times$ below worst $1.4\times 10^{-6}$), $u_1$ outperforms every individual ghost (\cref{fig:ghost-sheets}(d)). On Repeated $k=40$ at exact multiplicity-$2$ $\lambda_{11}=50$ ($r=5$, unbalanced), $X_C$ has singular values $(2.0644, 0.8592, 3.5\times 10^{-7}, \dots)$: $\sigma_1^2+\sigma_2^2=5.00001$ recovers $r=5$ ($|\tr(R_C)|\approx 3.3\times 10^{-6}$) while its numerical rank identifies $m_i=2$ ($\norm{(I-\Pi_{11})U_2}_2\approx 2.1\times 10^{-7}$).
+
+\paragraph{Variable-block Lanczos ($p=2$) and balanced multi-sheet saturation}
+We run locally-orthogonal IEEE binary32 block Lanczos ($p_j\equiv 2$, local $\ran(V_j)^\perp$ projection, no global reorthogonalization, seed $20261124$) on an exact repeated-eigenvalue block-Hadamard matrix ($s=12<N=20$, spectrum as in \cref{sec:exp-hard}\textup{(iv)} with $(50,50)$ preceding $(15,20,35)$) at $k=15$ ($M_k=30,m=16,\kappa_{\mathrm{opt}}=4$) and $k=22$ ($M_k=44,m=23,\kappa_{\mathrm{opt}}=\sqrt{23}\approx 4.80$). Both runs satisfy \cref{thm:block-lift} to machine precision ($\norm{U_+^T U_+-I}_2\le 4.0\times 10^{-15}$, \cref{eq:block-K-comm} residual~$\le 4.0\times 10^{-14}$) despite global orthogonality loss ($\norm{Q^T Q-I}_2=2.00$ and $3.00$). At $k=15<N$, $\alpha_{\mathrm{opt}}\approx 1.6\times 10^{-5}$ ($1.6\times 10^{-7}\norm{A}_2$, $6.6\%$ below $\norm{\Delta_0}_2$, $2.62\times$ above $\underline\alpha_{\mathrm{sv}}\approx 6.3\times 10^{-6}$ versus $3.33\times$ above $\underline\alpha_{\mathrm{Ritz}}$), and \cref{eq:block-pmin-lb} (60-digit arithmetic) gives $\norm{P_{\min}(Z_{32})\col(I_2,0)}_2\approx 1.1\times 10^{15}\ge\norm{B_{12}\cdots B_1}_2\approx 3.4\times 10^7$, certifying $\alpha\ge 7.0\times 10^{-7}$. At $k=22$ ($\alpha_{\mathrm{opt}}\approx 3.3\times 10^{-5}$, $1.5\%$ below $\norm{\Delta_0}_2$, $4.70\times$ above $\underline\alpha_{\mathrm{sv}}\approx 7.1\times 10^{-6}$ versus $6.81\times$ above $\underline\alpha_{\mathrm{Ritz}}$), the exact multiplicity-$2$ cluster at $\lambda_{11}=50$ ($m_i=2,r=6,q=3$) confirms \cref{thm:block-saturation}: ghost norms span $[0.074,1.29]$ with $\sum_{\ell=1}^6\norm{x_\ell}_2^2=6.00001$, $\sigma_{1:2}(X_C)=(1.732054,1.732049)\approx\sqrt{3}$ with $\sigma_3(X_C)\approx 3.5\times 10^{-7}$, sheet energies saturate at $2.0$ on sheets $1$--$3$ and drop $10.5$ orders to $5.6\times 10^{-11}$ at sheet $4$ ($\tau_3\approx 7.5\times 10^{-6}$, $\delta_W\approx 5.6\times 10^{-11}$), bright/dark subspace gaps are $4.8\times 10^{-6}$ and $7.1\times 10^{-6}$ (below $2.1\times 10^{-5}$ from \cref{eq:block-subspace-align}), and the bright SVD error $\norm{(I-\Pi_{11})U_2}_2\approx 1.5\times 10^{-7}$ is $16\times$ below the worst ghost sine ($2.3\times 10^{-6}$).
+
+\section*{Open problems}
+\begin{itemize}
+\item An \emph{a priori} $O(\alpha_{\mathrm{opt}}/\gamma_C)$ bound on $\tau_q=\norm{K_j^q Y_C}_F$ and $|\tr(R_C)|$ would make \cref{thm:sheet-saturation,thm:energy-conservation,thm:bright-dark-sheets,thm:block-saturation} and \cref{cor:no-cancel} fully \emph{a priori}. 
+\item Explaining the mild $k$-growth $\alpha_{\mathrm{opt}}/(u\norm{A}_2)\in[2.3,23.0]$ would bridge observed and worst-case $\mathrm{poly}(k,N)$ bounds. 
+\item Bound \cref{thm:minimal-Q} is optimal for fixed shift-structured $\Phi_{\mathrm{opt}}$, whereas relaxing $\Scal\Phi_+=\Phi_+ K$ at fixed $D_{\mathrm{opt}}$ can strictly beat $\alpha_{\mathrm{opt}}$ (for $N=2,k=1$ in \cref{cor:cont-spec}\textup{(ii)}, rotating sheet~$2$ cuts $\alpha$ from $1$ to $((5-\sqrt{5})/4)^{1/2}\approx 0.831$ at $\kappa=\sqrt{2}$); closed-form, spectrum-free, or block tighter lifts and sharper multi-gap or $Q$-coupled floors remain open. 
+\item The identity $D\Acal_0=AD$ equates $f(A)q_1-Q_k f(T_k)e_1$ to $D(f(\Acal_0)-f(\Acal))\phi_1$ plus $D(f(\Acal)\phi_1-\Phi_k f(T_k)e_1)$, inviting lifted matrix-function analysis. 
+\end{itemize}
+	
+\appendix
+\section{Technical lemma and deferred proofs}\label{app:proofs}
+\begin{lemma}[Finite lift and norm-minimal symmetric completion]\label{lem:finite-known}
+The triangular Gram identity is Paige~\textup{\cite[Theorem~2.1]{Paige2009}}; the stacked lift is Chen~\textup{\cite[eq.~(5.6) and Lemma~5.3]{Chen2026}}; the completion applies Davis~\textup{\cite[pp.~3 and 6]{Davis1984}}. For every nonterminated $k$-step run, $U_+$ in \cref{eq:U-E} satisfies $U_+^T U_+=I_m$, $D_{\mathrm{sum}}U_+=Q$, $U_+ e_1=\col(q_1,0,\dots,0)$, and symmetric $G:=U^T E\in\R^{k\times k}$. The minimum spectral norm over symmetric $\Delta'\in\R^{Nm\times Nm}$ with $\Delta' U=-E$ equals $\norm{E}$. Writing $E_\perp:=(I-UU^T)E$, $M_0:=(\norm{E}^2 I_k-G^2)^{1/2}$, and $N_0:=E_\perp M_0^\dagger$ (Moore--Penrose pseudo-inverse $^\dagger$), this minimum is attained by the rank-at-most-$2k$ perturbation ($\Delta_{\mathrm{opt}}:=0$ if $E=0$)
+\begin{equation}\label{eq:Delta-opt}
+  \Delta_{\mathrm{opt}} = -UGU^T - E_\perp U^T - UE_\perp^T + N_0 G N_0^T, \qquad \norm{\Delta_{\mathrm{opt}}} = \norm{E}.
+\end{equation}
+Hence $B_{\mathrm{opt}}:=A_0+\Delta_{\mathrm{opt}}$ is symmetric, executes exact Lanczos with basis $U_+$ and $(\alpha_j,\beta_j)_{j=1}^k$ from $U_+ e_1$, and pairs its eigenvalues within $\norm{E}$ of $A_0$.
+\end{lemma}
+\begin{proof}
+From $Q^T Q=(I_m+R)+(I_m+R)^T-I_m$, $\Gamma=(I_m+R)^{-1}$, and $K=I_m-\Gamma$, we get $\Gamma^T Q^T Q\Gamma=I_m-K^T K$ ($\norm{K}\le 1$) and telescoping $\sum_{b=0}^{m-1}(K^b)^T(I_m-K^T K)K^b=I_m-(K^m)^T K^m=I_m$ (as $K=R\Gamma$ is strictly upper triangular, $K^m=0$), proving $U_+^T U_+=I_m$. Likewise $D_{\mathrm{sum}}U_+=Q\Gamma(I_m-K)^{-1}=Q$, $U_+ e_1=\col(q_1,0,\dots,0)$ (as $\Gamma e_1=e_1,Ke_1=0$), and $G=U^T A_0 U-T_k=G^T$. When~$E\ne 0$, $E^T E=G^2+E_\perp^T E_\perp\preceq\norm{E}^2 I_k$ implies $E_\perp^T E_\perp\preceq M_0^2$, so $N_0 M_0=E_\perp$ and $\norm{N_0}\le 1$. Since $U^T N_0=0$, $L:=[U\ N_0]$ is a contraction, and as $G,M_0$ commute,
+\[
+  \Delta_{\mathrm{opt}} = -L\begin{bmatrix} G & M_0 \\ M_0 & -G \end{bmatrix}L^T,
+  \qquad
+  \begin{bmatrix} G & M_0 \\ M_0 & -G \end{bmatrix}^{\!2} = \norm{E}^2 I_{2k},
+\]
+so $\Delta_{\mathrm{opt}}$ is symmetric of rank at most $2k$, obeys $\Delta_{\mathrm{opt}}U=-UG-N_0 M_0=-E$ and $\norm{\Delta_{\mathrm{opt}}}\le\norm{E}$ (while $\norm{\Delta'}\ge\norm{\Delta' U}=\norm{E}$ for any symmetric $\Delta'$ with $\Delta' U=-E$), and Weyl's inequality \cite[Theorem~10.3.1]{Parlett1998} pairs the sorted eigenvalues of $B_{\mathrm{opt}}$ within $\norm{E}$ of the $m$-fold spectrum of $A$.
+\end{proof}
+
+\begin{proof}[Proof of \cref{lem:core-id}]
+Summing $\lambda_i DE_i^{(0)}=\lambda_i\Pi_i D$ gives $D\Acal_0=AD$; conversely, $D\Acal_0=AD$ implies $Dp_i(\Acal_0)=p_i(A)D$ for the Lagrange interpolant $p_i(\lambda_\ell)=\delta_{i\ell}$, yielding $DE_i^{(0)}=\Pi_i D$. Left-multiplying $(\Acal_0+\alpha\Bcal)\Phi_k=\Phi_+\Tb$ by $D$ gives \cref{eq:exact-res-id}; isometry of $\Phi_+$ yields $\norm{D}\ge\norm{Q}_2\ge 1$, and self-adjoint spectral perturbation \cite[Problem~3.6, p.~98]{Teschl2009} yields $\spec(\Acal)\subseteq\Lambda_\alpha$.
+\end{proof}
+
+\begin{proof}[Proof of \cref{thm:minimal-Q}]
+By \cref{lem:finite-known}, zero-padding preserves $\norm{\alpha_{\mathrm{opt}}\Bcal_{\mathrm{opt}}}=\alpha_{\mathrm{opt}}$ ($\Bcal_{\mathrm{opt}}=0$ if $\alpha_{\mathrm{opt}}=0$), $\rank(\alpha_{\mathrm{opt}}\Bcal_{\mathrm{opt}})\le 2k$, $\Phi_{\mathrm{opt}}^*\Phi_{\mathrm{opt}}=I_m$, $\Acal_{\mathrm{opt}}\Phi_k=\Phi_{\mathrm{opt}}\Tb$, $D_{\mathrm{opt}}\Phi_{\mathrm{opt}}=D_{\mathrm{sum}}U_+=Q$, and $\Phi_{\mathrm{opt}}e_1=\col(q_1,0,\dots)$. Each sheet of $J_{\mathrm{opt}}$ scales $I_N$, giving $D_{\mathrm{opt}}E_i^{(0)}=\Pi_i D_{\mathrm{opt}}$ and $\spec(\Acal_{\mathrm{opt}})\subseteq\Lambda_{\alpha_{\mathrm{opt}}}$ (\cref{lem:core-id}); any self-adjoint $\Delta'$ with $(\Acal_0+\Delta')\Phi_k=\Phi_{\mathrm{opt}}\Tb$ obeys $\Delta'\Phi_k=-\col(E,0,\dots)$, so $\norm{\Delta'}\ge\norm{E}_2$.
+\end{proof}
+
+\begin{proof}[Proof of \cref{cor:cont-spec}]
+(i)~Via the discrete sine transform onto $L^2((0,\pi),\frac{2}{\pi}\,d\vartheta)$, $\mathcal{T}_{\mathrm{tail}}=\tfrac{1}{2}(\Scal_{\mathrm{tail}}+\Scal_{\mathrm{tail}}^*)$ is unitarily equivalent to multiplication by $\cos\vartheta$ with $\norm{\mathcal{T}_{\mathrm{tail}}}=1$ and $\spec=\spec_{\mathrm{ac}}=[-1,1]$, so $\Acal_{\mathrm{cont}}=B_{\mathrm{opt}}\oplus(I_{\mathrm{tail}}\otimes A+\alpha_{\mathrm{opt}}\mathcal{T}_{\mathrm{tail}}\otimes I_N)$ is admissible with $\norm{\Bcal_{\mathrm{cont}}}=1$ and $\spec(\Acal_{\mathrm{cont}})=\spec_{\mathrm{ess}}(\Acal_{\mathrm{cont}})=\Lambda_{\alpha_{\mathrm{opt}}}$.
+
+(ii)~For necessity, let $\Delta=\left[\begin{smallmatrix}-G & -E_\perp^*\\ -E_\perp & Z\end{smallmatrix}\right]$ on $\Hh_k\oplus\Hh_k^\perp$ ($\Hh_k^\perp=\Hh_{\mathrm{fin}}^\perp\oplus\Hh_{\mathrm{tail}}$) be self-adjoint with $\Delta\Phi_k=-\col(E,0,\dots)$ and $\norm{\Delta}\le\alpha_{\mathrm{opt}}$. For $\sigma\in\{\pm 1\}$ and $z\in\Hh_k^\perp$, $\ker(\alpha_{\mathrm{opt}}I_k+\sigma G)\subseteq\ker(M_0)$ implies $x:=-\sigma(\alpha_{\mathrm{opt}}I_k+\sigma G)^\dagger M_0 N_0^* z$ obeys $(\alpha_{\mathrm{opt}}I_k+\sigma G)x=-\sigma E_\perp^* z$. Then $\ip{\Phi_k x+z}{(\alpha_{\mathrm{opt}}I-\sigma\Delta)(\Phi_k x+z)}\ge 0$ and $N_0 M_0(\alpha_{\mathrm{opt}}I_k+\sigma G)^\dagger M_0 N_0^*=N_0(\alpha_{\mathrm{opt}}I_k-\sigma G)N_0^*$ (as $N_0|_{\ker M_0}=0$) yield
+\[
+  -\alpha_{\mathrm{opt}}(I_{\Hh_k^\perp}-N_0 N_0^*) \preceq Z - N_0 G N_0^* \preceq \alpha_{\mathrm{opt}}(I_{\Hh_k^\perp}-N_0 N_0^*).
+\]
+Hence $(Z-N_0 G N_0^*)v=0$ for every $v\in\ker(\Omega_0)$, so $\Delta|_{S_{\mathrm{sat}}}=\Delta_{\mathrm{opt}}|_{S_{\mathrm{sat}}}$. If $\Kcal_0\subseteq S_{\mathrm{sat}}$, induction gives $(\Acal_0+\Delta)^\ell\phi_1=B_{\mathrm{opt}}^\ell\phi_1\in\Kcal_0$ for all $\ell\ge 0$, so $\phi_1$ lies in the finite-dimensional invariant subspace $\Kcal_0\subseteq\Hh_{\mathrm{pp}}(\Acal_0+\Delta)$. For $A=\diag(0,1)$, $Q=I_2$, $T_1=[0]$, $\beta_1=1$, one has $E=-\phi_2$, $\alpha_{\mathrm{opt}}=1$, $N_0=-\phi_2$, $\ker(\Omega_0)=\mathrm{span}\{\phi_2\}$, and $B_{\mathrm{opt}}\phi_2=\phi_1+\phi_2\in S_{\mathrm{sat}}$, confirming sharpness.
+
+For sufficiency ($\Kcal_0\not\subseteq S_{\mathrm{sat}}$), let $d\ge k$ be minimal with $v_d:=B_{\mathrm{opt}}^d\phi_1\notin S_{\mathrm{sat}}$; then $w_d:=P_{\Hh_{\mathrm{fin}}^\perp}v_d\notin\ker(\Omega_0)$, $\chi:=\Omega_0 w_d\ne 0$, and $\nu_d:=\ip{v_d}{\chi}=\norm{\Omega_0^{1/2}w_d}_2^2>0$. \mbox{With}~$L:=[U\ N_0]$ and $W:=\alpha_{\mathrm{opt}}^{-1}\left[\begin{smallmatrix}G & M_0\\ M_0 & -G\end{smallmatrix}\right]$ ($W^2=I_{2k}$, $L L^T=U U^T+N_0 N_0^T$),
+\[
+  \alpha_{\mathrm{opt}}I_{\Hh_{\mathrm{fin}}} - \sigma\Delta_{\mathrm{opt}} = \alpha_{\mathrm{opt}}(I_{\Hh_{\mathrm{fin}}}-LL^T) + \alpha_{\mathrm{opt}}L(I_{2k}+\sigma W)L^T \succeq 0_{\Hh_k}\oplus\alpha_{\mathrm{opt}}\Omega_0.
+\]
+With $\mathcal{J}_{\mathrm{tail}}:=\sum_{i=1}^s(\alpha_{\mathrm{tail}}\mathcal{J}_i\otimes\Pi_i)$, $\Acal_{\mathrm{tail}}:=(I_{\mathrm{tail}}\otimes A)+\mathcal{J}_{\mathrm{tail}}$, and $z=\Phi_k x+z_1+z_2$ ($z_1\in\Hh_{\mathrm{fin}}^\perp$, $z_2\in\Hh_{\mathrm{tail}}$), $|\ip{\chi}{z_1}|\le\sqrt{\nu_d}\norm{\Omega_0^{1/2}z_1}_2$ and $\norm{h_{\mathrm{coup}}}_2=1$ give $\alpha_{\mathrm{opt}}(I-\sigma\Bcal_{\mathrm{coup}})\succeq 0$ for $\alpha_{\mathrm{tail}}\in(0,\alpha_{\mathrm{opt}})$ and $\omega\le\sqrt{\alpha_{\mathrm{opt}}(\alpha_{\mathrm{opt}}-\alpha_{\mathrm{tail}})/\nu_d}$. At~$\alpha_{\mathrm{tail}}=\alpha_{\mathrm{opt}}$ with $C_{\mu_i}<\infty$, Cauchy--Schwarz in $L^2([-1,1],d\mu_i)$ bounds $|\ip{h_{\mathrm{coup}}}{z_2}|^2$ by $\bigl(\sum_i\xi_i^2 C_{\mu_i}\bigr)\ip{z_2}{(I-\sigma\sum_i\mathcal{J}_i\otimes\Pi_i)z_2}$, giving $\norm{\Bcal_{\mathrm{coup}}}=1$ under the stated $\omega$ bound. Since $\chi,h_{\mathrm{coup}}\perp\Hh_k$, admissibility holds; since $\Acal_{\mathrm{coup}}-(B_{\mathrm{opt}}\oplus\Acal_{\mathrm{tail}})$ has rank~$2$ and $\dim\Hh_{\mathrm{fin}}<\infty$, Weyl's theorem and atom-free $\mu_i$ equate $\spec_{\mathrm{ess}}(\Acal_{\mathrm{coup}})$ to $\spec_{\mathrm{ess}}(\Acal_{\mathrm{tail}})$, equal to $\bigcup_{i=1}^s(\lambda_i+\alpha_{\mathrm{tail}}\mathrm{supp}(\mu_i))$ ($\spec=\spec_{\mathrm{ess}}=\Lambda_{\alpha_{\mathrm{opt}}}$ if $\mathrm{supp}(\mu_i)=[-1,1]$ at full width).
+
+Finally, for $z\in\mathbb{C}^+$ set $R_0(z):=(B_{\mathrm{opt}}-zI)^{-1}$, $\varphi_1(z):=\ip{\phi_1}{R_0(z)\chi}$, $\varphi_2(z):=\ip{\chi}{R_0(z)\chi}$, and $\mathcal{M}_{\mathrm{tail}}(z):=\ip{h_{\mathrm{coup}}}{(\Acal_{\mathrm{tail}}-zI)^{-1}h_{\mathrm{coup}}}$, which equals $\sum_{i=1}^s\xi_i^2\int(t-z)^{-1}\,d\tilde\mu_i(t)$, where $\tilde\mu_i$ pushes $\mu_i$ forward to $[\lambda_i-\alpha_{\mathrm{tail}},\lambda_i+\alpha_{\mathrm{tail}}]$. By~the Schur-complement resolvent and Sherman--Morrison formulas on $\Hh_{\mathrm{fin}}\oplus\Hh_{\mathrm{tail}}$,
+\[
+  \ip{\phi_1}{(\Acal_{\mathrm{coup}}-zI)^{-1}\phi_1} = \ip{\phi_1}{R_0(z)\phi_1} + \frac{\omega^2\varphi_1(z)^2\,\mathcal{M}_{\mathrm{tail}}(z)}{1 - \omega^2\varphi_2(z)\,\mathcal{M}_{\mathrm{tail}}(z)}.
+\]
+Because $v_\ell=B_{\mathrm{opt}}^\ell\phi_1\in S_{\mathrm{sat}}$ for $0\le\ell<d$ obeys $\ip{v_\ell}{\chi}=0$ while $\ip{v_d}{\chi}=\nu_d>0$, expanding at $\infty$ gives $\varphi_1(z)=-\nu_d z^{-(d+1)}+O(z^{-(d+2)})\not\equiv 0$, so the real rational function $\varphi_1(\lambda)$ has at most $Nm-1$ zeros. Taking $\frac{1}{\pi}\Im(\cdot)$ as $z\to\lambda+i0^+$ away from $\spec(B_{\mathrm{opt}})$ yields the absolutely continuous spectral density of $\phi_1$:
+\[
+  \frac{d\nu_{\phi_1}^{\mathrm{ac}}}{d\lambda}(\lambda) = \frac{\omega^2\varphi_1(\lambda)^2\,\tilde w(\lambda)}{\bigl(1-\omega^2\varphi_2(\lambda)\Re\mathcal{M}_{\mathrm{tail}}(\lambda+i0^+)\bigr)^2 + \bigl(\pi\omega^2\varphi_2(\lambda)\tilde w(\lambda)\bigr)^2} > 0
+\]
+a.e.\ where $\tilde w(\lambda)>0$, so $\phi_1\notin\Hh_{\mathrm{pp}}(\Acal_{\mathrm{coup}})$ and exact Lanczos never terminates. For $\Kcal_0\subseteq S_{\mathrm{sat}}$ and $\alpha>\alpha_{\mathrm{opt}}$, $N_\alpha^*N_\alpha\preceq M_\alpha^{-1}(\alpha_{\mathrm{opt}}^2 I_k-G^2)M_\alpha^{-1}\preceq(\alpha_{\mathrm{opt}}^2/\alpha^2)I_k$ (since $(\alpha_{\mathrm{opt}}^2-g^2)/(\alpha^2-g^2)\le\alpha_{\mathrm{opt}}^2/\alpha^2$ for $|g|\le\alpha_{\mathrm{opt}}$), giving $\norm{\Delta_\alpha}\le\alpha$ and $\Omega_\alpha:=I_{\Hh_{\mathrm{fin}}^\perp}-N_\alpha N_\alpha^*\succeq c_\alpha I$ ($c_\alpha=1-\alpha_{\mathrm{opt}}^2/\alpha^2>0$). Taking $\chi=\phi_m$ ($\norm{\phi_m}_2=1$, $\phi_m\perp\Hh_k$, $d=k$) with $\alpha I_{\Hh_{\mathrm{fin}}}-\sigma\Delta_\alpha\succeq 0_{\Hh_k}\oplus\alpha c_\alpha I_{\Hh_{\mathrm{fin}}^\perp}$ yields $\norm{\alpha\Bcal_{\mathrm{coup}}}\le\alpha$ under the stated $\omega$ bounds, and the same resolvent formula succeeds.
+\end{proof}
+
+\begin{proof}[Proof of \cref{thm:minpoly-lb}]
+Since $k\ge s$, forming $P_{\min}(Z_m)e_1$ uses only the first $s\le k$ columns of $Z_m$ (equal to $\Tb$), so $P_{\min}(\Acal)\phi_1=\Phi_+ P_{\min}(Z_m)e_1$ has norm $\norm{P_{\min}(Z_m)e_1}_2\le\max_{t\in\Lambda_\alpha}|P_{\min}(t)|$ \cite[Theorem~3.1]{Teschl2009}. Monicity of $P_{\min}$ makes entry $s+1$ equal to $\beta_1\cdots\beta_s>0$, and bounding $|t-\lambda_i|\le\alpha$, $|t-\lambda_\ell|\le|\lambda_\ell-\lambda_i|+\alpha$ on $[\lambda_i-\alpha,\lambda_i+\alpha]$ yields \cref{eq:alpha-pa-lb}.
+\end{proof}
+
+\begin{proof}[Proof of \cref{lem:lifted-trapping}]
+Each unit $\psi_\ell=\Phi_j y_\ell$ obeys $\theta_\ell=\ip{\psi_\ell}{\Acal\psi_\ell}\in[\lambda_1-\alpha,\lambda_s+\alpha]$ (\cref{lem:core-id}) and $(\Acal-\theta_\ell I)\psi_\ell=(\zeta_C)_\ell\phi_{j+1}$, giving \cref{eq:scalarcert}. \mbox{Applying}~$Y_C$ on the right of $(\Acal_0+\alpha\Bcal)\Phi_j=\Phi_j T_j+\beta_j\phi_{j+1}e_j^T$ equates $(\Acal_0-\lambda_i I)\Psi_C$ to $\Psi_C(\Theta_C-\lambda_i I_r)+\phi_{j+1}\zeta_C^T$ minus $\alpha\Bcal\Psi_C$; using $\Psi_C^*\phi_{j+1}=0$, projecting and inverting $(\Acal_0-\lambda_i I)|_{\ran(I-E_i^{(0)})}$ (norm $1/g_i$) gives \cref{eq:lifted-trapping}. \mbox{Likewise,}~writing $(\Acal_0-\theta_\ell I)\psi_\ell$ as $(\zeta_C)_\ell\phi_{j+1}-\alpha\Bcal\psi_\ell$ bounds $\gamma_i(C)^2\norm{(I-E_i^{(0)})\psi_\ell}_2^2$ by $\norm{(I-E_i^{(0)})(\Acal_0-\theta_\ell I)\psi_\ell}_2^2$, summing to \cref{eq:lifted-trapping-F}.
+\end{proof}
+
+\begin{proof}[Proof of \cref{thm:rank-collapse}]
+Core alignment $DE_i^{(0)}=\Pi_i D$ yields \cref{eq:Xc-split}, and \cref{lem:lifted-trapping} gives $\norm{\Delta X_C}_2\le\norm{D}\eta_C$ and $\norm{\Delta X_C}_F\le\norm{D}\eta_{C,F}$; projecting the relation $(A-\theta_\ell I)x_\ell=(\zeta_C)_\ell q_{j+1}+{F(:,1:j)}y_\ell$ by $I-\Pi_i$ and summing gives the second branch of \cref{eq:DeltaXc-F}. Since $\rank(X_C^{\mathrm{core}})\le m_i$, Weyl yields $\sigma_{m_i+1}(X_C)\le\norm{\Delta X_C}_2$.
+\end{proof}
+
+\begin{proof}[Proof of \cref{thm:sheet-shift} and \cref{cor:off-cluster}]
+Sheet-wise invariance gives $\Scal\Acal_0=\Acal_0\Scal$ and $\Scal E_i^{(0)}=E_i^{(0)}\Scal$. Strict upper triangularity of $K$ ($K^m=0$) gives $\Scal\Phi_{\mathrm{opt}}=\Phi_{\mathrm{opt}}K$ and \cref{eq:shift-exact}. Applying $\Scal$ to $\Acal_0\Phi_j=\Phi_j T_j+\beta_j\phi_{j+1}e_j^T+E_j^{\mathrm{pad}}$, substituting $\Acal_0\Phi_j$ on the left of $\Acal_0\Phi_j K_j$, and left-multiplying by $\Phi_j^*$ ($\Phi_j^*\Phi_j=I_j$, $\Phi_j^*\phi_{j+1}=0$) gives \cref{eq:K-comm} with norm at most $2\norm{E(:,1:j)}_2\le 2\alpha_{\mathrm{opt}}$. Iterating \cref{eq:shift-exact} gives $\norm{\Scal^b\Psi_C}_F=\norm{K_j^b Y_C}_F$. For $1\le r<j$, multiplying \cref{eq:K-comm} by $Y_\perp^T$ and $Y_C$ gives $K_{21}\Theta_C-\Theta_\perp K_{21}=Y_\perp^T\Phi_j^*(E_j^{\mathrm{pad}}K_j-\Scal E_j^{\mathrm{pad}})Y_C-(Y_\perp^T k_{j+1})\zeta_C^T$; entrywise division by $|\theta_\ell-\theta'_{\ell'}|\ge\gamma_C$ yields \cref{eq:K21-bound}.
+\end{proof}
+
+\begin{proof}[Proof of \cref{thm:sheet-saturation}]
+With isometry $P_{1:r,i}:=[e_1\otimes v_i,\dots,e_r\otimes v_i]:\R^r\to\Hh_0$, $W_C=P_{1:r,i}^*\Psi_C$ satisfies $W_C^T W_C\preceq I_r$ and $W_C W_C^T\preceq I_r$. Splitting $\norm{\Psi_C}_F^2=r$ across $\ran P_{1:r,i}$, sheets $b>r$ in $\ran E_i^{(0)}$, and $(I-E_i^{(0)})\Psi_C$ yields
+\[
+  \tr(I_r - W_C^T W_C) = \tr(I_r - W_C W_C^T) = \sum_{b=r+1}^m \norm{v_i^T\Psi_C^{(b)}}_2^2 + \eps_C^2 \le \tau_r^2 + \eps_C^2 = \delta_{\mathrm{sheet}},
+\]
+giving \cref{eq:WC-orth} since $0\preceq S\preceq\tr(S)I_r$; adding $\norm{(I-\Pi_i)\Psi_C^{(b)}}_F^2\le\eps_C^2$ yields the sheet-energy bounds. Finally, $c_C^T=v_i^T D_{\mathrm{opt}}\Psi_C$ equals $\mathbf{1}_r^T W_C+t_C^T$, where $t_C^T:=\sum_{b=r+1}^m v_i^T\Psi_C^{(b)}$ obeys $\norm{t_C}_2\le\sqrt{m-r}\,\tau_r$ by Cauchy--Schwarz.
+\end{proof}
+
+\begin{proof}[Proof of \cref{thm:bright-dark-sheets}]
+Writing $\psi_{\mathrm{unif}}=P_{1:r,i}(\mathbf{1}_r/\sqrt{r})$ and $\mathbf{1}_r^T W_C=c_C^T-t_C^T$, \cref{eq:sheet-interference,eq:energy-cons} yield
+\[
+  \ip{\psi_{\mathrm{unif}}}{\psi_{\mathrm{bright}}}
+  = \frac{\norm{c_C}_2^2 - t_C^T c_C}{\sqrt{r}\,\norm{c_C}_2}
+  \ge \frac{\norm{c_C}_2 - \norm{t_C}_2}{\sqrt{r}}
+  \ge 1 - \delta_{\mathrm{sheet}} - 2\sqrt{\frac{m-r}{r}}\,\tau_r.
+\]
+Writing $I-\Pi_{\Zcal_r}=(I-P_{1:r,i}P_{1:r,i}^*)+\psi_{\mathrm{unif}}\psi_{\mathrm{unif}}^*$ orthogonally, any unit $\psi=\Psi_C w\in\Lcal_{\mathrm{dark}}$ ($c_C^T w=0$) obeys $\norm{(I-P_{1:r,i}P_{1:r,i}^*)\psi}_2^2=w^T(I_r-W_C^T W_C)w$, which is at most $\delta_{\mathrm{sheet}}$, together with $|\ip{\psi_{\mathrm{unif}}}{\psi}|=r^{-1/2}|t_C^T w|\le\sqrt{(m-r)/r}\,\tau_r$; summing squares proves $\norm{(I-\Pi_{\Zcal_r})\psi}_2^2\le\eps_C^2+(m/r)\tau_r^2$.
+\end{proof}
+
+\begin{proof}[Proof of \cref{thm:block-lift}]
+(i)~Since $V_j^T V_j=I_{p_j}$, $Q^T Q=I_M+R+R^T$ with $R$ strictly block upper triangular ($m\times m$ blocks), so $R^m=0$, $\Gamma=(I_M+R)^{-1}$ has identity diagonal blocks, and $K=I_M-\Gamma=R\Gamma$ obeys $K^m=0$. \Cref{lem:finite-known} gives $U_+^T U_+=I_M$, $D_{\mathrm{sum}}U_+=Q$, $\Phi_{\mathrm{opt},[1]}=\col(V_1,0,\dots)$, symmetric $G=U^T A_0 U-T_k$, and Davis completion $\Delta_{\mathrm{opt}}$ with $\norm{\Delta_{\mathrm{opt}}}_2=\alpha_{\mathrm{opt}}$, $\rank(\Delta_{\mathrm{opt}})\le 2M_k$, and $\kappa_{\mathrm{opt}}=\sqrt{m}$. For \cref{cor:cont-spec}, $\Kcal_0\not\subseteq S_{\mathrm{sat}}$ gives some unit $u_1\in\ran(\Phi_{\mathrm{opt},[1]})$ whose orbit leaves $S_{\mathrm{sat}}$ (if unit $\phi_{\mathrm{end}}\in\ran(\Phi_{\mathrm{opt},[m]})$ obeys $\norm{N_0^*\phi_{\mathrm{end}}}_2<1$, multiplying $B_{\mathrm{opt}}\Phi_{[j]}=\Phi_{[j-1]}B_{j-1}^T+\Phi_{[j]}T_{j,j}+\Phi_{[j+1]}B_j$ on the right by $B_j^\dagger$ yields $\ran(\Phi_{\mathrm{opt},[m]})\subseteq\Kcal_0$, so $\Kcal_0\not\subseteq S_{\mathrm{sat}}$); applying the scalar resolvent proof to $u_1$ gives $u_1\notin\Hh_{\mathrm{pp}}(\Acal_{\mathrm{coup}})$, so block Lanczos never terminates.
+
+(ii)~Repeating the proof of \cref{thm:necessary-alpha} on $\Phi_k:\R^{M_k}\to\Hh_0$ with $\Acal\Phi_k=\Phi_+\Tb$ yields $\alpha\ge\underline\alpha_{\mathrm{sv}}$; for any $1\le j\le k$ and unit Ritz pair $T_j y=\theta y$, $\psi:=\Phi_j y$ obeys $(\Acal-\theta I)\psi=\Phi_{[j+1]}B_j\iota_j^T y$ of norm $\norm{B_j\iota_j^T y}_2$, giving $\underline\alpha_{\mathrm{sv}}\ge\underline\alpha_{\mathrm{Ritz}}$ and \cref{eq:block-ritz-lb}. For $k\ge s$, $P_{\min}(Z_M)\col(I_{p_1},0)$ uses only the first $M_s\le M_k$ columns of $Z_M$ (equal to ${\Tb(:,1:M_s)}$), so $P_{\min}(\Acal)\Phi_{[1]}=\Phi_+ P_{\min}(Z_M)\col(I_{p_1},0)$ obeys $\norm{P_{\min}(Z_M)\col(I_{p_1},0)}_2\le\max_{t\in\Lambda_\alpha}|P_{\min}(t)|$; its $(s+1)$st block row equals the surjective (hence nonzero) product $B_s\cdots B_1$, proving \cref{eq:block-pmin-lb}.
+
+(iii)~Isometry of $\Phi_+$ ($\Phi_j^*\Phi_{[j+1]}=0$) and $V_{j+1}$ gives $\norm{\Phi_{[j+1]}Z_C}_2=\norm{Z_C}_2$, while $\norm{\Phi_{[j+1]}Z_C}_F$ and $\norm{V_{j+1}Z_C}_F$ both equal $\norm{Z_C}_F$, transferring \cref{lem:lifted-trapping,thm:rank-collapse,thm:bright-dark,cor:svd-extract} verbatim; strict block upper triangularity of $K$ yields $\Scal\Phi_j=\Phi_j K_j$, $\Scal\Phi_{[j+1]}=\Phi_j K_{[j+1]}$, \cref{eq:block-K-comm}, and \cref{eq:K21-bound} with $\norm{Z_C}_F$.
+\end{proof}
+
+\begin{proof}[Proof of \cref{thm:block-saturation}]
+(i)~Fixing an orthonormal basis $O_i\in\R^{N\times m_i}$ of $\Vcal_i$ ($\Pi_i=O_i O_i^T$) so $P_{q,i}$ stacks $e_b\otimes O_i$ ($1\le b\le q$, $P_{q,i}P_{q,i}^*=\Pi_{q,i}$; another choice only left-multiplies $W_C$ orthogonally), $W_C^T W_C\preceq I_r$, $W_C W_C^T\preceq I_r$, and splitting $I-\Pi_{q,i}=(I-E_i^{(0)})+E_i^{(0)}(I-\Pi_{q,i})$ gives
+\[
+  \tr(I_r - W_C^T W_C) = \tr(I_r - W_C W_C^T) = \eps_C^2 + \sum_{b=q+1}^m \norm{\Pi_i\Psi_C^{(b)}}_F^2 \le \delta_{\mathrm{sheet},q}.
+\]
+Thus $0\preceq I_r-W_C^T W_C\preceq\delta_{\mathrm{sheet},q}I_r$ and $0\preceq I_r-W_C W_C^T\preceq\delta_{\mathrm{sheet},q}I_r$. Each $m_i\times m_i$ diagonal block $b$ of $I_r-W_C W_C^T$ is positive semi-definite with trace $m_i-\norm{\Pi_i\Psi_C^{(b)}}_F^2\le\delta_{\mathrm{sheet},q}$; adding $\norm{(I-\Pi_i)\Psi_C^{(b)}}_F^2\le\eps_C^2$ gives the sheet-energy bounds.
+
+(ii)~Split $X_C^{\mathrm{core}}=\Pi_i D_{\mathrm{opt}}\Psi_C$ as $C_{\mathrm{lead}}+C_{\mathrm{tail}}$, where $C_{\mathrm{lead}}:=\sum_{b=1}^q\Pi_i\Psi_C^{(b)}$ equals both $O_i(\mathbf{1}_q^T\otimes I_{m_i})W_C$ and $\sqrt{q}\,(\bar{e}_q^*\otimes\Pi_i)\Psi_C$, and $C_{\mathrm{tail}}:=\sum_{b=q+1}^m\Pi_i\Psi_C^{(b)}$ obeys $\norm{C_{\mathrm{tail}}}_2\le\norm{C_{\mathrm{tail}}}_F\le\sqrt{m-q}\,\tau_q$ by Cauchy--Schwarz. By part~(i), $O_i^T C_{\mathrm{lead}}C_{\mathrm{lead}}^T O_i$ lies between $q(1-\delta_{\mathrm{sheet},q})I_{m_i}$ and $qI_{m_i}$, so for $\delta_{\mathrm{sheet},q}<1$ every $1\le p\le m_i$ obeys $\sqrt{q}(1-\delta_{\mathrm{sheet},q})\le\sigma_p(C_{\mathrm{lead}})\le\sqrt{q}$, and Weyl's bound gives $|\sigma_p(X_C^{\mathrm{core}})-\sqrt{q}|\le\rho_{\mathrm{cons},q}$. Orthogonality $(X_C^{\mathrm{core}})^T\Delta X_C=0$ gives $\sigma_p(X_C^{\mathrm{core}})\le\sigma_p(X_C)\le\sigma_p(X_C^{\mathrm{core}})+\norm{\Delta X_C}_2$, proving \cref{eq:block-sv-amp}; summing $\sum_{\ell=1}^r\norm{x_\ell}_2^2$ as $\sum_{p=1}^{m_i}\sigma_p(X_C^{\mathrm{core}})^2+\norm{\Delta X_C}_F^2$ yields \cref{eq:block-energy}, while $\max_\ell\norm{x_\ell}_2\ge r^{-1/2}\norm{X_C}_F$ is at least $1-\rho_{\mathrm{cons},q}/\sqrt{q}$.
+
+(iii)~For $\rho_{\mathrm{cons},q}<\sqrt{q}$, \cref{eq:block-sv-amp} and \cref{cor:svd-extract} give the $U_{m_i}$ bound, while $\sigma_{m_i}(X_C^{\mathrm{core}})>0$ gives $\dim\Lcal_{\mathrm{bright}}=\dim\mathcal{U}_{q,i}=m_i$ and $\dim\Lcal_{\mathrm{dark}}=\dim\Zcal_{q,i}$, equal to $(q-1)m_i$. Any unit $\psi=\Psi_C w\in\Lcal_{\mathrm{dark}}$ ($C_{\mathrm{lead}}w=-C_{\mathrm{tail}}w$) obeys $\norm{\Pi_{\mathcal{U}_{q,i}}\psi}_2=q^{-1/2}\norm{C_{\mathrm{tail}}w}_2$, at most $\sqrt{(m-q)/q}\,\tau_q$, and $\norm{(I-\Pi_{q,i})\psi}_2^2\le\delta_{\mathrm{sheet},q}$, so splitting $I-\Pi_{\Zcal_{q,i}}$ as $(I-\Pi_{q,i})+\Pi_{\mathcal{U}_{q,i}}$ gives $\norm{(I-\Pi_{\Zcal_{q,i}})\psi}_2^2\le\eps_C^2+(m/q)\tau_q^2$. Similarly, any unit $v=P_{q,i}\eta\in\mathcal{U}_{q,i}$ obeys $\norm{(I-\Psi_C\Psi_C^*)v}_2^2\le\delta_{\mathrm{sheet},q}$ and $\norm{\Pi_{\Lcal_{\mathrm{dark}}}v}_2\le\sqrt{(m-q)/q}\,\tau_q$, so splitting $I-\Pi_{\Lcal_{\mathrm{bright}}}$ as $(I-\Psi_C\Psi_C^*)+\Pi_{\Lcal_{\mathrm{dark}}}$ gives $\norm{(I-\Pi_{\Lcal_{\mathrm{bright}}})v}_2^2\le\eps_C^2+(m/q)\tau_q^2$. Equal-dimension gaps equate $\norm{\Pi_{\mathcal{X}}-\Pi_{\mathcal{Y}}}_2$ to $\norm{(I-\Pi_{\mathcal{Y}})\Pi_{\mathcal{X}}}_2$ and $\norm{(I-\Pi_{\mathcal{X}})\Pi_{\mathcal{Y}}}_2$, giving \cref{eq:block-subspace-align}.
+\end{proof}
+
+%\section*{Acknowledgments}
+%The author thanks Anne Greenbaum for viewing an earlier draft of the manuscript.
+
+%\section*{Declarations}
+%AI tools have been extensively used at all studies of related work and manuscript preparations. The author assumes %responsibility for all content.
+
+\bibliographystyle{siamplain}
+\bibliography{references}
+
+\end{document}

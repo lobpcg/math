@@ -1,0 +1,212 @@
+"""Self-contained consistency, artifact, and fast numerical verification tests
+for the Backward_error_improved bundle.
+
+Run with:
+    python -m unittest discover -v
+"""
+import hashlib
+import json
+import re
+import tempfile
+import unittest
+from pathlib import Path
+
+import numpy as np
+
+import verify_backward_error_lanczos as vbl
+
+ROOT = Path(__file__).resolve().parent
+
+
+class TestBackwardErrorBundle(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.saved = json.loads(
+            (ROOT / "backward_error_verification.json").read_text(encoding="utf-8")
+        )
+
+    def test_data_files_present_and_readable(self):
+        bench = vbl._data_path("lanczos_recorded_run.npz")
+        self.assertEqual(bench.parent, ROOT / "data")
+        with np.load(bench) as d:
+            self.assertEqual(d["stored_vectors"].shape, (12, 25))
+            self.assertEqual(d["alpha"].shape, (24,))
+            self.assertEqual(d["beta"].shape, (24,))
+
+        comp_json = vbl._data_path("comparison_data", "comparison_results.json")
+        self.assertEqual(comp_json.parent, ROOT / "data")
+        meta = json.loads(comp_json.read_text(encoding="utf-8"))
+        self.assertIn("intervals", meta)
+
+        count = 0
+        for fam in ["diagonal", "hadamard"]:
+            for n_val in [8, 16, 32]:
+                for p_bits in [11, 24, 53]:
+                    for exp_a in [0, -20, 20]:
+                        fname = f"{fam}_n{n_val}_p{p_bits}_e{exp_a}.npz"
+                        p = vbl._data_path("comparison_data", fname)
+                        self.assertEqual(p.parent, ROOT / "data")
+                        self.assertTrue(p.is_file())
+                        count += 1
+        self.assertEqual(count, 54)
+
+    def test_sha256_manifest(self):
+        manifest = ROOT / "SHA256SUMS.txt"
+        self.assertTrue(manifest.is_file(), "SHA256SUMS.txt missing")
+        recorded = {}
+        for line in manifest.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            digest, rel = line.split("  ", 1)
+            recorded[rel] = digest
+
+        actual_files = sorted(
+            p.relative_to(ROOT).as_posix()
+            for p in ROOT.rglob("*")
+            if p.is_file()
+            and p.name != "SHA256SUMS.txt"
+            and "__pycache__" not in p.parts
+            and not p.name.endswith((".pyc", ".pyo", ".aux", ".bbl", ".blg", ".log", ".out", ".thm"))
+        )
+        self.assertEqual(sorted(recorded.keys()), actual_files)
+        for rel, expected in recorded.items():
+            got = hashlib.sha256((ROOT / rel).read_bytes()).hexdigest()
+            self.assertEqual(got, expected, f"SHA-256 mismatch for {rel}")
+
+    def test_tex_and_bib_consistency(self):
+        tex = (ROOT / "simax_backward_error_lanczos.tex").read_text(encoding="utf-8")
+        bib = (ROOT / "references.bib").read_text(encoding="utf-8")
+
+        cited = set()
+        for m in re.findall(r"\\cite(?:\[[^\]]*\])?\{([^}]+)\}", tex):
+            for key in m.split(","):
+                cited.add(key.strip())
+        bib_keys = set(re.findall(r"@\w+\{([^,\s]+)\s*,", bib))
+
+        self.assertEqual(cited, bib_keys)
+        self.assertEqual(len(cited), 16)
+
+        figs = sorted(set(re.findall(r"\\includegraphics[^{]*\{([^}]+)\}", tex)))
+        self.assertEqual(figs, ["ghost_sheet_structure.pdf", "horizon_and_spectra.pdf"])
+        for fig in figs:
+            self.assertTrue((ROOT / fig).is_file(), f"Missing figure {fig}")
+
+    def test_pdf_and_vector_figures(self):
+        try:
+            import fitz
+        except ImportError:
+            self.skipTest("PyMuPDF (fitz) not installed")
+
+        with fitz.open(ROOT / "simax_backward_error_lanczos.pdf") as doc:
+            self.assertEqual(doc.page_count, 20)
+
+        for fig in ("horizon_and_spectra.pdf", "ghost_sheet_structure.pdf"):
+            with fitz.open(ROOT / fig) as doc:
+                self.assertEqual(doc.page_count, 1)
+                self.assertEqual(
+                    len(doc[0].get_images(full=True)),
+                    0,
+                    f"{fig} must be pure vector (0 embedded raster images)",
+                )
+
+    def test_saved_json_self_consistency(self):
+        expected_suites = [
+            "suite1_benchmark",
+            "suite2_full_54_sweep",
+            "suite3_100digit_balanced_operators",
+            "suite4_ghost_vs_doublet",
+            "suite5_large_sparse_matrix_free",
+            "suite6_challenging_and_horizon",
+            "suite7_ghost_structure",
+            "suite8_block_lanczos",
+        ]
+        for key in expected_suites:
+            self.assertIn(key, self.saved)
+
+        s1 = self.saved["suite1_benchmark"]
+        self.assertLess(s1["E_norm2"], s1["Delta0_norm2"])
+        self.assertEqual(
+            s1["necessary_lower_bounds"]["P_min_certified_rational_lb"],
+            "11/10000000",
+        )
+        self.assertLess(s1["cor33_exact_alpha_coupling"]["norm_N0T_phim"], 1.0)
+
+        s2 = self.saved["suite2_full_54_sweep"]
+        self.assertEqual(s2["total_runs"], 54)
+        self.assertEqual(len(s2["rows_a1"]), 18)
+        self.assertEqual(s2["max_scale_invariance_rel_diff"], 0.0)
+
+        s3 = self.saved["suite3_100digit_balanced_operators"]
+        self.assertEqual(sorted(s3.keys()), ["diagonal", "hadamard"])
+
+        s8_k15 = self.saved["suite8_block_lanczos"]["repeated_p2_k15"]
+        self.assertEqual(s8_k15["alpha_pmin_certified_rational"], "7/10000000")
+        self.assertLess(s8_k15["alpha_opt"], s8_k15["norm_Delta0"])
+
+    def test_live_fast_suites_match_saved_json(self):
+        s1 = vbl.run_suite1_benchmark()
+        s4 = vbl.run_suite4_ghost_vs_doublet()
+        s5 = vbl.run_suite5_large_sparse()
+        s6 = vbl.run_suite6_challenging_and_horizon()
+        s7 = vbl.run_suite7_ghost_structure(s1, s6)
+        s8 = vbl.run_suite8_block_lanczos()
+
+        self.assertAlmostEqual(
+            s1["E_norm2"], self.saved["suite1_benchmark"]["E_norm2"], places=12
+        )
+        self.assertEqual(
+            s1["necessary_lower_bounds"]["P_min_certified_rational_lb"],
+            self.saved["suite1_benchmark"]["necessary_lower_bounds"]["P_min_certified_rational_lb"],
+        )
+        self.assertAlmostEqual(
+            s4["alpha_b"], self.saved["suite4_ghost_vs_doublet"]["alpha_b"], places=12
+        )
+        self.assertAlmostEqual(
+            s5["alpha_opt"], self.saved["suite5_large_sparse_matrix_free"]["alpha_opt"], places=12
+        )
+        self.assertAlmostEqual(
+            s6["strakos_N24_k48"]["alpha_opt"],
+            self.saved["suite6_challenging_and_horizon"]["strakos_N24_k48"]["alpha_opt"],
+            places=12,
+        )
+        self.assertEqual(
+            len(s7["benchmark_24"]["clusters"]),
+            len(self.saved["suite7_ghost_structure"]["benchmark_24"]["clusters"]),
+        )
+        for live_c, saved_c in zip(
+            s7["benchmark_24"]["clusters"],
+            self.saved["suite7_ghost_structure"]["benchmark_24"]["clusters"],
+        ):
+            self.assertAlmostEqual(live_c["eps_C_bnd"], saved_c["eps_C_bnd"], places=12)
+            self.assertAlmostEqual(live_c["sum_norm_sq"], saved_c["sum_norm_sq"], places=12)
+        self.assertAlmostEqual(
+            s8["repeated_p2_k22"]["alpha_opt"],
+            self.saved["suite8_block_lanczos"]["repeated_p2_k22"]["alpha_opt"],
+            places=12,
+        )
+
+    def test_replot_figures_to_temp_dir(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            vbl.plot_figure3_horizon_and_spectra(
+                self.saved["suite6_challenging_and_horizon"], tmp_dir
+            )
+            vbl.plot_figure4_ghost_sheets(
+                self.saved["suite7_ghost_structure"], tmp_dir
+            )
+            for fig in ("horizon_and_spectra.pdf", "ghost_sheet_structure.pdf"):
+                out = tmp_dir / fig
+                self.assertTrue(out.is_file())
+                self.assertGreater(out.stat().st_size, 10_000)
+                try:
+                    import fitz
+                    with fitz.open(out) as doc:
+                        self.assertEqual(doc.page_count, 1)
+                        self.assertEqual(len(doc[0].get_images(full=True)), 0)
+                except ImportError:
+                    pass
+
+
+if __name__ == "__main__":
+    unittest.main()
