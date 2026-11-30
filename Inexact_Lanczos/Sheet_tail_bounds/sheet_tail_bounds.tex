@@ -1,0 +1,257 @@
+% Standalone Companion Technical Note — A Priori Sheet-Tail and Gram-Trace Bounds
+\documentclass[final,onefignum,onetabnum]{siamart250211}
+
+\usepackage{amsfonts,amssymb,mathtools,booktabs,microtype,xurl}
+\setlength{\emergencystretch}{1.5em}
+\relpenalty=10000
+\binoppenalty=10000
+
+\newsiamremark{remark}{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Hh}{\mathcal{H}}
+\newcommand{\Acal}{\mathcal{A}}
+\newcommand{\Bcal}{\mathcal{B}}
+\newcommand{\Scal}{\mathcal{S}}
+\newcommand{\Vcal}{\mathcal{V}}
+\newcommand{\Tb}{\underline{T}_k}
+\newcommand{\norm}[1]{\left\lVert #1 \right\rVert}
+\newcommand{\ip}[2]{\left\langle #1, #2 \right\rangle}
+\newcommand{\eps}{\varepsilon}
+\DeclareMathOperator{\spec}{spec}
+\DeclareMathOperator{\dist}{dist}
+\DeclareMathOperator{\ran}{range}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\col}{col}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\triu}{triu}
+\DeclareMathOperator{\tr}{tr}
+
+\newcommand{\TheTitle}{A Priori Sheet-Tail and Gram-Trace Bounds for Lifted Lanczos via Tridiagonal Dual Witnesses}
+\newcommand{\TheShortTitle}{A priori sheet-tail and Gram-trace bounds for lifted Lanczos}
+\newcommand{\TheAuthors}{A. V. Knyazev}
+
+\headers{\TheShortTitle}{\TheAuthors}
+\title{\TheTitle}
+\author{Andrew V. Knyazev\thanks{Department of Mathematical and Statistical Sciences, University of Colorado Denver, Denver, CO 80217-3364, USA (\email{andrew.knyazev@ucdenver.edu}). Companion technical note to~\cite{Knyazev2026}.}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+In the lifted backward-error analysis of unreorthogonalized symmetric Lanczos, orthogonal sheet saturation, squared-norm conservation, and bright singular-value amplification for ghost clusters depend on two computable quantities: the cluster sheet tail and the projected strictly upper-triangular Gram trace. We establish explicit a priori bounds on both quantities in terms of the lifted backward error, cluster separation, and Ritz residual. First, a nilpotent shift counterexample demonstrates that off-cluster shift invariance alone cannot control either quantity. We then identify the missing mechanism: strict upper triangularity combined with the full tridiagonal commutator. Constructing an explicit upper-triangular dual witness matrix from the tridiagonal resolvent and trailing principal submatrices yields an exact trace identity annihilating the Lanczos boundary term, a universal norm bound via Cauchy interlacing, an a priori Gram-trace bound for arbitrary eigenvalue multiplicity independent of Ritz residuals, and an a priori sheet-tail bound at power equal to the cluster size (with explicit Ritz-residual dependence) for every simple eigenvalue, together with a constant-block extension and an abstract obstruction for repeated eigenvalues.
+\end{abstract}
+
+\begin{keywords}
+Lanczos algorithm, ghost eigenvectors, Paige's Gram identity, backward error analysis, tridiagonal resolvent, Cauchy interlacing, Newton's identities
+\end{keywords}
+
+\begin{MSCcodes}
+65F15, 65G50, 15A18, 15A42, 47B36
+\end{MSCcodes}
+
+\section{Setup and insufficiency of off-cluster invariance}\label{sec:setup}
+Let $A=A^T\in\R^{N\times N}$ be nonzero with distinct eigenvalues $\lambda_1<\dots<\lambda_s$ and multiplicities $m_i=\rank\Pi_i\ge 1$. Write $\norm{\cdot}_2$, $\norm{\cdot}_F$, and $\norm{\cdot}_*$ for the spectral, Frobenius, and nuclear (trace) norms, respectively. Retaining the lifted backward-error framework of~\cite[Definition~2.1, eq.~(3.1), and Theorem~3.1]{Knyazev2026} (cf.~\cite[Theorem~2.1, eqs.~(2.1)--(2.5)]{Paige2009}, \cite[eqs.~(5.5)--(5.8) and Lemma~5.3]{Chen2026}), a nonterminated $k$-step trajectory with unit-norm Lanczos vectors $Q=[q_1,\dots,q_m]\in\R^{N\times m}$ ($m:=k+1$) and unreduced symmetric tridiagonal matrix $T_k$ ($\beta_1,\dots,\beta_k>0$, $\Tb:=\col(T_k,\beta_k e_k^T)\in\R^{m\times k}$) admits Paige's decomposition $Q^T Q=I_m+R+R^T$ with $R:=\triu(Q^T Q,1)$, $\Gamma:=(I_m+R)^{-1}$, and strictly upper-triangular nilpotent shift $K:=I_m-\Gamma=R\Gamma$ ($K^m=0$, $\norm{K}_2\le 1$). On~$\Hh_0:=\ell^2(\N)\otimes\R^N$ with core $\Acal_0:=I_{\ell^2}\otimes A$ and finite core $A_0:=I_m\otimes A$, the stacked lift $\Phi_{\mathrm{opt}}=\col(U_+,0,\dots)$ ($U_+=\col(Q\Gamma,\dots,Q\Gamma K^{m-1})$, $U:={U_+(:,1:k)}$) and residual $E:=A_0 U-U_+\Tb$ achieve minimal backward error $\alpha_{\mathrm{opt}}:=\norm{E}_2$ via Davis's completion~\cite[pp.~3, 6]{Davis1984}.
+
+At any step $1\le j\le k$, let $Q_j$, $T_j$, $K_j$, $R_j$, and $\Phi_j$ denote the leading $j$-column ($j\times j$ for $T_k$, $K$, and $R$) submatrices of $Q$, $T_k$, $K$, $R$, and $\Phi_{\mathrm{opt}}$, respectively, and set $k_{j+1}:={K(1:j,j+1)}$ and $E_j^{\mathrm{pad}}:=\col({E(:,1:j)},0,\dots)$. The unilateral sheet shift $\Scal$, defined by $\Scal(z_1,z_2,\dots):=(z_2,z_3,\dots)$, obeys $\Scal\Phi_j=\Phi_j K_j$ and the exact commutator identity~\cite[Theorem~5.6]{Knyazev2026}
+\begin{equation}\label{eq:shift-comm}
+  K_j T_j - T_j K_j + \beta_j k_{j+1}e_j^T = \Delta_K := \Phi_j^*\bigl(E_j^{\mathrm{pad}}K_j - \Scal E_j^{\mathrm{pad}}\bigr),
+  \qquad \norm{\Delta_K}_2 \le 2\alpha_{\mathrm{opt}}.
+\end{equation}
+For a contiguous Ritz cluster $C\subseteq\{1,\dots,j\}$ of size $1\le r<j$ separated from $\Theta_\perp$ by $\gamma_C:=\min_{\ell\in C,\,\ell'\notin C}|\theta'_{\ell'}-\theta_\ell|>0$ ($T_j Y_C=Y_C\Theta_C$, $T_j Y_\perp=Y_\perp\Theta_\perp$, $Y=[Y_C,\,Y_\perp]$ orthogonal, $\Psi_C:=\Phi_j Y_C$, $X_C:=Q_j Y_C$, $\zeta_C:=\beta_j Y_C^T e_j$), put $K_C:=Y_C^T K_j Y_C$, $K_{21}:=Y_\perp^T K_j Y_C$, $R_C:=Y_C^T R_j Y_C$, and $\tau_q:=\norm{K_j^q Y_C}_F=\norm{\Scal^q\Psi_C}_F$. In~\cite[Corollary~5.7]{Knyazev2026}, projecting~\eqref{eq:shift-comm} onto $Y_\perp^T(\cdot)Y_C$ gives the off-cluster bound
+\begin{equation}\label{eq:off-cluster-K21}
+  \norm{K_{21}}_F \le \eta_{21} := \frac{2\sqrt{r}\,\alpha_{\mathrm{opt}} + \norm{\zeta_C}_2}{\gamma_C},
+\end{equation}
+while~\cite[Theorems~5.8, 5.9, and~5.11, Corollary~5.10, and Remark~5.13]{Knyazev2026} express $r$-sheet saturation, squared-norm conservation $\sum_{\ell=1}^r\norm{x_\ell}_2^2=r+2\tr(R_C)$, and bright/dark geometry through the computable quantities $\tau_r$ and $|\tr(R_C)|$. Obtaining \emph{a priori} $O(\alpha_{\mathrm{opt}}/\gamma_C)$ bounds on $\tau_q$ and $|\tr(R_C)|$ was left open in~\cite{Knyazev2026}; here we resolve the $|\tr(R_C)|$ bound completely (for all $m_i\ge 1$), establish an explicit \emph{a priori} bound on $\tau_r$ with $\norm{\zeta_C}_2/\gamma_C$ dependence (covering $m_i=1$), and isolate the remaining obstruction for $\tau_q$ ($q=r/m_i<r$) when $m_i>1$.
+
+We first show that~\eqref{eq:off-cluster-K21} \emph{alone}---even combined with strict upper triangularity and $\norm{K_j}_2\le 1$---cannot control $\tau_r$ or $|\tr(K_C)|$.
+
+\begin{proposition}[Insufficiency of off-cluster shift invariance alone]\label{prop:counterexample}
+Let~the nilpotent Jordan shift $J_j\in\R^{j\times j}$ have entries $(J_j)_{a,a+1}=1$ ($1\le a\le j-1$, strictly upper triangular with $\norm{J_j}_2=1$). For any $\rho\in(0,1)$ and $r=1$, the unit vector $y:=\sqrt{(1-\rho^2)/(1-\rho^{2j})}\,(1,\rho,\dots,\rho^{j-1})^T\in\R^j$ (with orthogonal complement $Y_\perp\in\R^{j\times(j-1)}$) satisfies
+\begin{equation}\label{eq:jordan-ce}
+\begin{gathered}
+  \norm{Y_\perp^T J_j y}_2 \le \rho^j \sqrt{\frac{1-\rho^2}{1-\rho^{2j}}},\\
+  |y^T J_j y| = \rho\,\frac{1-\rho^{2(j-1)}}{1-\rho^{2j}},
+  \qquad \norm{J_j y}_2 = \rho\sqrt{\frac{1-\rho^{2(j-1)}}{1-\rho^{2j}}}.
+\end{gathered}
+\end{equation}
+\end{proposition}
+\begin{proof}
+Writing $c_0:=\sqrt{(1-\rho^2)/(1-\rho^{2j})}$, one has $J_j y = \rho y - c_0\rho^j e_j$, so $\norm{(I_j-yy^T)J_j y}_2 \le c_0\rho^j$, whereas $y^T J_j y = \rho(1-c_0^2\rho^{2(j-1)}) = \rho(1-\rho^{2(j-1)})/(1-\rho^{2j})$ and $\norm{J_j y}_2^2 = c_0^2\sum_{b=1}^{j-1}\rho^{2b} = \rho^2(1-\rho^{2(j-1)})/(1-\rho^{2j})$.
+\end{proof}
+
+For $\rho=1/2$ and $j=40$, \cref{prop:counterexample} gives $\norm{K_{21}}_F\le 8.0\times 10^{-13}$ yet $|K_C|=\tau_1=0.50$: non-normal pseudospectral perturbation of a nilpotent matrix can shift eigenvalues by $O(\eta_{21}^{1/j})$. Overcoming this obstruction requires the full tridiagonal commutator~\eqref{eq:shift-comm} jointly with strict upper triangularity.
+
+\section{Exact upper-triangular dual witness and Cauchy-interlacing bound}\label{sec:dual-witness}
+Let $T_j\in\R^{j\times j}$ be unreduced symmetric tridiagonal ($\beta_1,\dots,\beta_{j-1}>0$) with eigendecomposition $T_j=Y\Theta Y^T$ ($\Theta=\diag(\theta_1,\dots,\theta_j)$), and let $C\subseteq\{1,\dots,j\}$ be a contiguous cluster of size $1\le r<j$ contained in $[c_{\min},c_{\max}]$ ($c_{\min}:=\min_{\ell\in C}\theta_\ell$, $c_{\max}:=\max_{\ell\in C}\theta_\ell$) and separated from $\Theta_\perp$ by $\gamma_C>0$, with spectral projection $P_C:=Y_C Y_C^T$. For $1\le b\le j-1$, denote the trailing $(j-b)\times(j-b)$ principal submatrix of $T_j$ by $T_{b+1:j}:={T_j(b+1:j,\,b+1:j)}$, and let $\Gamma_C\subset\C\setminus\bigl(\spec(T_j)\cup\bigcup_{b=1}^{j-1}\spec(T_{b+1:j})\bigr)$ be a positively oriented simple closed contour enclosing $[c_{\min},c_{\max}]$ and excluding $\Theta_\perp$ (as shown in the proof, any singularity of $\tr((zI_{j-b}-T_{b+1:j})^{-1})$ outside $\spec(T_j)$ is removable in the product, so $\Gamma_C$ may be deformed freely in $\C\setminus\spec(T_j)$).
+
+\begin{theorem}[Exact tridiagonal dual witness and trace identity]\label{thm:dual-witness}
+Define the upper-triangular matrix $Z_C\in\R^{j\times j}$ by $(Z_C)_{a,b}:=0$ for $a>b$ or $b=j$, and for every index pair $1\le a\le b<j$ set
+\begin{equation}\label{eq:ZC-contour}
+  (Z_C)_{a,b} := \frac{1}{2\pi i}\!\oint_{\Gamma_C}\!\bigl((zI_j-T_j)^{-1}\bigr)_{a,b}\,\tr\bigl((zI_{j-b}-T_{b+1:j})^{-1}\bigr)\,dz.
+\end{equation}
+Then $Z_C$ is real, upper triangular, obeys $Z_C e_j=0$, and satisfies
+\begin{equation}\label{eq:ZC-comm}
+  \triu(Z_C T_j - T_j Z_C,\, 1) = \triu(P_C,\, 1).
+\end{equation}
+Hence for every strictly upper-triangular $X\in\R^{j\times j}$ and every $v\in\R^j$,
+\begin{equation}\label{eq:exact-trace-id}
+  \tr(Y_C^T X Y_C) = \tr\!\Bigl(Z_C^T\bigl(X T_j - T_j X + v e_j^T\bigr)\Bigr).
+\end{equation}
+\end{theorem}
+\begin{proof}
+For $z\in\C\setminus\spec(T_j)$, define the polynomial vectors $u(z),q(z)\in\C^j$ by
+\[
+  u_a(z) := \frac{\det(zI_{a-1}-T_{1:a-1})}{\beta_1\cdots\beta_{a-1}} \quad (u_1(z)\equiv 1),
+  \qquad
+  q(z) := \det(zI_j-T_j)\,(zI_j-T_j)^{-1}e_1.
+\]
+By cofactor expansion of $zI_j-T_j$, for every $1\le b\le j$ one has
+\[
+  q_b(z) = \beta_1\cdots\beta_{b-1}\det(zI_{j-b}-T_{b+1:j})
+\]
+(with empty determinant equal to $1$), so $q_j(z)\equiv\beta_1\cdots\beta_{j-1}$ is constant and $q'_j(z)\equiv 0$, while every upper-triangular entry of the resolvent factors as
+\begin{equation}\label{eq:resolvent-factor}
+  \bigl((zI_j-T_j)^{-1}\bigr)_{a,b} = \frac{u_a(z)\,q_b(z)}{\det(zI_j-T_j)} \qquad (1\le a\le b\le j).
+\end{equation}
+Because $\det(zI_{j-b}-T_{b+1:j})$ divides $q_b(z)$, the logarithmic derivative $q'_b(z)/q_b(z)$ equals $\tr((zI_{j-b}-T_{b+1:j})^{-1})$ and cancels all zeros of $q_b(z)$ in the product ($1\le a\le b\le j$)
+\begin{equation}\label{eq:Zz-def}
+  (Z(z))_{a,b} := \frac{u_a(z)\,q'_b(z)}{\det(zI_j-T_j)} = \bigl((zI_j-T_j)^{-1}\bigr)_{a,b}\,\tr\bigl((zI_{j-b}-T_{b+1:j})^{-1}\bigr),
+\end{equation}
+setting $(Z(z))_{a,b}:=0$ for $a>b$ (and noting $(Z(z))_{a,j}\equiv 0$ since $q'_j(z)\equiv 0$). Thus~$Z(z)$ is meromorphic with simple poles only at $\spec(T_j)$, and integrating $\frac{1}{2\pi i}\oint_{\Gamma_C}Z(z)\,dz$ gives $Z_C\in\R^{j\times j}$ (real by Schwarz reflection since $T_j$ is real and $\Gamma_C$ may be chosen symmetric across $\R$) with $Z_C e_j=0$.
+
+Next, differentiating the identity $(zI_j-T_j)q(z)=\det(zI_j-T_j)\,e_1$ with respect to~$z$ yields $q(z)+(zI_j-T_j)q'(z)=\det'(zI_j-T_j)\,e_1$, whence $((T_j-zI_j)q'(z))_b=q_b(z)$ for all $2\le b\le j$. Meanwhile, $u(z)$ obeys the forward three-term recurrence $((T_j-zI_j)u(z))_a=0$ for all $1\le a\le j-1$. Fix any $1\le a<b\le j$. \mbox{Because}~$T_j$ is tridiagonal and $a+1\le b$, every index $(c,b)$ with $|c-a|\le 1$ lies in the upper triangle $c\le b$, so $(T_j Z(z))_{a,b}$ equals $(T_j u(z))_a q'_b(z)/\det(zI_j-T_j)$ and hence $z\,u_a(z)q'_b(z)/\det(zI_j-T_j)$. Symmetrically, $a\le b-1$ puts every $(a,c)$ with $|c-b|\le 1$ in the upper triangle $a\le c$, so $(Z(z)T_j)_{a,b}$ equals $u_a(z)(T_j q'(z))_b/\det(zI_j-T_j)$. Subtracting and using~\eqref{eq:resolvent-factor} yields
+\[
+  \bigl(Z(z)T_j - T_j Z(z)\bigr)_{a,b} = \frac{u_a(z)\bigl((T_j-zI_j)q'(z)\bigr)_b}{\det(zI_j-T_j)} = \frac{u_a(z)\,q_b(z)}{\det(zI_j-T_j)} = \bigl((zI_j-T_j)^{-1}\bigr)_{a,b}.
+\]
+Integrating $\frac{1}{2\pi i}\oint_{\Gamma_C}(\cdot)\,dz$ gives $\triu(Z_C T_j - T_j Z_C,1)=\triu(P_C,1)$, proving~\eqref{eq:ZC-comm}. \mbox{Finally},~for any strictly upper-triangular $X\in\R^{j\times j}$ and any $v\in\R^j$, symmetry of $P_C$, $Z_C e_j=0$, and cyclicity of trace give
+\[\begin{aligned}
+  \tr(Y_C^T X Y_C) &= \tr(P_C X) = \tr\bigl(\triu(P_C,1)^T X\bigr) \\
+  &= \tr\bigl((Z_C T_j - T_j Z_C)^T X\bigr) = \tr\bigl(Z_C^T(X T_j - T_j X + v e_j^T)\bigr),
+\end{aligned}\]
+which proves the exact trace identity~\eqref{eq:exact-trace-id}.
+\end{proof}
+
+We now evaluate~\eqref{eq:ZC-contour} without contour integration or small-denominator risk and bound $\norm{Z_C}_F$ universally via Cauchy interlacing.
+
+\begin{theorem}[Spectral-split formula and universal norm bound]\label{thm:ZC-bound}
+\mbox{Under}~\cref{thm:dual-witness}, for each $1\le b\le j-1$ let $\{\mu_{b,1},\dots,\mu_{b,j-b}\}=\spec(T_{b+1:j})$, partitioned into $I_b:=\{p:\dist(\mu_{b,p},[c_{\min},c_{\max}])<\gamma_C/2\}$ and $O_b:=\{1,\dots,j-b\}\setminus I_b$. Then for every index pair $1\le a\le b\le j-1$,
+\begin{equation}\label{eq:ZC-split}
+  (Z_C)_{a,b} = \sum_{\ell\in C}\sum_{p\in O_b}\frac{Y_{a,\ell}Y_{b,\ell}}{\theta_\ell-\mu_{b,p}} - \sum_{\ell\notin C}\sum_{p\in I_b}\frac{Y_{a,\ell}Y_{b,\ell}}{\theta_\ell-\mu_{b,p}},
+\end{equation}
+every denominator obeys $|\theta_\ell-\mu_{b,p}|\ge\gamma_C/2$, one has $|I_b|\le r+1$, and $Z_C$ satisfies
+\begin{equation}\label{eq:ZC-frob}
+  \norm{Z_C}_F \le \frac{2\bigl(\sqrt{r}\,j + (r+1)\sqrt{j-r}\bigr)}{\gamma_C},
+  \qquad \norm{Z_C}_* \le \sqrt{j}\,\norm{Z_C}_F.
+\end{equation}
+\end{theorem}
+\begin{proof}
+Choose $\Gamma_C$ to be the boundary of the $(\frac{1}{2}\gamma_C-\delta)$-neighborhood of $[c_{\min},c_{\max}]$ with $\delta>0$ small enough that every $\mu_{b,p}$ with $p\in I_b$ lies strictly inside $\Gamma_C$ and every $\mu_{b,p}$ with $p\in O_b$ lies strictly outside $\Gamma_C$. Splitting $G_{a,b}(z):=((zI_j-T_j)^{-1})_{a,b}$ into $G_{a,b}^{(C)}(z)+G_{a,b}^{(\perp)}(z)$ (poles $\ell\in C$ versus $\ell\notin C$) and writing $\tr((zI_{j-b}-T_{b+1:j})^{-1})$ as $t_b^{(I)}(z)+t_b^{(O)}(z)$ (poles $p\in I_b$ versus $p\in O_b$) expands the integrand of~\eqref{eq:ZC-contour} into four products. Since~$G_{a,b}^{(C)}t_b^{(I)}$ has all poles inside $\Gamma_C$ and decays as $O(|z|^{-2})$ at $\infty$, its contour integral vanishes; $G_{a,b}^{(\perp)}t_b^{(O)}$ is analytic inside $\Gamma_C$, so its integral vanishes. Evaluating the remaining two terms by Cauchy's residue theorem (at $\theta_\ell$ for $\ell\in C$ and at $\mu_{b,p}$ for $p\in I_b$, noting $(\mu_{b,p}-\theta_\ell)^{-1}=-(\theta_\ell-\mu_{b,p})^{-1}$) yields~\eqref{eq:ZC-split}, where every denominator satisfies $|\theta_\ell-\mu_{b,p}|\ge\gamma_C/2$ by construction.
+
+Because $T_j$ is tridiagonal, deleting its $b$th row and column produces the block-diagonal matrix $T_{1:b-1}\oplus T_{b+1:j}$. By Cauchy's interlacing theorem~\cite[Theorem~10.1.1]{Parlett1998}, the open interval $(c_{\min}-\gamma_C/2,\,c_{\max}+\gamma_C/2)$, which contains exactly $r$ eigenvalues of $T_j$, contains at most $r+1$ eigenvalues of $T_{1:b-1}\oplus T_{b+1:j}$, hence $|I_b|\le r+1$. In~\eqref{eq:ZC-split}, write column $b$ ($1\le b\le j-1$) as $z_b^{(1)}+z_b^{(2)}$ with $z_b^{(1)}:=Y_{1:b,C}\bigl(Y_{b,C}\circ s_b^{(1)}\bigr)^T$ and $z_b^{(2)}:=-Y_{1:b,\perp}\bigl(Y_{b,\perp}\circ s_b^{(2)}\bigr)^T$, where $|(s_b^{(1)})_\ell|\le 2|O_b|/\gamma_C\le 2j/\gamma_C$ and $|(s_b^{(2)})_{\ell'}|\le 2|I_b|/\gamma_C\le 2(r+1)/\gamma_C$. Since $\norm{Y_{1:b,C}}_2\le 1$ and $\norm{Y_{1:b,\perp}}_2\le 1$, summing squared column norms over $1\le b\le j-1$ yields
+\[\begin{aligned}
+  \norm{Z_C^{(1)}}_F^2 &\le \frac{4j^2}{\gamma_C^2}\sum_{b=1}^{j-1}\norm{Y_{b,C}}_2^2 \le \frac{4rj^2}{\gamma_C^2},\\
+  \norm{Z_C^{(2)}}_F^2 &\le \frac{4(r+1)^2}{\gamma_C^2}\sum_{b=1}^{j-1}\norm{Y_{b,\perp}}_2^2 \le \frac{4(r+1)^2(j-r)}{\gamma_C^2}.
+\end{aligned}\]
+Taking square roots and applying the triangle inequality proves~\eqref{eq:ZC-frob}.
+\end{proof}
+
+\section{A priori Gram-trace and sheet-tail bounds}\label{sec:apriori}
+Applying \cref{thm:dual-witness,thm:ZC-bound} to $R_j$ and $K_j^p$ ($1\le p\le r$) gives explicit \emph{a priori} bounds on $|\tr(R_C)|$ and $\tau_r$. Write $F_j:=AQ_j-Q_j T_j-\beta_j q_{j+1}e_j^T={F(:,1:j)}$, define Paige's local-orthogonality diagonal matrix $H_j:=\diag\bigl(\beta_\ell(q_\ell^T q_{\ell+1})-\beta_{\ell-1}(q_{\ell-1}^T q_\ell)\bigr)_{\ell=1}^j$ ($\beta_0:=0$) and strictly upper-triangular skew projection $S_j:=\triu(F_j^T Q_j-Q_j^T F_j,1)$, and set $\Delta_R:=H_j+S_j$.
+
+\begin{theorem}[A priori Gram-trace bound and energy conservation for arbitrary $m_i\ge 1$]\label{thm:apriori-RC}
+For every $1\le j\le k$ and any contiguous cluster $C\subseteq\{1,\dots,j\}$ of size $1\le r<j$ separated by $\gamma_C>0$, one has $H_j=\diag(\Delta_K)$ ($\norm{H_j}_2\le 2\alpha_{\mathrm{opt}}$), Paige's Sylvester identity $R_j T_j-T_j R_j+\beta_j(Q_j^T q_{j+1})e_j^T=\Delta_R$, and the exact trace identity
+\begin{equation}\label{eq:trRC-exact}
+\begin{gathered}
+  \tr(R_C) = \tr(Z_C^T \Delta_R),\\
+  \left|\sum_{\ell=1}^r\norm{x_\ell}_2^2 - r\right| = 2|\tr(R_C)| \le 2\min\bigl\{\norm{Z_C}_*\norm{\Delta_R}_2,\;\norm{Z_C}_F\norm{\Delta_R}_F\bigr\}.
+\end{gathered}
+\end{equation}
+Moreover, $\norm{\Delta_R}_F\le \sqrt{4j+2j m\norm{Q_j}_2^2}\,\alpha_{\mathrm{opt}}\le \sqrt{2j}\,m\,\alpha_{\mathrm{opt}}$, so combining with~\eqref{eq:ZC-frob} yields the completely \emph{a priori}, $\zeta_C$-independent bound
+\[
+  |\tr(R_C)| \le \frac{2\sqrt{2j}\,m\bigl(\sqrt{r}\,j+(r+1)\sqrt{j-r}\bigr)}{\gamma_C}\,\alpha_{\mathrm{opt}}
+\]
+for arbitrary eigenvalue multiplicity $m_i\ge 1$.
+\end{theorem}
+\begin{proof}
+Subtracting $T_j Q_j^T Q_j$ from $Q_j^T Q_j T_j$ using $AQ_j=Q_j T_j+\beta_j q_{j+1}e_j^T+F_j$ gives $(Q_j^T Q_j)T_j-T_j(Q_j^T Q_j)=\beta_j(e_j q_{j+1}^T Q_j-Q_j^T q_{j+1}e_j^T)+(F_j^T Q_j-Q_j^T F_j)$. \mbox{Substituting}~$Q_j^T Q_j=I_j+R_j+R_j^T$ and taking the upper-triangular part (since $R_j T_j-T_j R_j$ is upper triangular with diagonal entries $\beta_\ell q_\ell^T q_{\ell+1}-\beta_{\ell-1}q_{\ell-1}^T q_\ell$ for $\ell<j$ and $-\beta_{j-1}q_{j-1}^T q_j$ for $\ell=j$, matching $(H_j-\beta_j(Q_j^T q_{j+1})e_j^T)_{\ell,\ell}$) yields $R_j T_j-T_j R_j+\beta_j(Q_j^T q_{j+1})e_j^T=\Delta_R$. Because $K=R(I_m+R)^{-1}$ shares its first superdiagonal with $R$, the diagonal of~\eqref{eq:shift-comm} equals $H_j$, giving $\norm{H_j}_2\le\norm{\Delta_K}_2\le 2\alpha_{\mathrm{opt}}$ and $\norm{H_j}_F\le 2\sqrt{j}\,\alpha_{\mathrm{opt}}$. Since $F_j=D_{\mathrm{opt}}E_j^{\mathrm{pad}}$ obeys $\norm{F_j}_F\le\sqrt{m}\norm{E_j^{\mathrm{pad}}}_F\le\sqrt{jm}\,\alpha_{\mathrm{opt}}$, one has $\norm{S_j}_F\le\sqrt{2}\norm{Q_j}_2\norm{F_j}_F\le\sqrt{2jm}\norm{Q_j}_2\alpha_{\mathrm{opt}}$. Applying~\eqref{eq:exact-trace-id} with $X=R_j$, Von Neumann's trace inequality ($|\tr(Z_C^T\Delta_R)|\le\norm{Z_C}_*\norm{\Delta_R}_2$), Cauchy--Schwarz ($|\tr(Z_C^T\Delta_R)|\le\norm{Z_C}_F\norm{\Delta_R}_F$), and $\sum_{\ell=1}^r\norm{x_\ell}_2^2=r+2\tr(R_C)$~\cite[Remark~5.13, eq.~(5.16)]{Knyazev2026} yields~\eqref{eq:trRC-exact} and the displayed \emph{a priori} bound.
+\end{proof}
+
+\begin{theorem}[A priori sheet-tail bound on $\tau_r=\norm{K_j^r Y_C}_F$]\label{thm:apriori-taur}
+Under \cref{thm:dual-witness}, set $\eta_{21}:=(2\sqrt{r}\,\alpha_{\mathrm{opt}}+\norm{\zeta_C}_2)/\gamma_C$ from~\eqref{eq:off-cluster-K21} and $\eps_0:=2\norm{Z_C}_*\alpha_{\mathrm{opt}}+\sqrt{r}\,\eta_{21}$. Then~for every integer $p\ge 1$,
+\begin{equation}\label{eq:trKp-exact}
+  \tr(Y_C^T K_j^p Y_C) = \tr\!\left(Z_C^T\sum_{q=0}^{p-1} K_j^q \Delta_K K_j^{p-1-q}\right),
+  \qquad |\tr(K_C^p)| \le p\,\eps_0,
+\end{equation}
+and the cluster sheet tail $\tau_r=\norm{K_j^r Y_C}_F$ satisfies the explicit \emph{a priori} bound
+\begin{equation}\label{eq:taur-apriori}
+  \tau_r \le \norm{K_C^r}_F + r\,\eta_{21} \le \sqrt{r}\,\bigl((1+\eps_0)^r - 1\bigr) + r\,\eta_{21}.
+\end{equation}
+In particular, whenever $r\eps_0\le 1$, $\tau_r\le e\,r^{3/2}\eps_0+r\eta_{21}$, controlling $\tau_r$ explicitly in terms of $(\alpha_{\mathrm{opt}},\norm{\zeta_C}_2,\gamma_C,j,r)$ via~\eqref{eq:ZC-frob} and rendering \cite[Theorems~5.8, 5.9, and~5.11 and Corollary~5.10]{Knyazev2026} \emph{a priori} for every simple eigenvalue ($m_i=1$).
+\end{theorem}
+\begin{proof}
+For any $p\ge 1$, $K_j^p$ is strictly upper triangular, and because $e_j^T K_j=0$ (the last row of $K_j$ vanishes), the derivation identity $[K_j^p,T_j]=\sum_{q=0}^{p-1}K_j^q[K_j,T_j]K_j^{p-1-q}$ applied to~\eqref{eq:shift-comm} annihilates every boundary term with $q<p-1$, leaving
+\[
+  K_j^p T_j - T_j K_j^p + \beta_j(K_j^{p-1}k_{j+1})e_j^T = \sum_{q=0}^{p-1} K_j^q \Delta_K K_j^{p-1-q}.
+\]
+Applying~\eqref{eq:exact-trace-id} with $X=K_j^p$ proves the identity in~\eqref{eq:trKp-exact}; since $\norm{K_j}_2\le 1$ and $\norm{\Delta_K}_2\le 2\alpha_{\mathrm{opt}}$, Von Neumann's trace inequality gives $|\tr(Y_C^T K_j^p Y_C)|\le 2p\norm{Z_C}_*\alpha_{\mathrm{opt}}$. From $K_j Y_C=Y_C K_C+Y_\perp K_{21}$ and $\norm{K_j}_2,\norm{K_C}_2\le 1$, induction on $p$ gives $\norm{K_j^p Y_C-Y_C K_C^p}_F\le p\norm{K_{21}}_F\le p\eta_{21}$, whence $|\tr(K_C^p)-\tr(Y_C^T K_j^p Y_C)|\le\sqrt{r}\,p\eta_{21}$, proving $|\tr(K_C^p)|\le p\eps_0$.
+
+Let $s_p:=\tr(K_C^p)$ ($1\le p\le r$) and let $e_0:=1,e_1,\dots,e_r$ be the elementary symmetric polynomials in the eigenvalues of $K_C$, linked by Newton's identities $k e_k=\sum_{p=1}^k(-1)^{p-1}e_{k-p}s_p$. We prove $|e_k|\le\eps_0(1+\eps_0)^{k-1}$ for all $1\le k\le r$ by induction: for $k=1$, $|e_1|=|s_1|\le\eps_0$; assuming the claim for $1\le m<k$,
+\[
+  k|e_k| \le k\eps_0 + \sum_{p=1}^{k-1}(p\eps_0)\,\eps_0(1+\eps_0)^{k-p-1} \le k\eps_0 + k\eps_0^2\sum_{m=0}^{k-2}(1+\eps_0)^m = k\eps_0(1+\eps_0)^{k-1}.
+\]
+By Cayley--Hamilton, $K_C^r=\sum_{k=1}^r(-1)^{k-1}e_k K_C^{r-k}$; since $\norm{K_C^{r-k}}_F\le\sqrt{r}$,
+\[
+  \norm{K_C^r}_F \le \sqrt{r}\sum_{k=1}^r |e_k| \le \sqrt{r}\sum_{k=1}^r \eps_0(1+\eps_0)^{k-1} = \sqrt{r}\,\bigl((1+\eps_0)^r - 1\bigr).
+\]
+Combining with $\norm{K_j^r Y_C-Y_C K_C^r}_F\le r\eta_{21}$ proves~\eqref{eq:taur-apriori}.
+\end{proof}
+
+\section{Constant-block Lanczos extension and the \texorpdfstring{$m_i>1$}{mi>1} obstruction}\label{sec:block-ext}
+\mbox{Consider}~constant-block Lanczos ($p_\ell\equiv p\ge 1$, $M_j=jp$) with symmetric block-tridiagonal $T_j\in\R^{M_j\times M_j}$, invertible off-diagonal blocks $B_1,\dots,B_{j-1}\in\R^{p\times p}$, trailing-block inclusion $\iota_j:\R^p\to\R^{M_j}$, and strictly block upper-triangular $K_j$ and $R_j$ obeying $K_j T_j-T_j K_j+K_{[j+1]}B_j\iota_j^T=\Delta_K$~\cite[Theorem~6.1]{Knyazev2026}.
+
+\begin{theorem}[Block-tridiagonal dual witness]\label{thm:block-ZC}
+For $z\in\C\setminus\spec(T_j)$ with block resolvent $G(z):=(zI_{M_j}-T_j)^{-1}$ and $G'(z)=-G(z)^2$, let $Q(z):=G(z)\iota_1\bigl(G_{[j,1]}(z)\bigr)^{-1}$ in $\C^{M_j\times p}$ (so $Q_{[j]}(z)\equiv I_p$ and $Q'_{[j]}(z)\equiv 0$). Define the block upper-triangular matrix $Z(z)\in\C^{M_j\times M_j}$ by $(Z(z))_{[a,b]}:=G_{[a,j]}(z)(Q'_{[b]}(z))^T$ for $1\le a\le b\le j$ (zero for $a>b$), and put $Z_C:=\frac{1}{2\pi i}\oint_{\Gamma_C}Z(z)\,dz$. Then~$Z_C\iota_j=0$ and for every strictly block upper-triangular $X\in\R^{M_j\times M_j}$ and every $V\in\R^{M_j\times p}$,
+\begin{equation}\label{eq:block-trace-id}
+  \tr(Y_C^T X Y_C) = \tr\!\Bigl(Z_C^T\bigl(X T_j - T_j X + V\iota_j^T\bigr)\Bigr).
+\end{equation}
+Consequently, \eqref{eq:trRC-exact} and \cref{thm:apriori-taur} extend to bound $|\tr(R_C)|$ and $\tau_r=\norm{K_j^r Y_C}_F$ in terms of $\norm{Z_C}_*$ and $\norm{Z_C}_F$, where the block defect $\Delta_R:=H_j+S_j$ (with $p\times p$ block-diagonal $H_j:=\mathrm{bdiag}(\Delta_K)$, whose diagonal blocks need not be symmetric, and strictly block upper-triangular $S_j$ of $F_j^T Q_j-Q_j^T F_j$) obeys the column-dimension-adjusted bound $\norm{\Delta_R}_F\le\sqrt{4M_j+2M_j m\norm{Q_j}_2^2}\,\alpha_{\mathrm{opt}}\le\sqrt{2M_j}\,m\alpha_{\mathrm{opt}}$.
+\end{theorem}
+\begin{proof}
+Because $B_1,\dots,B_{j-1}$ are invertible, $G_{[j,1]}(z)$ is generically invertible and $G_{[a,b]}(z)=G_{[a,j]}(z)Q_{[b]}(z)^T$ for all $1\le a\le b\le j$ (block semiseparability of $G(z)$). Differentiating $(zI_{M_j}-T_j)Q(z)=\iota_1(G_{[j,1]}(z))^{-1}$ gives $((T_j-zI_{M_j})Q'(z))_{[b]}=Q_{[b]}(z)$ for all $2\le b\le j$, while $((T_j-zI_{M_j})G(z)\iota_j)_{[a]}=0$ for all $1\le a\le j-1$. Computing $(Z(z)T_j-T_j Z(z))_{[a,b]}$ for $1\le a<b\le j$ as in \cref{thm:dual-witness} gives $G_{[a,j]}(z)Q_{[b]}(z)^T=G_{[a,b]}(z)$. Integrating around the contour~$\Gamma_C$ then yields $(Z_C T_j-T_j Z_C)_{[a,b]}=(P_C)_{[a,b]}$ for all $1\le a<b\le j$ with $Z_C\iota_j=0$, proving~\eqref{eq:block-trace-id}. Since~$H_j=\mathrm{bdiag}(\Delta_K)$ obeys $\norm{H_j}_F\le\sqrt{M_j}\norm{\Delta_K}_2\le 2\sqrt{M_j}\,\alpha_{\mathrm{opt}}$ and $\norm{F_j}_F\le\sqrt{M_j m}\,\alpha_{\mathrm{opt}}$ with $\norm{Q_j}_2^2\le j<m$, the Frobenius bound on $\Delta_R$ follows, and since $\iota_j^T K_j=0$, the power-sum proof of \cref{thm:apriori-taur} transfers directly.
+\end{proof}
+
+\begin{remark}[Balanced-arrival obstruction for $\tau_q$ when $m_i>1$ ($q=r/m_i<r$)]\label{rem:unbalanced}
+As an abstract algebraic obstruction for $m_i=2$ and $r=qm_i=4$ ($q=2$), consider a cluster whose compressed shift $K_C$ is orthogonally similar to $J_3\oplus J_1$ (modeling an unbalanced sheet occupancy in which one direction of $\Vcal_i$ fills sheets $1$--$3$ while the orthogonal direction fills only sheet $1$). Even at zero trace defect ($\tr(K_C^p)=0$ for all $p\ge 1$) and $\tau_r=\tau_4=0$, one has $\norm{K_C^2}_F=\norm{J_3^2}_F=1$. Thus bounding $\tau_q$ (rather than $\tau_r$) in~\cite[Theorem~6.2]{Knyazev2026} from commutator trace identities alone requires an additional balanced-arrival hypothesis on convergence rates in $\Vcal_i$.
+\end{remark}
+
+\section{Numerical verification}\label{sec:num}
+The script \texttt{verify\_\allowbreak sheet\_\allowbreak tail\_\allowbreak bounds.py} verifies \cref{thm:dual-witness,thm:ZC-bound,thm:apriori-RC,thm:apriori-taur,thm:block-ZC} on the IEEE binary32 benchmarks of~\cite[Sections~7.1--7.2]{Knyazev2026}: the $24$-step diagonal benchmark ($N=12, k=24$), the Strako\v{s} horizon run ($N=16, k=128$, up to $r=17$ ghosts), and locally-orthogonal block Lanczos ($p=2, k=22, M_k=44$) on the exact repeated-eigenvalue matrix ($s=12<N=20$, $\lambda=50$ with $m_i=2, r=6, q=3$). Across all seven scalar clusters, floating-point diagnostics of the exact identities~\eqref{eq:ZC-comm}, \eqref{eq:trRC-exact}, and~\eqref{eq:trKp-exact} fall in $[3.9\times 10^{-19},\,1.8\times 10^{-13}]$, Cauchy interlacing $|I_b|\le r+1$ holds at every index $b$, and the explicit \emph{a priori} bounds are verified (\cref{tab:sheet-tail}). On the $r=6$ block cluster ($p=2, k=22, \lambda=50$), numerical contour evaluation of \cref{thm:block-ZC} gives $\norm{Z_C}_F=4.03$, $\norm{Z_C\iota_{22}}_F=1.5\times 10^{-16}$, and trace-identity diagnostic $1.1\times 10^{-14}$.
+
+\begin{table}[tbp]
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{2.1pt}
+  \caption{Floating-point verification of \cref{thm:dual-witness,thm:ZC-bound,thm:apriori-RC,thm:apriori-taur} on the binary32 benchmarks of~\cite[Sections~7.1--7.2]{Knyazev2026} (reproduced by \texttt{verify\_\allowbreak sheet\_\allowbreak tail\_\allowbreak bounds.py}): dual witness norms $\norm{Z_C}_F$ and $\norm{Z_C}_*$, Gram trace $|\tr(R_C)|$ versus $\min\{\norm{Z_C}_*\norm{\Delta_R}_2,\norm{Z_C}_F\norm{\Delta_R}_F\}$, and sheet tail $\tau_r$ versus~\eqref{eq:taur-apriori} using $\norm{Z_C}_*$ and~\eqref{eq:ZC-frob} (upper bounds rounded upward).}
+  \label{tab:sheet-tail}
+  \begin{tabular}{@{}lccccccc@{}}
+    \toprule
+    Cluster ($j,r,\gamma_C$) & $\norm{Z_C}_F$ & $\norm{Z_C}_*$ & $|\tr(R_C)|$ & Bound~\eqref{eq:trRC-exact} & $\tau_r$ & \eqref{eq:taur-apriori} ($Z_C$) & \eqref{eq:taur-apriori} (closed) \\
+    \midrule
+    24-step, $20$ ($24,2,5.0$)      & $0.84$ & $2.11$ & $2.6\!\cdot\!10^{-6}$ & $2.3\!\cdot\!10^{-5}$ & $3.4\!\cdot\!10^{-6}$ & $3.6\!\cdot\!10^{-4}$ & $1.1\!\cdot\!10^{-2}$ \\
+    24-step, $35$ ($24,2,15.0$)     & $0.35$ & $1.04$ & $8.1\!\cdot\!10^{-7}$ & $9.3\!\cdot\!10^{-6}$ & $8.1\!\cdot\!10^{-7}$ & $1.5\!\cdot\!10^{-4}$ & $3.7\!\cdot\!10^{-3}$ \\
+    24-step, $50$ ($24,3,15.0$)     & $0.44$ & $1.48$ & $1.3\!\cdot\!10^{-7}$ & $1.2\!\cdot\!10^{-5}$ & $1.7\!\cdot\!10^{-6}$ & $8.6\!\cdot\!10^{-2}$ & $9.4\!\cdot\!10^{-2}$ \\
+    24-step, $100$ ($24,4,50.0$)    & $0.31$ & $1.05$ & $1.7\!\cdot\!10^{-7}$ & $8.2\!\cdot\!10^{-6}$ & $1.7\!\cdot\!10^{-7}$ & $2.3\!\cdot\!10^{-2}$ & $2.8\!\cdot\!10^{-2}$ \\
+    \midrule
+    Strako\v{s}, $55.5$ ($128,11,14.5$) & $3.17$ & $23.8$ & $1.1\!\cdot\!10^{-6}$ & $3.7\!\cdot\!10^{-4}$ & $1.2\!\cdot\!10^{-6}$ & $2.0\!\cdot\!10^{-1}$ & $18.2$ \\
+    Strako\v{s}, $74.7$ ($128,14,19.2$) & $3.51$ & $27.3$ & $7.4\!\cdot\!10^{-6}$ & $4.0\!\cdot\!10^{-4}$ & $1.1\!\cdot\!10^{-4}$ & $1.3$                 & $32.3$ \\
+    Strako\v{s}, $100$ ($128,17,25.3$)  & $4.48$ & $32.3$ & $2.9\!\cdot\!10^{-6}$ & $5.2\!\cdot\!10^{-4}$ & $2.9\!\cdot\!10^{-6}$ & $5.3\!\cdot\!10^{-1}$ & $32.7$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\bibliographystyle{siamplain}
+\bibliography{sheet_tail_bounds}
+\end{document}
