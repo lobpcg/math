@@ -1,0 +1,197 @@
+% Standalone Companion Technical Note — Exact Stein Equations and Horizon Growth
+\documentclass[final,onefignum,onetabnum]{siamart250211}
+
+\usepackage{amsfonts,amssymb,mathtools,booktabs,microtype,xurl}
+\setlength{\emergencystretch}{1.5em}
+\relpenalty=10000
+\binoppenalty=10000
+
+\newsiamremark{remark}{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Hh}{\mathcal{H}}
+\newcommand{\Acal}{\mathcal{A}}
+\newcommand{\Scal}{\mathcal{S}}
+\newcommand{\Tb}{\underline{T}_k}
+\newcommand{\norm}[1]{\left\lVert #1 \right\rVert}
+\newcommand{\ip}[2]{\left\langle #1, #2 \right\rangle}
+\DeclareMathOperator{\spec}{spec}
+\DeclareMathOperator{\col}{col}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\triu}{triu}
+\DeclareMathOperator{\tril}{tril}
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\TV}{TV}
+
+\newcommand{\TheTitle}{Exact Stein Equations, Expected Sheet Depth, and Horizon Growth of Lifted Lanczos Backward Errors}
+\newcommand{\TheShortTitle}{Stein equations and horizon growth in lifted Lanczos}
+\newcommand{\TheAuthors}{A. V. Knyazev}
+
+\headers{\TheShortTitle}{\TheAuthors}
+\title{\TheTitle}
+\author{Andrew V. Knyazev\thanks{Department of Mathematical and Statistical Sciences, University of Colorado Denver, Denver, CO 80217-3364, USA (\email{andrew.knyazev@ucdenver.edu}). Companion technical note to~\cite{Knyazev2026}.}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+In finite-precision symmetric Lanczos without reorthogonalization, the minimal lifted backward error on Paige and Chen's stacked basis grows only mildly with the iteration horizon, staying within a modest multiple of unit round-off times the matrix norm even after orthogonality completely collapses, whereas worst-case a priori analyses incur high-degree polynomial factors in the horizon and matrix dimension. We derive exact commutator and discrete-time Stein matrix equations for the tangential and quadratic forms of the lifted residual together with universal norm bounds on the Gram factor and leading lifted sheet that hold independently of horizon, dimension, and orthogonality loss. Identifying the Stein operator norm as the maximum expected sheet depth of lifted vectors produces a computable deterministic upper bound that scales linearly in the expected sheet depth under bounded per-step defects and tracks observed backward errors within factors of two to eleven up to eight times the matrix dimension. An exact summation-by-parts characterization of formal local-orthogonality perturbations further illuminates why worst-case free-sign bounds can grow linearly in ghost multiplicity while empirical runs exhibit slower growth, motivating rounding-sign decorrelation as a candidate explanation.
+\end{abstract}
+
+\begin{keywords}
+Lanczos algorithm, backward error analysis, Stein equation, Paige's local orthogonality, ghost multiplicity, floating-point arithmetic
+\end{keywords}
+
+\begin{MSCcodes}
+65F15, 65G50, 15A18, 15A24, 15A42
+\end{MSCcodes}
+
+\section{Introduction and notation}\label{sec:intro}
+Retaining the lifted backward-error framework of~\cite[Definition~2.1 and Theorem~3.1]{Knyazev2026} (cf.~\cite[Theorem~2.1]{Paige2009}, \cite[Section~5.1]{Chen2026}), let $A=A^T\in\R^{N\times N}$ be nonzero, let $Q=[q_1,\dots,q_m]\in\R^{N\times m}$ ($m:=k+1$) hold the unit-norm normalizations of the stored Lanczos vectors across $k$ nonterminated steps with unreduced tridiagonal $T_k$ ($\beta_1,\dots,\beta_k>0$, $\Tb:=\col(T_k,\beta_k e_k^T)$), and form $F:=AQ_k-Q\Tb$, $R:=\triu(Q^T Q,1)$, $\Gamma:=(I_m+R)^{-1}$, $K:=I_m-\Gamma=R\Gamma$, $U_+:=\col(Q\Gamma,\dots,Q\Gamma K^{m-1})$, $U:={U_+(:,1:k)}$, $\Phi_k:=\col(U,0,\dots)$ on $\ell^2(\N)\otimes\R^N$, and $E:=A_0 U-U_+\Tb$ ($A_0:=I_m\otimes A$). By~\cite[Theorem~3.1]{Knyazev2026}, the minimal self-adjoint backward error on $(\Phi_{\mathrm{opt}},D_{\mathrm{opt}})$ is $\alpha_{\mathrm{opt}}:=\norm{E}_2$.
+
+Across IEEE binary16, binary32, and binary64 experiments up to $k=8N$ in~\cite[Section~7.1]{Knyazev2026}, $\alpha_{\mathrm{opt}}/(u\norm{A}_2)\in[2.3,23.0]$ grows only mildly with $k$ even as $\norm{Q^T Q-I_m}_2$ reaches $16.0$, whereas worst-case \emph{a priori} bounds~\cite[Theorem~5.7]{Chen2026} incur high-degree polynomial factors in $k$; here we develop an analytical explanation.
+
+Write $Q_k$, $\Gamma_k$, $K_k$, and $R_k$ for the leading $k$-column ($k\times k$ for $\Gamma$, $K$, and $R$) submatrices of $Q$, $\Gamma$, $K$, and $R$, respectively, and put $k_{k+1}:={K(1:k,k+1)}$ and $G:=U^T E=G^T$. Define Paige's local-orthogonality defect vector $\eta\in\R^k$ with entries $\eta_\ell:=\beta_\ell(q_\ell^T q_{\ell+1})$ ($1\le\ell\le k$, $\eta_0:=0$), the diagonal difference matrix $H_k:=\diag(\eta_\ell-\eta_{\ell-1})_{\ell=1}^k$, the strictly upper-triangular skew projection $S_k:=\triu(F^T Q_k-Q_k^T F,\,1)$, the commutator defect $\Delta_R:=H_k+S_k$, and the symmetrized lower-triangular inner-product matrix
+\begin{equation}\label{eq:MF-def}
+  M_F := \tril(Q_k^T F,\,0) + \triu(F^T Q_k,\,1) = M_F^T.
+\end{equation}
+Denote the sheet-shift operator on $\R^{Nm}$ by $\Scal(z_1,\dots,z_m):=(z_2,\dots,z_m,0)$, so $\Scal U_+=U_+ K$ and $\Scal U=UK_k$, and write $U^{(b)}=Q_k\Gamma_k K_k^{b-1}$ and $E^{(b)}$ ($1\le b\le m$) for the $b$th $N\times k$ sheet of $U$ and $E$.
+
+\section{Universal Gram bounds and exact Stein equations for \texorpdfstring{$G$ and $E^T E$}{G and E'E}}\label{sec:stein}
+We begin by isolating three exact identities that eliminate $\norm{Q_k}_2$ and $\norm{R_k}_2$ from the leading sheet and commutator blocks.
+
+\begin{lemma}[Universal Gram bounds and exact commutator factorization]\label{lem:universal}
+For every nonterminated $k$-step trajectory $(T_k,Q)$, independently of $k$, $N$, and $\norm{Q^T Q-I_m}_2$, one has $\norm{K}_2\le 1$,
+\begin{equation}\label{eq:universal-bounds}
+  \norm{\Gamma}_2 \le 2, \qquad \norm{\Gamma_k}_2 \le 2, \qquad \norm{Q\Gamma}_2 \le 1, \qquad \norm{Q_k\Gamma_k}_2 \le 1.
+\end{equation}
+Furthermore, the commutator defect $\Delta_K:=K_k T_k-T_k K_k+\beta_k k_{k+1}e_k^T$ of~\cite[Theorem~5.6]{Knyazev2026} and the lifted residual $E$ satisfy the exact algebraic identities
+\begin{equation}\label{eq:DeltaK-SE}
+\begin{gathered}
+  \Delta_K = \Gamma_k \Delta_R \Gamma_k = \Gamma_k(H_k+S_k)\Gamma_k,\\
+  \Scal E - E K_k = -U\Delta_K,
+  \qquad
+  E^{(1)} = F\Gamma_k + U^{(1)}\Delta_R\Gamma_k.
+\end{gathered}
+\end{equation}
+In particular, $\norm{E^{(1)}}_2 \le 2\norm{F}_2 + \norm{\Delta_R\Gamma_k}_2$.
+\end{lemma}
+\begin{proof}
+Paige's identity $\Gamma^T Q^T Q\Gamma=I_m-K^T K\succeq 0$~\cite[Theorem~2.1]{Paige2009} yields $\norm{K}_2\le 1$ and $\norm{Q\Gamma}_2\le 1$, whence $\norm{\Gamma}_2=\norm{I_m-K}_2\le 2$; passing to the leading $k\times k$ block (upper-triangular $\Gamma$) proves~\eqref{eq:universal-bounds}. Next, $\Gamma=(I_m+R)^{-1}=I_m-K$ yields
+\[\begin{aligned}
+  K\Tb - \Tb K_k &= \Tb\Gamma_k - \Gamma\Tb \\
+  &= \Gamma\bigl((I_m+R)\Tb - \Tb(I_k+R_k)\bigr)\Gamma_k = \Gamma\bigl(R\Tb - \Tb R_k\bigr)\Gamma_k.
+\end{aligned}\]
+Because the bottom rows of $R$ and $K$ vanish with $e_k^T R_k=e_k^T K_k=0$, one has $K\Tb-\Tb K_k=\col(\Delta_K,0)$, while Paige's Sylvester identity yields the relation $R\Tb-\Tb R_k=\col(\Delta_R,0)$, proving $\Delta_K=\Gamma_k\Delta_R\Gamma_k$. Applying $\Scal$ to $E=A_0 U-U_+\Tb$ using $\Scal A_0=A_0\Scal$, $\Scal U_+=U_+ K$, and $K\Tb=\Tb K_k+\col(\Delta_K,0)$ gives
+\[
+  \Scal E = A_0 U K_k - U_+\bigl(\Tb K_k+\col(\Delta_K,0)\bigr) = E K_k - U\Delta_K.
+\]
+Finally, sheet~$1$ of $E$ satisfies the identity
+\[
+  E^{(1)} = A Q_k\Gamma_k - Q\Gamma\Tb = (Q\Tb+F)\Gamma_k - Q\Gamma\Tb = F\Gamma_k + Q_k\Gamma_k\Delta_R\Gamma_k,
+\]
+and $\norm{U^{(1)}}_2=\norm{Q_k\Gamma_k}_2\le 1$ with $\norm{\Gamma_k}_2\le 2$ gives $\norm{E^{(1)}}_2\le 2\norm{F}_2+\norm{\Delta_R\Gamma_k}_2$.
+\end{proof}
+
+\begin{theorem}[Exact Stein equations for $G=U^T E$ and $E^T E$]\label{thm:stein}
+The symmetric matrices $G=U^T E$ and $E^T E\in\R^{k\times k}$ satisfy the exact discrete-time Stein equations
+\begin{align}
+  G - K_k^T G K_k &= \Gamma_k^T(H_k + M_F)\Gamma_k, \label{eq:stein-G}\\
+  E^T E - K_k^T(E^T E)K_k &= (E^{(1)})^T E^{(1)} - K_k^T G\Delta_K - \Delta_K^T G K_k + \Delta_K^T\Delta_K. \label{eq:stein-EE}
+\end{align}
+Since $K_k^k=0$, their unique solutions are given by the finite sums
+\begin{align*}
+  G &= \sum_{p=0}^{k-1}(K_k^p)^T\Gamma_k^T(H_k+M_F)\Gamma_k K_k^p,\\
+  E^T E &= \sum_{p=0}^{k-1}(K_k^p)^T\bigl((E^{(1)})^T E^{(1)} - K_k^T G\Delta_K - \Delta_K^T G K_k + \Delta_K^T\Delta_K\bigr)K_k^p.
+\end{align*}
+\end{theorem}
+\begin{proof}
+Using $\Scal U=U K_k$, $\Scal E=E K_k-U\Delta_K$ (\cref{lem:universal}), $U^T U=I_k$, and $U^T E-(\Scal U)^T(\Scal E)=(U^{(1)})^T E^{(1)}$, we obtain
+\[
+  G - K_k^T G K_k = U^T E - (\Scal U)^T(\Scal E + U\Delta_K) = (U^{(1)})^T E^{(1)} - K_k^T\Delta_K.
+\]
+Substituting $U^{(1)}=Q_k\Gamma_k$ and $E^{(1)}=F\Gamma_k+Q_k\Gamma_k\Delta_R\Gamma_k$, together with Paige's identity $\Gamma_k^T Q_k^T Q_k\Gamma_k=I_k-K_k^T K_k$ and $\Delta_K=(I_k-K_k)\Delta_R\Gamma_k$, directly yields
+\begin{align*}
+  G - K_k^T G K_k &= \Gamma_k^T Q_k^T F\Gamma_k + (I_k-K_k^T K_k)\Delta_R\Gamma_k - K_k^T(I_k-K_k)\Delta_R\Gamma_k \\
+  &= \Gamma_k^T(Q_k^T F + \Delta_R)\Gamma_k = \Gamma_k^T(H_k + Q_k^T F + S_k)\Gamma_k.
+\end{align*}
+Since $Q_k^T F+\triu(F^T Q_k-Q_k^T F,1)$ equals $\tril(Q_k^T F,0)+\triu(F^T Q_k,1)=M_F$, this proves~\eqref{eq:stein-G}. Similarly, $E^T E-(\Scal E)^T(\Scal E)=(E^{(1)})^T E^{(1)}$ together with
+\[\begin{aligned}
+  (\Scal E)^T(\Scal E) &= (E K_k-U\Delta_K)^T(E K_k-U\Delta_K) \\
+  &= K_k^T(E^T E)K_k - K_k^T G\Delta_K - \Delta_K^T G K_k + \Delta_K^T\Delta_K
+\end{aligned}\]
+directly proves the Stein identity~\eqref{eq:stein-EE}.
+\end{proof}
+
+\section{Expected sheet depth and deterministic Stein bound}\label{sec:sheet-depth}
+The operator norm governing both Stein sums in \cref{thm:stein} turns out to have an exact geometric meaning in the lifted sheet space.
+
+\begin{theorem}[Expected sheet-depth identity and deterministic Stein bound]\label{thm:LK}
+The positive definite Stein multiplier $L_K:=\norm{\sum_{p=0}^{k-1}(K_k^p)^T K_k^p}_2$ obeys
+\begin{equation}\label{eq:LK-identity}
+  \sum_{p=0}^{k-1}(K_k^p)^T K_k^p = \sum_{b=1}^{k} b\,(U^{(b)})^T U^{(b)} = U^T\bigl(\diag(1,2,\dots,m)\otimes I_N\bigr)U,
+\end{equation}
+so $L_K=\max_{\norm{v}_2=1}\sum_{b=1}^k b\,\norm{(\Phi_k v)^{(b)}}_2^2\le k$. Setting $\nu_G:=\norm{\Gamma_k^T(H_k+M_F)\Gamma_k}_2$, one has $\norm{G}_2\le L_K\nu_G$ and the deterministic backward-error bound
+\begin{equation}\label{eq:stein-ub}
+  \alpha_{\mathrm{opt}} = \norm{E}_2 \le \Bigl(L_K\bigl(\norm{E^{(1)}}_2^2 + \norm{\Delta_K}_2^2\bigr) + 2 L_K^2\,\nu_G\norm{\Delta_K}_2\Bigr)^{\!1/2}.
+\end{equation}
+\end{theorem}
+\begin{proof}
+Since $\Scal^p U=U K_k^p$ has sheets $U^{(p+1)},\dots,U^{(k)}$ (with $U^{(m)}=0$ because $K_k^k=0$), $(K_k^p)^T K_k^p=(\Scal^p U)^T(\Scal^p U)$ equals $\sum_{b=p+1}^k(U^{(b)})^T U^{(b)}$. Interchanging the sums over $0\le p\le k-1$ and $p+1\le b\le k$ gives
+\[
+  \sum_{b=1}^k\sum_{p=0}^{b-1}(U^{(b)})^T U^{(b)} = \sum_{b=1}^k b\,(U^{(b)})^T U^{(b)} = U^T\bigl(\diag(1,\dots,m)\otimes I_N\bigr)U,
+\]
+proving~\eqref{eq:LK-identity}. For any symmetric $B\in\R^{k\times k}$ and unit $v\in\R^k$, $|v^T\sum_{p=0}^{k-1}(K_k^p)^T B K_k^p v|$ is bounded above by $\norm{B}_2\sum_{p=0}^{k-1}\norm{K_k^p v}_2^2\le L_K\norm{B}_2$. Applying this bound to~\eqref{eq:stein-G} gives $\norm{G}_2\le L_K\nu_G$; applying it to~\eqref{eq:stein-EE} with $\norm{K_k}_2\le 1$ yields
+\[
+  \norm{E}_2^2 \le L_K\bigl(\norm{E^{(1)}}_2^2 + 2\norm{G}_2\norm{\Delta_K}_2 + \norm{\Delta_K}_2^2\bigr),
+\]
+which implies the deterministic Stein bound~\eqref{eq:stein-ub} after substituting $\norm{G}_2\le L_K\nu_G$.
+\end{proof}
+
+\Cref{thm:LK} isolates the exact conditional mechanism behind mild horizon growth: whenever a trajectory satisfies $L_K\le C_L r_{\max}$ ($r_{\max}\ge 1$ the largest ghost multiplicity), $\norm{E^{(1)}}_2\le c_1 u\norm{A}_2$, $\norm{\Delta_K}_2\le c_\Delta u\norm{A}_2$, and $\nu_G\le c_G u\norm{A}_2$, \eqref{eq:stein-ub} yields the explicit linear bound $\alpha_{\mathrm{opt}}\le r_{\max}\,u\norm{A}_2\sqrt{C_L(c_1^2+c_\Delta^2)+2C_L^2 c_G c_\Delta}$. Empirically (\cref{tab:stein-growth}), sheet localization~\cite[Theorem~5.8]{Knyazev2026} keeps $L_K$ closely aligned with $r_{\max}\approx\norm{Q_k}_2^2\ll k$, while proving unconditional $u\norm{A}_2$ bounds on $\norm{\Delta_K}_2$ and $\nu_G$ together with a complete cluster partition for $L_K$ remains open.
+
+\section{Summation-by-parts formal sensitivity analysis}\label{sec:tv}
+To examine why empirical runs grow even more slowly than $L_K$---roughly near $O(\sqrt{r_{\max}})$ in \cref{tab:stein-growth}---we analyze the formal sensitivity of the local-orthogonality component $G_H(\eta):=\sum_{p=0}^{k-1}(K_k^p)^T\Gamma_k^T H_k(\eta)\Gamma_k K_k^p$ inside~\eqref{eq:stein-G} for fixed $(K_k,\Gamma_k)$ and freely varied $\eta\in\R^k$, with telescoping $H_k(\eta)=\diag(\eta_\ell-\eta_{\ell-1})$ ($\eta_0:=0$).
+
+\begin{theorem}[Summation-by-parts sensitivity characterization]\label{thm:tv}
+For~fixed $(K_k,\Gamma_k)$ and each unit $v\in\R^k$, set $s_\ell(v):=\sum_{p=0}^{k-1}\bigl((\Gamma_k K_k^p v)_\ell\bigr)^2$ ($1\le\ell\le k$) and $\TV(s(v)):=\sum_{\ell=1}^{k-1}|s_\ell(v)-s_{\ell+1}(v)|+s_k(v)$. Then every $\eta\in\R^k$ obeys
+\begin{equation}\label{eq:sbp}
+\begin{gathered}
+  v^T G_H(\eta) v = \sum_{\ell=1}^{k-1}\eta_\ell\bigl(s_\ell(v)-s_{\ell+1}(v)\bigr) + \eta_k s_k(v),\\
+  \max_{\norm{\eta}_\infty\le 1}\norm{G_H(\eta)}_2 = \max_{\norm{v}_2=1}\TV(s(v)).
+\end{gathered}
+\end{equation}
+\end{theorem}
+\begin{proof}
+Expanding $v^T G_H(\eta)v=\sum_{\ell=1}^k(\eta_\ell-\eta_{\ell-1})s_\ell(v)$ with $\eta_0=0$ and grouping by $\eta_\ell$ yields the first identity in~\eqref{eq:sbp}. Maximizing over $\eta\in[-1,1]^k$ for fixed $v$ attains $\TV(s(v))$ via $\eta_\ell=\mathrm{sign}(s_\ell(v)-s_{\ell+1}(v))$ ($\eta_k=+1$); maximizing over unit $v$ establishes the second identity of~\eqref{eq:sbp}.
+\end{proof}
+
+Although constant local-orthogonality bias ($\eta_\ell\equiv c$) cancels across the interior, in our single-precision runs (\cref{tab:stein-growth}) $s_\ell(v)$ oscillates across ghost births so the formal free-sign multiplier $\max_{\norm{v}=1}\TV(s(v))$ grows linearly with $r_{\max}$ while actual $\norm{G_H}_2/\norm{\eta}_\infty$ grows much more slowly. Two algebraic caveats show that \cref{thm:tv} is a fixed-$(K_k,\Gamma_k)$ sensitivity identity rather than a universal IEEE-rounding lower bound: first, for the formal $N=1$ trajectory $A=[\lambda]\ne 0$, $q_j\equiv 1$, $T_k=\lambda I_k+\varepsilon(J_k+J_k^T)$ ($\beta_k=\varepsilon>0$), one has $K_k=J_k$, $\Gamma_k=I_k-J_k$, and $L_K=r_{\max}=k$, yet $\max_{\norm{v}=1}\TV(s(v))=\norm{I_k-J_k}_2^2=4\cos^2(\frac{\pi}{2k+1})<4$; second, for $N=2$ with alternating $q_\ell=e_1,e_2,\dots$ ($k=2r$), $\max\TV(s(v))\ge 4r-2$ whereas actual $\eta_\ell=\beta_\ell q_\ell^T q_{\ell+1}\equiv 0$, and in general $G=G_H+G_{M_F}$ may experience cancellation. Thus rounding-sign decorrelation across ghost births (cf.~\cite[Section~2.8, pp.~48--49]{Higham2002}) offers a plausible candidate mechanism awaiting a realizable rounding analysis.
+
+\section{Numerical verification}\label{sec:num}
+The script \texttt{verify\_\allowbreak stein\_\allowbreak horizon\_\allowbreak growth.py} verifies \cref{lem:universal,thm:stein,thm:LK,thm:tv} on the IEEE binary32 Strako\v{s} horizon sweep ($N=16$, $\rho=0.8$, $k\in\{16,32,64,128\}$) and the $24$-step diagonal benchmark of~\cite[Section~7.1]{Knyazev2026}. Across all five runs, floating-point diagnostics of~\eqref{eq:DeltaK-SE}, \eqref{eq:stein-G}, and~\eqref{eq:LK-identity} fall in $[6.6\times 10^{-16},\,1.1\times 10^{-13}]$, and~\eqref{eq:stein-EE} holds to $[2.8\times 10^{-19},\,5.8\times 10^{-18}]$. In \cref{tab:stein-growth}, $L_K$ matches $r_{\max}$ (and $\norm{Q_k}_2^2$) closely, the computable Stein bound~\eqref{eq:stein-ub} stays within $2.4\times$--$10.5\times$ of $\alpha_{\mathrm{opt}}$ up to $k=8N$, and a deterministic multi-start eigen-ascent estimate for $\max_{\norm{v}=1}\TV(s(v))$ grows much faster than $\norm{G_H}_2/\norm{\eta}_\infty$.
+
+\begin{table}[tbp]
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{3.0pt}
+  \caption{Floating-point verification of \cref{thm:stein,thm:LK,thm:tv} on the IEEE binary32 benchmarks of~\cite[Section~7.1]{Knyazev2026} ($u=2^{-24}$, $\norm{A}_2=100$, reproduced by \texttt{verify\_\allowbreak stein\_\allowbreak horizon\_\allowbreak growth.py}): expected sheet depth $L_K$ versus $\norm{Q_k}_2^2$, $\alpha_{\mathrm{opt}}=\norm{E}_2$, computable Stein bound~\eqref{eq:stein-ub} (rounded upward) with ratio to $\alpha_{\mathrm{opt}}$, actual $\norm{G_H}_2/\norm{\eta}_\infty$, and multi-start ascent value for $\max_{\norm{v}=1}\TV(s(v))$.}
+  \label{tab:stein-growth}
+  \begin{tabular}{@{}lccccccc@{}}
+    \toprule
+    Benchmark ($k$) & $\norm{Q_k}_2^2$ & $L_K$ & $\alpha_{\mathrm{opt}}$ & Stein~\eqref{eq:stein-ub} & Ratio & $\norm{G_H}_2/\norm{\eta}_\infty$ & $\TV(s(v))$ \\
+    \midrule
+    Strako\v{s} ($16$)  & $2.00$  & $2.00$  & $1.7\!\cdot\!10^{-5}$ & $4.2\!\cdot\!10^{-5}$ & $2.4\times$  & $1.34$ & $5.33$ \\
+    Strako\v{s} ($32$)  & $4.00$  & $4.00$  & $4.8\!\cdot\!10^{-5}$ & $2.1\!\cdot\!10^{-4}$ & $4.3\times$  & $2.43$ & $15.32$ \\
+    Strako\v{s} ($64$)  & $8.10$  & $8.00$  & $7.2\!\cdot\!10^{-5}$ & $4.2\!\cdot\!10^{-4}$ & $5.7\times$  & $4.45$ & $32.29$ \\
+    Strako\v{s} ($128$) & $17.00$ & $17.00$ & $1.1\!\cdot\!10^{-4}$ & $1.2\!\cdot\!10^{-3}$ & $10.5\times$ & $4.35$ & $78.19$ \\
+    \midrule
+    24-step ($24$)      & $4.00$  & $4.00$  & $2.0\!\cdot\!10^{-5}$ & $8.0\!\cdot\!10^{-5}$ & $3.9\times$  & $3.18$ & $14.64$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\bibliographystyle{siamplain}
+\bibliography{stein_horizon_growth}
+\end{document}
