@@ -1,0 +1,277 @@
+% Standalone Companion Technical Note — Stiefel Parametrization and SDP Tighter Lifts
+\documentclass[final,onefignum,onetabnum]{siamart250211}
+
+\usepackage{amsfonts,amssymb,mathtools,booktabs,microtype,xurl}
+\setlength{\emergencystretch}{1.5em}
+\relpenalty=10000
+\binoppenalty=10000
+
+\newsiamremark{remark}{Remark}
+\crefname{remark}{Remark}{Remarks}
+\Crefname{remark}{Remark}{Remarks}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Hh}{\mathcal{H}}
+\newcommand{\Acal}{\mathcal{A}}
+\newcommand{\Bcal}{\mathcal{B}}
+\newcommand{\Scal}{\mathcal{S}}
+\newcommand{\Vcal}{\mathcal{V}}
+\newcommand{\Tb}{\underline{T}_k}
+\newcommand{\norm}[1]{\left\lVert #1 \right\rVert}
+\newcommand{\ip}[2]{\left\langle #1, #2 \right\rangle}
+\newcommand{\eps}{\varepsilon}
+\DeclareMathOperator{\spec}{spec}
+\DeclareMathOperator{\dist}{dist}
+\DeclareMathOperator{\ran}{range}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\col}{col}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\triu}{triu}
+\DeclareMathOperator{\tr}{tr}
+
+\newcommand{\TheTitle}{Stiefel Parametrization, Exact Semidefinite Characterization, and Certified Tighter Lifted Backward-Error Realizations}
+\newcommand{\TheShortTitle}{Stiefel and SDP characterization of lifted Lanczos bases}
+\newcommand{\TheAuthors}{A. V. Knyazev}
+
+\headers{\TheShortTitle}{\TheAuthors}
+\title{\TheTitle}
+\author{Andrew V. Knyazev\thanks{Department of Mathematical and Statistical Sciences, University of Colorado Denver, Denver, CO 80217-3364, USA (\email{andrew.knyazev@ucdenver.edu}). Companion technical note to~\cite{Knyazev2026}.}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+In the lifted backward-error analysis of unreorthogonalized symmetric Lanczos, Davis's symmetric completion on Paige and Chen's stacked basis attains the minimal perturbation norm for that fixed basis, yet leaves a gap above model-independent Krylov singular-value lower bounds. We resolve whether tighter core-aligned realizations exist on the same core Hilbert space. First,~we parametrize all lifted isometries on the leading sheets compatible with the uniform block-sum observation map via the Stiefel manifold, splitting the residual orthogonally into a fixed physical residual and a free dark-subspace residual; an explicit two-dimensional realization beats Paige and Chen's lift at identical observation norm and is proved globally optimal for every feasible budget via an explicit semidefinite dual. Second,~we characterize the global minimum backward error over all admissible frames and core-aligned observation maps by an exact finite-dimensional semidefinite program with a weak-duality certificate. Whenever the spectrum has at least two distinct eigenvalues, a trace-minimal optimal Gram tuple drops rank in every eigenspace, proving that Paige and Chen's fixed block-sum map on the leading sheets attains the global minimum with zero gap; conversely, preserving the exact unilateral sheet shift with this map uniquely fixes Paige and Chen's frame. Third,~we prove quantitative large-budget convergence to the tridiagonal-only minimum, sharpening to an inverse-square rate when positive, with a sharp zero-residual witness. Finally,~high-precision primal--dual certification on single-precision benchmarks cuts the backward error by over half, tightening the twenty-four-step ratio from two and a half to within eight percent of the Krylov floor.
+\end{abstract}
+
+\begin{keywords}
+Lanczos algorithm, backward error analysis, Stiefel manifold, semidefinite programming, primal--dual certification, Davis completion, operator dilation
+\end{keywords}
+
+\begin{MSCcodes}
+65F15, 65G50, 15A18, 15A42, 47A20, 90C22
+\end{MSCcodes}
+
+\section{Introduction and the lift-dependence gap}\label{sec:intro}
+Let $A=A^T\in\R^{N\times N}$ ($N\ge 2$) be nonzero with distinct eigenvalues $\lambda_1<\dots<\lambda_s$ ($1\le s\le N$), orthogonal spectral projections $\Pi_1,\dots,\Pi_s$ ($\sum_{i=1}^s\Pi_i=I_N$), and eigenspaces $\Vcal_i:=\ran\Pi_i$ of dimensions $m_i:=\rank\Pi_i\ge 1$. Consider a nonterminated $k$-step trajectory ($k\ge 1$) with unit-norm columns $Q=[q_1,\dots,q_m]\in\R^{N\times m}$ ($m:=k+1$), prefix $Q_k:={Q(:,1:k)}$, unreduced symmetric tridiagonal $T_k\in\R^{k\times k}$ ($\beta_1,\dots,\beta_k>0$), extended matrix $\Tb:=\col(T_k,\beta_k e_k^T)\in\R^{m\times k}$, and physical residual $F:=AQ_k-Q\Tb\in\R^{N\times k}$. \mbox{Following}~\cite[Definition~2.1]{Knyazev2026}, on $\Hh_0:=\ell^2(\N)\otimes\R^N$ with core $\Acal_0:=I_{\ell^2}\otimes A$ and projections $E_i^{(0)}:=I_{\ell^2}\otimes\Pi_i$, a triple $(\Bcal,\Phi_+,D)$ is an admissible lifted self-adjoint backward-error realization of norm $\alpha\ge 0$ for $(T_k,Q)$ if $\Bcal=\Bcal^*$, $\norm{\Bcal}_2\le 1$, $\Phi_+:\R^m\to\Hh_0$ is an isometry ($\Phi_+^*\Phi_+=I_m$) with prefix $\Phi_k:={\Phi_+(:,1:k)}$ obeying $(\Acal_0+\alpha\Bcal)\Phi_k=\Phi_+\Tb$, and $D:\Hh_0\to\R^N$ is bounded with $D\Phi_+=Q$ and $D E_i^{(0)}=\Pi_i D$ ($1\le i\le s$).
+
+On the leading $m$ sheets with $A_0:=I_m\otimes A$, define $\Gamma:=(I_m+\triu(Q^T Q,1))^{-1}$, $K:=I_m-\Gamma$, the stacked matrix $U_+:=\col(Q\Gamma,\dots,Q\Gamma K^{m-1})\in\R^{Nm\times m}$ with prefix $U:={U_+(:,1:k)}$, Paige and Chen's lifted basis $\Phi_{\mathrm{opt}}:=\col(U_+,0,\dots)$, the lifted residual $E:=A_0 U-U_+\Tb$, and $\alpha_{\mathrm{opt}}:=\norm{E}_2$. With the block-sum observation map $D_{\mathrm{opt}}:\Hh_0\to\R^N$ ($\norm{D_{\mathrm{opt}}}_2=\kappa_{\mathrm{opt}}:=\sqrt{m}$, summing sheets $1,\dots,m$ and zero off them), Davis's symmetric completion~\cite[Existence Theorem, p.~3; central-corner formula, p.~6]{Davis1984} achieves $\alpha_{\mathrm{opt}}$, minimal over self-adjoint perturbations $\alpha\Bcal$ \emph{for fixed} $\Phi_{\mathrm{opt}}$~\cite[Theorem~3.1]{Knyazev2026}. On the other hand, setting $\underline{I}_k:=\col(I_k,0)\in\R^{m\times k}$, $\mu_{\mathrm{out}}:=\frac{1}{2}(\lambda_1+\lambda_s)$, $R_{\mathrm{out}}:=\frac{1}{2}(\lambda_s-\lambda_1)$, and (for $s\ge 2$) $\mu_i:=\frac{1}{2}(\lambda_i+\lambda_{i+1})$ and $R_i:=\frac{1}{2}(\lambda_{i+1}-\lambda_i)$ ($1\le i\le s-1$), every admissible lifted realization obeys the Krylov singular-value floor of~\cite[Theorem~4.1]{Knyazev2026}, given by
+\begin{equation}\label{eq:sv-floor}
+\begin{aligned}
+  \alpha \ge \underline\alpha_{\mathrm{sv}} := \max\Bigl\{&\lambda_{\max}(T_k)-\lambda_s,\;\lambda_1-\lambda_{\min}(T_k),\\
+  &\sigma_{\max}(\Tb-\mu_{\mathrm{out}}\underline{I}_k)-R_{\mathrm{out}},\;\max_{1\le i\le s-1}\bigl(R_i-\sigma_{\min}(\Tb-\mu_i\underline{I}_k)\bigr)\Bigr\}
+\end{aligned}
+\end{equation}
+(omitting the interior-gap maximum if $s=1$). Letting $T_j:={T_k(1:j,1:j)}$ denote the leading $j\times j$ principal submatrix ($1\le j\le k$), \eqref{eq:sv-floor} dominates the prefix Ritz floor $\underline\alpha_{\mathrm{Ritz}}:=\max_{1\le j\le k}\max_{T_j y=\theta y,\,\norm{y}_2=1}(\dist(\theta,\spec A)-\beta_j|e_j^T y|)$. Across the benchmarks of~\cite[Section~7]{Knyazev2026}, $\alpha_{\mathrm{opt}}$ still exceeds $\underline\alpha_{\mathrm{sv}}$ by $1.12\times$--$4.70\times$.
+
+A natural question raised in~\cite{Knyazev2026} is whether alternative core-aligned realizations $(\Bcal,\Phi_+,D)$ at moderate $\norm{D}_2$ beat $\alpha_{\mathrm{opt}}$. We answer this affirmatively by combining Davis's norm-preserving completion~\cite{Davis1984}, Douglas's majorization--factorization principle~\cite[Theorem~1, pp.~413, 415]{Douglas1966}, and finite Naimark-type spectral-Gram dilation into a simultaneous constrained optimization theorem for the recorded Lanczos data. In Section~\ref{sec:stiefel}, we parametrize all $m$-sheet lifts for fixed $D_{\mathrm{opt}}$ via the Stiefel manifold and exhibit an explicit two-dimensional beat. In Section~\ref{sec:sdp}, we establish an exact finite-dimensional semidefinite program (SDP) over a compact Gram-tuple domain, prove a zero-gap minimal-sheet attainment corollary showing that fixed $D_{\mathrm{opt}}$ on $m$ sheets already attains the global optimum at $\kappa=\sqrt{m}$ whenever $s\ge 2$, establish a rigidity proposition showing that any strict improvement at fixed $D_{\mathrm{opt}}$ must relax the unilateral sheet shift of $\Phi_{\mathrm{opt}}$, and provide an explicit weak-duality certificate proving global optimality of the two-dimensional example for all $\kappa\ge 1$. In Section~\ref{sec:kappa}, we derive quantitative large-$\kappa$ convergence rates (including an $O(\kappa^{-2})$ rate whenever $\alpha_{\mathrm{tri}}>0$ and a sharp zero-$F$ witness). In Section~\ref{sec:num}, we compute high-precision primal--dual certified SDP brackets and explicit minimal-sheet lifts on binary32 benchmarks.
+
+\section{Stiefel parametrization on \texorpdfstring{$m$}{m} sheets at \texorpdfstring{$\kappa=\sqrt{m}$}{kappa=sqrt(m)}}\label{sec:stiefel}
+Fix the leading $m$ sheets $\R^{Nm}$ with $A_0:=I_m\otimes A$ and the uniform block-sum observation map $D_{\mathrm{sum}}(z_1,\dots,z_m):=\sum_{b=1}^m z_b$ (extended by zero to tail sheets $b>m$, so $D_{\mathrm{sum}}=D_{\mathrm{opt}}$ with $\norm{D_{\mathrm{sum}}}_2=\sqrt{m}$ and $D_{\mathrm{sum}}(I_m\otimes\Pi_i)=\Pi_i D_{\mathrm{sum}}$). Put $\mathbf{1}_m:=(1,\dots,1)^T\in\R^m$, let $P_{\mathrm{dark}}\in\R^{m\times(m-1)}$ have orthonormal columns spanning $\mathbf{1}_m^\perp$ ($P_{\mathrm{dark}}^T P_{\mathrm{dark}}=I_{m-1}$, $P_{\mathrm{dark}}^T\mathbf{1}_m=0$), and set $A_{\mathrm{dark}}:=I_{m-1}\otimes A$. Since $Q$ has $m$ unit columns, $\norm{Q}_2\le\sqrt{m}$, so $C:=(I_m-\frac{1}{m}Q^T Q)^{1/2}\succeq 0$ with $C_k:={C(:,1:k)}$.
+
+\begin{theorem}[Finite-sheet Stiefel parametrization and orthogonal residual splitting]\label{thm:stiefel}
+Assume $(m-1)N\ge m$ (holding for every $k\ge 1$ and $N\ge 2$; otherwise pad with one unused tail sheet). A matrix $\Phi_+\in\R^{Nm\times m}$ satisfies $\Phi_+^T\Phi_+=I_m$ and $D_{\mathrm{sum}}\Phi_+=Q$ if and only if there exists a Stiefel isometry $W\in\R^{(m-1)N\times m}$ ($W^T W=I_m$) such that
+\begin{equation}\label{eq:stiefel-param}
+  \Phi_+(W) = \frac{1}{m}(\mathbf{1}_m\otimes Q) + (P_{\mathrm{dark}}\otimes I_N)\,W\,C.
+\end{equation}
+For every such $W$, the lifted residual $E(W):=A_0{\Phi_+(W)(:,1:k)}-\Phi_+(W)\Tb$ splits orthogonally between $\mathrm{span}\{\mathbf{1}_m\}\otimes\R^N$ and $\mathbf{1}_m^\perp\otimes\R^N$ as
+\begin{equation}\label{eq:E-split}
+\begin{gathered}
+  E(W) = \frac{1}{m}(\mathbf{1}_m\otimes F) + (P_{\mathrm{dark}}\otimes I_N)\,E_{\mathrm{dark}}(W),\\
+  E_{\mathrm{dark}}(W) := A_{\mathrm{dark}} W C_k - W C\Tb,
+\end{gathered}
+\end{equation}
+so its spectral norm satisfies
+\begin{equation}\label{eq:E-norm-split}
+  \alpha(W) := \norm{E(W)}_2 = \norm{\frac{1}{m}F^T F + E_{\mathrm{dark}}(W)^T E_{\mathrm{dark}}(W)}_2^{\!1/2}.
+\end{equation}
+Moreover, $G(W):={\Phi_+(W)(:,1:k)}^T E(W)$ is symmetric, so the symmetric completion argument in the proof of~\cite[Lemma~A.1]{Knyazev2026} (cf.~\cite[p.~6]{Davis1984}), which applies to every isometry with symmetric compressed residual, produces an admissible realization of exact norm $\alpha(W)$ and rank at most $2k$ on $(\Hh_0,\Acal_0)$ at the exact same observation norm $\kappa=\sqrt{m}$.
+\end{theorem}
+\begin{proof}
+The orthogonal matrix $U_{\mathrm{sh}}:=[m^{-1/2}\mathbf{1}_m,\;P_{\mathrm{dark}}]\in\R^{m\times m}$ splits $\R^{Nm}$ into bright and dark sheet blocks via $(U_{\mathrm{sh}}^T\otimes I_N)\Phi_+=\col(\Phi_{\mathrm{br}},\Phi_{\mathrm{dark}})$. Since~$D_{\mathrm{sum}}=\mathbf{1}_m^T\otimes I_N=\sqrt{m}(m^{-1/2}\mathbf{1}_m^T\otimes I_N)$, $D_{\mathrm{sum}}\Phi_+=Q$ is equivalent to $\Phi_{\mathrm{br}}=m^{-1/2}Q$. Then~$\Phi_+^T\Phi_+=I_m$ becomes $\Phi_{\mathrm{dark}}^T\Phi_{\mathrm{dark}}=I_m-\frac{1}{m}Q^T Q=C^2$, which holds if and only if $\Phi_{\mathrm{dark}}=WC$ for some isometry $W\in\R^{(m-1)N\times m}$ (when $C$ is singular, map $Cx\mapsto\Phi_{\mathrm{dark}}x$ isometrically on $\ran C$ and extend to $\R^m$ using $(m-1)N\ge m$), giving~\eqref{eq:stiefel-param}. Since~$A_0=I_m\otimes A$ commutes with $U_{\mathrm{sh}}\otimes I_N$, left-multiplying $E(W)$ by $U_{\mathrm{sh}}^T\otimes I_N$ gives $\col(m^{-1/2}F,\,E_{\mathrm{dark}}(W))$, proving~\eqref{eq:E-split} and~\eqref{eq:E-norm-split}. Finally,~$G(W)={\Phi_+(W)(:,1:k)}^T A_0{\Phi_+(W)(:,1:k)}-T_k$ is symmetric, so Davis's completion supplies a symmetric perturbation $\Delta(W)$ obeying $\Delta(W){\Phi_+(W)(:,1:k)}=-E(W)$ and $\norm{\Delta(W)}_2=\alpha(W)$.
+\end{proof}
+
+We now exhibit an explicit admissible data set where varying the dark component strictly beats Paige and Chen's lift even at $N=2, k=1$ and the same budget $\kappa=\kappa_{\mathrm{opt}}=\sqrt{2}$ (an orthogonal two-sheet rotation maps $D_\kappa$ of \cref{prop:2x2-beat} at $\kappa=\sqrt{2}$ to $D_{\mathrm{sum}}=[I_2,I_2]$ and commutes with $A_0$).
+
+\begin{proposition}[Closed-form realization strictly beating $\alpha_{\mathrm{opt}}$ at $\kappa=\kappa_{\mathrm{opt}}$]\label{prop:2x2-beat}
+For $N=2$, $k=1$ ($m=2$), $A=\diag(0,1)$, $Q=I_2$, $T_1=[0]$, and $\beta_1=1$, Paige and Chen's lift gives $\alpha_{\mathrm{opt}}=\norm{E}_2=1$ at $\kappa_{\mathrm{opt}}=\sqrt{2}$, while~\eqref{eq:sv-floor} gives $\underline\alpha_{\mathrm{sv}}=\sigma_{\max}(\Tb-\frac{1}{2}\underline{I}_1)-\frac{1}{2}=(\sqrt{5}-1)/2\approx 0.618$. Fix the principal branch $\theta:=\frac{1}{2}\arctan 2\in(0,\pi/4)$ (so $\cos(2\theta)=1/\sqrt{5}$, $\sin(2\theta)=2/\sqrt{5}$), set $u_1:=(\cos\theta,\sin\theta)^T$ and $u_2:=(-\sin\theta,\cos\theta)^T$, and for any $\kappa\ge 1$ define $D_\kappa:=[\kappa I_2,\,0]$ ($\norm{D_\kappa}_2=\kappa$, $D_\kappa E_i^{(0)}=\Pi_i D_\kappa$) and
+\[
+  \phi_1 := \col\!\bigl(\kappa^{-1}e_1,\;\sqrt{1-\kappa^{-2}}\,u_1\bigr),
+  \qquad
+  \phi_2 := \col\!\bigl(\kappa^{-1}e_2,\;\sqrt{1-\kappa^{-2}}\,u_2\bigr).
+\]
+Then Davis's completion yields an admissible realization of backward error
+\begin{equation}\label{eq:2x2-beat}
+  \alpha(\kappa) = \sqrt{\frac{1}{\kappa^2} + \left(1-\frac{1}{\kappa^2}\right)\frac{3-\sqrt{5}}{2}}.
+\end{equation}
+In particular, at $\kappa=\kappa_{\mathrm{opt}}=\sqrt{2}$ we obtain $\alpha(\sqrt{2})=\sqrt{(5-\sqrt{5})/4}\approx 0.831 < 1=\alpha_{\mathrm{opt}}$, while $\lim_{\kappa\to\infty}\alpha(\kappa)=\sqrt{(3-\sqrt{5})/2}=(\sqrt{5}-1)/2=\underline\alpha_{\mathrm{sv}}$.
+\end{proposition}
+\begin{proof}
+Direct evaluation gives $\norm{\phi_1}_2=\norm{\phi_2}_2=1$, $\ip{\phi_1}{\phi_2}=0$, $D_\kappa\phi_1=e_1$, $D_\kappa\phi_2=e_2$, and $E=A_0\phi_1-\phi_2$ equal to $\col(-\kappa^{-1}e_2,\,\sqrt{1-\kappa^{-2}}(Au_1-u_2))$. Since~$Au_1-u_2=(\sin\theta,\,\sin\theta-\cos\theta)^T$, evaluating $\norm{Au_1-u_2}_2^2=\frac{3}{2}-\frac{1}{2}\cos(2\theta)-\sin(2\theta)$ at $\theta=\frac{1}{2}\arctan 2$ yields $\frac{3-\sqrt{5}}{2}$, proving~\eqref{eq:2x2-beat}.
+\end{proof}
+
+\section{Exact finite-dimensional SDP characterization, minimal-sheet attainment, and duality}\label{sec:sdp}
+Minimizing the backward error globally over \emph{all} admissible lifts $(\Bcal,\Phi_+,D)$ on $(\Hh_0,\Acal_0)$ with $\norm{D}_2\le\kappa$---allowing both $\Phi_+$ and core-aligned $D$ to vary freely---reduces to an affine semidefinite program over a compact Gram-tuple domain, and a \emph{fixed, run-independent} observation map attains this global minimum. Set $C_i:=\lambda_i\underline{I}_k-\Tb\in\R^{m\times k}$ and $Q_i:=\Pi_i Q\in\R^{N\times m}$ ($1\le i\le s$).
+
+\begin{theorem}[Exact finite SDP for the global admissible class]\label{thm:sdp}
+For any finite budget $\kappa>0$, consider the affine semidefinite program
+\begin{equation}\label{eq:global-sdp}
+\begin{aligned}
+  t_\kappa := \min\Bigl\{\, t \;:\;& S_i = S_i^T\in\R^{m\times m},\quad \sum_{i=1}^s S_i = I_m,\\
+  & S_i \succeq \kappa^{-2} Q_i^T Q_i \;\;(1\le i\le s),\qquad \sum_{i=1}^s C_i^T S_i C_i \preceq t I_k \,\Bigr\}.
+\end{aligned}
+\end{equation}
+\textup{(i)}~\eqref{eq:global-sdp} is feasible if and only if $\kappa\ge\norm{Q}_2$. Whenever $\kappa\ge\norm{Q}_2$, the minimum $t_\kappa$ is attained, and $\sqrt{t_\kappa}$ equals the exact global minimum of $\alpha$ over all admissible realizations $(\Bcal,\Phi_+,D)$ on $(\Hh_0,\Acal_0)$ with $\norm{D}_2\le\kappa$.
+\textup{(ii)}~For every $\kappa\ge\norm{Q}_2$, this exact global minimum $\sqrt{t_\kappa}$ is attained on the leading $m+1$ sheets by the \emph{fixed, run-independent} observation map $D_\kappa:=\kappa(e_1^*\otimes I_N)$ ($\norm{D_\kappa}_2=\kappa$) with a perturbation of rank at most $2k$.
+\textup{(iii)}~Dropping the observation constraints $S_i\succeq\kappa^{-2}Q_i^T Q_i$ while retaining $S_i\succeq 0$ and $\sum_{i=1}^s S_i=I_m$ yields an SDP over a compact Gram-tuple domain whose attained minimum equals $\alpha_{\mathrm{tri}}^2$, where $\alpha_{\mathrm{tri}}$ is the infimal backward error over all self-adjoint perturbations of $\Acal_0$ reproducing $(T_k,\beta_k)$ alone (without observing $Q$, cf.\ Greenbaum's setting~\cite[Theorem~$1'$]{Greenbaum1989}). Furthermore, $t_\kappa$ is nonincreasing in $\kappa\ge\norm{Q}_2$ and $\lim_{\kappa\to\infty}\sqrt{t_\kappa}=\alpha_{\mathrm{tri}}$.
+\end{theorem}
+\begin{proof}
+(i)--(ii)~For any admissible $(\Bcal,\Phi_+,D)$ of norm $\alpha$ with $\norm{D}_2\le\kappa$, set $S_i:=\Phi_+^* E_i^{(0)}\Phi_+\succeq 0$. Then $\sum_{i=1}^s S_i=I_m$, and exact core alignment $Q_i=\Pi_i D\Phi_+=DE_i^{(0)}\Phi_+$ gives $\norm{Q_i x}_2^2\le\kappa^2\norm{E_i^{(0)}\Phi_+ x}_2^2=\kappa^2 x^T S_i x$ for every $x\in\R^m$, so $S_i\succeq\kappa^{-2}Q_i^T Q_i$ (the majorization condition of Douglas's lemma~\cite[Theorem~1, pp.~413, 415]{Douglas1966}). Since~$E:=\Acal_0\Phi_k-\Phi_+\Tb=\sum_{i=1}^s E_i^{(0)}\Phi_+ C_i$ has mutually orthogonal spectral components, $E^* E=\sum_{i=1}^s C_i^T S_i C_i\preceq\alpha^2 I_k$, proving $t_\kappa\le\alpha^2$. \mbox{Summing}~$S_i\succeq\kappa^{-2}Q_i^T Q_i$ gives $I_m\succeq\kappa^{-2}Q^T Q$, so feasibility requires $\kappa\ge\norm{Q}_2$; conversely, when $\kappa\ge\norm{Q}_2$, setting $S_1:=\kappa^{-2}Q_1^T Q_1+(I_m-\kappa^{-2}Q^T Q)$ and $S_i:=\kappa^{-2}Q_i^T Q_i$ ($i>1$) is feasible. Because the feasible Gram tuples $(S_i)_{i=1}^s$ form a closed subset of $\{S_i:0\preceq S_i\preceq I_m\}$ (compact) and $(S_i)\mapsto\lambda_{\max}(\sum_{i=1}^s C_i^T S_i C_i)$ is continuous, the minimum $t_\kappa$ is attained.
+
+Conversely, let $(S_i)_{i=1}^s$ attain $t_\kappa$ and put $X_i:=S_i-\kappa^{-2}Q_i^T Q_i\succeq 0$, so $\sum_{i=1}^s X_i=I_m-\kappa^{-2}Q^T Q$. Setting $\Hh_{\mathrm{dark},i}:=\mathrm{span}\{e_2,\dots,e_{m+1}\}\otimes\Vcal_i$, since $\dim(\Hh_{\mathrm{dark},i})=mm_i\ge m$, a finite Naimark-type spectral-Gram dilation chooses isometries $\widetilde{V}_i:\R^m\to\Hh_{\mathrm{dark},i}$ ($\widetilde{V}_i^*\widetilde{V}_\ell=\delta_{i\ell}I_m$, $D_\kappa\widetilde{V}_i=0$, $E_i^{(0)}\widetilde{V}_\ell=\delta_{i\ell}\widetilde{V}_\ell$) and sets
+\[
+  \Phi_+ := \frac{1}{\kappa}(e_1\otimes Q) + \sum_{i=1}^s \widetilde{V}_i X_i^{1/2}.
+\]
+Then $\Phi_+^*\Phi_+=\kappa^{-2}Q^T Q+\sum_{i=1}^s X_i=I_m$, $D_\kappa\Phi_+=Q$, $D_\kappa E_i^{(0)}=\Pi_i D_\kappa$, and $E=\Acal_0\Phi_k-\Phi_+\Tb=\kappa^{-1}(e_1\otimes F)+\sum_{i=1}^s\widetilde{V}_i X_i^{1/2} C_i$ has mutually orthogonal terms. Since $Q_i C_i=\Pi_i(AQ_k-Q\Tb)=\Pi_i F$ gives $\sum_{i=1}^s C_i^T Q_i^T Q_i C_i=F^T F$, we obtain
+\[
+  E^* E = \kappa^{-2}F^T F + \sum_{i=1}^s C_i^T X_i C_i = \sum_{i=1}^s C_i^T S_i C_i \preceq t_\kappa I_k.
+\]
+Since $\Phi_k^* E=\Phi_k^*\Acal_0\Phi_k-T_k$ is symmetric, the symmetric completion argument in the proof of~\cite[Lemma~A.1]{Knyazev2026} (cf.~\cite[p.~6]{Davis1984}) yields a rank-at-most-$2k$ perturbation of norm $\norm{E}_2=\sqrt{t_\kappa}$ on sheets $1,\dots,m+1$ (equality holds by minimality of $t_\kappa$).
+
+(iii)~Omitting $S_i\succeq\kappa^{-2}Q_i^T Q_i$ retains compactness of $\{S_i\succeq 0:\sum_i S_i=I_m\}$; realizing any optimal $(S_i^0)$ by $\widetilde{\Phi}_+:=\sum_{i=1}^s\widetilde{V}_i(S_i^0)^{1/2}$ in $m$ tail sheets and applying Davis's completion proves that $\alpha_{\mathrm{tri}}$ is attained and equals $\min\lambda_{\max}(\sum_i C_i^T S_i C_i)^{1/2}$. Monotonicity of $t_\kappa$ follows from nested feasible sets. For $\kappa\ge\norm{Q}_2$, introducing $C_\kappa:=(I_m-\kappa^{-2}Q^T Q)^{1/2}$, the feasible tuple $S_i^\kappa:=\kappa^{-2}Q_i^T Q_i+C_\kappa S_i^0 C_\kappa$ converges to $S_i^0$ as $\kappa\to\infty$, proving $\alpha_{\mathrm{tri}}^2\le t_\kappa\to\alpha_{\mathrm{tri}}^2$.
+\end{proof}
+
+Whenever $s\ge 2$, the extra sheet in \cref{thm:sdp}(ii) is in fact unnecessary: minimizing the residual trace over the optimal face forces every dark Gram block to drop rank by at least one, so the fixed $m$-sheet Paige and Chen observation map $D_{\mathrm{opt}}$ already attains the global optimum $\sqrt{t_{\sqrt{m}}}$ with zero gap.
+
+\begin{corollary}[Minimal-sheet attainment and zero-gap optimality of fixed $D_{\mathrm{opt}}$]\label{cor:nogap}
+Assume $s\ge 2$ (recall $\beta_k>0$). For any $\kappa\ge\norm{Q}_2$, let $R_\kappa:=I_m-\kappa^{-2}Q^T Q\succeq 0$ and $H_0:=\kappa^{-2}F^T F$. Every minimizer $(X_1^*,\dots,X_s^*)$ of the linear functional $\Psi(X):=\sum_{i=1}^s\tr(C_i^T X_i C_i)$ over the nonempty compact optimal face defined by $X_i\succeq 0$, $\sum_{i=1}^s X_i=R_\kappa$, and $H_0+\sum_{i=1}^s C_i^T X_i C_i\preceq t_\kappa I_k$ satisfies $\rank(X_i^*)\le m-1\le (m-1)m_i$ for every $1\le i\le s$. Consequently:
+\textup{(i)}~The global minimum $\sqrt{t_\kappa}$ of \cref{thm:sdp} is attained on the leading $m$ sheets (rather than $m+1$) by the fixed run-independent observation map $D_\kappa:=\frac{\kappa}{\sqrt{m}}(\mathbf{1}_m^T\otimes I_N)$. In~particular, at $\kappa=\sqrt{m}$, the Stiefel infimum $\inf_{W^T W=I_m}\alpha(W)$ at fixed $D_{\mathrm{opt}}=D_{\mathrm{sum}}$ (\cref{thm:stiefel}) equals $\sqrt{t_{\sqrt{m}}}$ identically.
+\textup{(ii)}~Setting $R_\infty:=I_m$ and $H_0:=0$ yields $\rank(S_i^*)\le m-1$ for a trace-minimal optimal tuple of the observation-free SDP, so $\alpha_{\mathrm{tri}}$ is attained on $k=m-1$ sheets.
+\end{corollary}
+\begin{proof}
+Suppose for contradiction that $\rank(X_i^*)=m$ (so $X_i^*\succ 0$) for some $i$. Because $s\ge 2$, choose $j\ne i$. Since~$C_j\in\R^{m\times k}$ with $m=k+1$, pick a unit vector $u_j\in\ker(C_j^T)\subset\R^m$. From $C_i-C_j=(\lambda_i-\lambda_j)\underline{I}_k$ with $\lambda_i\ne\lambda_j$, we have $C_i^T u_j=(\lambda_i-\lambda_j)\underline{I}_k^T u_j$. If $C_i^T u_j=0$, then $\underline{I}_k^T u_j=0$, forcing $u_j=\pm e_m$ and hence $0=C_j^T u_j=\mp\beta_k e_k$, contradicting $\beta_k>0$. Thus~$C_i^T u_j\ne 0$. Set~$\delta:=(u_j^T(X_i^*)^{-1}u_j)^{-1}>0$, $X_i':=X_i^*-\delta u_j u_j^T$, $X_j':=X_j^*+\delta u_j u_j^T$, and $X_\ell':=X_\ell^*$ for $\ell\notin\{i,j\}$. By Schur complement $X_i'\succeq 0$, while $X_j'\succeq 0$, $\sum_\ell X_\ell'=R_\kappa$, and
+\[
+  H_0+\sum_{\ell=1}^s C_\ell^T X_\ell' C_\ell = H_0+\sum_{\ell=1}^s C_\ell^T X_\ell^* C_\ell - \delta(C_i^T u_j)(C_i^T u_j)^T \preceq t_\kappa I_k,
+\]
+since $C_j^T u_j=0$. Thus~$(X_\ell')$ lies in the optimal face, yet $\Psi(X')=\Psi(X^*)-\delta\norm{C_i^T u_j}_2^2$, strictly less than $\Psi(X^*)$, a contradiction. Because $\rank(X_i^*)\le m-1\le (m-1)m_i$, factoring $X_i^*=F_i^T F_i$ with $F_i\in\R^{(m-1)m_i\times m}$ and placing $F_i$ inside $\mathbf{1}_m^\perp\otimes\Vcal_i$ (as in \cref{thm:stiefel}) realizes $\sqrt{t_\kappa}$ on $m$ sheets with $D_\kappa=\frac{\kappa}{\sqrt{m}}(\mathbf{1}_m^T\otimes I_N)$, giving (i); the same rank bound for $R_\infty=I_m$ realizes $\alpha_{\mathrm{tri}}$ on $k=m-1$ sheets, giving (ii).
+\end{proof}
+
+\cref{cor:nogap} shows that fixed $D_{\mathrm{opt}}$ on the leading $m$ sheets already attains the global optimum $\sqrt{t_{\sqrt{m}}}$, raising the natural question of which geometric structure of $\Phi_{\mathrm{opt}}$ is sacrificed when $\sqrt{t_{\sqrt{m}}}<\alpha_{\mathrm{opt}}$. The next proposition shows that preserving the exact unilateral sheet shift uniquely pins down $\Phi_{\mathrm{opt}}$. Let~$\Scal:\Hh_0\to\Hh_0$ denote the backward unilateral sheet shift $\Scal(z_1,z_2,\dots):=(z_2,z_3,\dots)$, and recall $R_Q:=\triu(Q^T Q,1)$, $\Gamma=(I_m+R_Q)^{-1}$, and $K=I_m-\Gamma$ (strictly upper triangular, so $K^m=0$).
+
+\begin{proposition}[Shift rigidity of Paige and Chen's frame]\label{prop:shift-rigidity}
+If a linear map $\Phi_+:\R^m\to\Hh_0$ satisfies both $\Scal\Phi_+=\Phi_+ K$ and $D_{\mathrm{opt}}\Phi_+=Q$ (where $D_{\mathrm{opt}}(z_1,z_2,\dots):=\sum_{b=1}^m z_b$ vanishes off sheets $1,\dots,m$), then necessarily
+\[
+  \Phi_+ = \Phi_{\mathrm{opt}} = \col(Q\Gamma,Q\Gamma K,\dots,Q\Gamma K^{m-1},0,\dots).
+\]
+\end{proposition}
+\begin{proof}
+Write $H\in\R^{N\times m}$ for the first sheet block of $\Phi_+$. By induction on $b\ge 1$, the shift identity $\Scal\Phi_+=\Phi_+ K$ forces sheet $b$ of $\Phi_+$ to equal $H K^{b-1}$. Since~$K^m=0$, sheets $b>m$ vanish. Recovery then yields $Q=D_{\mathrm{opt}}\Phi_+=\sum_{b=1}^m H K^{b-1}$, which equals $H(I_m-K)^{-1}=H\Gamma^{-1}$, whence $H=Q\Gamma$ and $\Phi_+=\Phi_{\mathrm{opt}}$.
+\end{proof}
+
+Consequently, any lift attaining $\alpha<\alpha_{\mathrm{opt}}$ at the same observation map $D_{\mathrm{opt}}$ must relax the exact shift relation $\Scal\Phi_+=\Phi_+ K$ and thus does not automatically inherit the shift-commutator tail formulas in terms of powers of $K$ from~\cite[Theorem~5.6 and Corollary~5.7]{Knyazev2026}, although every model-independent singular-value and rank-collapse inequality applies to all admissible realizations.
+
+To certify numerical SDP optima rigorously---and to establish analytic global optimality of \cref{prop:2x2-beat}---we record the explicit dual of~\eqref{eq:global-sdp}.
+
+\begin{proposition}[Explicit weak-duality certificate and global optimality of \cref{prop:2x2-beat}]\label{prop:dual}
+\textup{(a)}~For any $\kappa\ge\norm{Q}_2$ with $R_\kappa:=I_m-\kappa^{-2}Q^T Q$ and $H_0:=\kappa^{-2}F^T F$ (or $R_\infty:=I_m$ and $H_0:=0$ for $\alpha_{\mathrm{tri}}^2$), let $Z=Z^T\in\R^{k\times k}$ satisfy $Z\succeq 0$ and $\tr(Z)=1$, and let $Y=Y^T\in\R^{m\times m}$ satisfy $Y\preceq C_i Z C_i^T$ for every $1\le i\le s$. Then
+\begin{equation}\label{eq:sdp-dual}
+  t_L(Z,Y) := \tr(H_0 Z) + \tr(R_\kappa Y) \le t_\kappa.
+\end{equation}
+Moreover, whenever $\kappa>\norm{Q}_2$ (and for $\alpha_{\mathrm{tri}}^2$), $X_i:=s^{-1}R_\kappa\succ 0$ is strictly primal feasible, so strong duality holds and $\sup_{(Z,Y)} t_L(Z,Y)=t_\kappa$.
+
+\textup{(b)}~For the two-dimensional data of \cref{prop:2x2-beat}, the value~\eqref{eq:2x2-beat} equals the exact global minimum $\sqrt{t_\kappa}$ of~\eqref{eq:global-sdp} for every feasible budget $\kappa\ge 1$ (including $\kappa=1$).
+\end{proposition}
+\begin{proof}
+(a)~For any primal feasible $(X_i)_{i=1}^s$ with $X_i\succeq 0$, $\sum_i X_i=R_\kappa$, and $H_0+\sum_i C_i^T X_i C_i\preceq t I_k$, combining $Y\preceq C_i Z C_i^T$ with $Z\succeq 0$ and $\tr(Z)=1$ establishes the weak-duality chain
+\[
+  \tr(H_0 Z) + \tr(R_\kappa Y) = \tr(H_0 Z) + \sum_{i=1}^s \tr(X_i Y) \le \tr\!\Bigl[Z\Bigl(H_0+\sum_{i=1}^s C_i^T X_i C_i\Bigr)\Bigr] \le t.
+\]
+Taking the infimum over primal feasible $(t,(X_i))$ gives~\eqref{eq:sdp-dual}; Slater's condition at $X_i=s^{-1}R_\kappa\succ 0$ (with $t$ sufficiently large) gives strong duality when $\kappa>\norm{Q}_2$.
+
+(b)~For \cref{prop:2x2-beat}, set $h:=\kappa^{-2}\in[0,1]$, so $R_\kappa=(1-h)I_2$, $H_0=h$, and $M_i:=C_i C_i^T$ are $M_1=\begin{psmallmatrix}0&0\\0&1\end{psmallmatrix}$ and $M_2=\begin{psmallmatrix}1&-1\\-1&1\end{psmallmatrix}$. The matrix $M_1-M_2$ has eigenvalues $\ell_-:=(-1-\sqrt{5})/2$ and $\ell_+:=(-1+\sqrt{5})/2$; let $P_-$ be its orthogonal spectral projection onto the $\ell_-$-eigenspace. Setting $Z:=1$ and $Y:=M_2+\ell_- P_-$ gives $M_2-Y=-\ell_- P_-\succeq 0$ and $M_1-Y=\ell_+(I_2-P_-)\succeq 0$. Since~$\tr(Y)=\tr(M_2)+\ell_-=(3-\sqrt{5})/2$, \eqref{eq:sdp-dual} yields $t_\kappa\ge h+(1-h)(3-\sqrt{5})/2=\alpha(\kappa)^2$, matching~\eqref{eq:2x2-beat} for every $\kappa\ge 1$.
+\end{proof}
+
+\begin{remark}[Non-attainment at finite $\kappa$ and variable $D$]\label{rem:sdp-fin}
+Even~though $\lim_{\kappa\to\infty}\sqrt{t_\kappa}=\alpha_{\mathrm{tri}}$, the limit $\alpha_{\mathrm{tri}}$ need not be attained at any finite $\kappa$: for $A=\diag(0,1)$, $Q=I_2$, $T_1=[\frac{1}{2}]$, $\beta_1=\frac{1}{2}$, an exact tail frame gives $\alpha_{\mathrm{tri}}=0$, yet $F=(-\frac{1}{2},-\frac{1}{2})^T\ne 0$ forces $\alpha\ge\norm{F}_2/\kappa>0$ for every bounded $D$. Note~also that \cref{thm:sdp} imposes no prescribed lifted start $\phi_1=e_1\otimes q_1$. When $s=1$ (where \cref{cor:nogap} does not apply) or when a run-dependent map is preferred on $m$ sheets, any feasible tuple $(S_i)_{i=1}^s$ of~\eqref{eq:global-sdp} can still be realized on $m$ sheets by choosing isometries $V_i:\R^m\to\R^m\otimes\Vcal_i$ with mutually orthogonal spectral ranges (valid since $m m_i\ge m$), defining the frame $\Phi_+:=\sum_{i=1}^s V_i S_i^{1/2}$ and pseudoinverse square root $S_i^{\dagger/2}:=(S_i^\dagger)^{1/2}$, and setting the run-dependent observation map $D:=\sum_{i=1}^s Q_i S_i^{\dagger/2} V_i^*$: the inequalities $S_i\succeq\kappa^{-2}Q_i^T Q_i$ imply $\ker S_i\subseteq\ker Q_i$ and $\norm{Q_i S_i^{\dagger/2}}_2\le\kappa$~\cite[Theorem~1, pp.~413, 415]{Douglas1966}, ensuring $D\Phi_+=Q$, $D E_i^{(0)}=\Pi_i D$, and $\norm{D}_2\le\kappa$.
+\end{remark}
+
+\section{Quantitative large-\texorpdfstring{$\kappa$}{kappa} convergence to \texorpdfstring{$\alpha_{\mathrm{tri}}$}{alpha\_tri}}\label{sec:kappa}
+Complementing \cref{thm:sdp}(iii), we obtain an explicit quantitative rate at which core-aligned realizations approach the attained minimum $\alpha_{\mathrm{tri}}$ as $\kappa=\norm{D}_2$ grows.
+
+\begin{theorem}[Explicit convergence rate to $\alpha_{\mathrm{tri}}$]\label{thm:kappa}
+Set $\Hh_{\mathrm{tail}}:=\ell^2(\{2,3,\dots\})\otimes\R^N$ and $L:=\norm{A}_2+\norm{\Tb}_2$, and let $\widetilde{\Phi}_+:\R^m\to\Hh_{\mathrm{tail}}$ be a tail isometry attaining $\norm{\Acal_0\widetilde{\Phi}_k-\widetilde{\Phi}_+\Tb}_2=\alpha_{\mathrm{tri}}$ (\cref{thm:sdp}\textup{(iii)}). For every $\kappa>\norm{Q}_2$, setting $D_\kappa:=\kappa(e_1^*\otimes I_N)$, $C_\kappa:=(I_m-\kappa^{-2}Q^T Q)^{1/2}$ with leading $k$ columns $C_{\kappa,k}:={C_\kappa(:,1:k)}$, and the isometry $\Phi_+(\kappa):\R^m\to\R^N\oplus\Hh_{\mathrm{tail}}$ given by
+\begin{equation}\label{eq:kappa-lift}
+  \Phi_+(\kappa) := \col\!\left(\frac{1}{\kappa}Q,\; \widetilde{\Phi}_+\,C_\kappa\right)
+\end{equation}
+yields a core-aligned realization via Davis's completion whose backward error obeys
+\begin{equation}\label{eq:kappa-bound}
+  \alpha_{\mathrm{tri}} \le \alpha(\kappa) \le \left(\frac{\norm{F}_2^2}{\kappa^2} + \left(\alpha_{\mathrm{tri}} + L\,\frac{\norm{Q}_2^2}{\kappa^2}\right)^{\!2}\right)^{\!1/2}
+  \le \alpha_{\mathrm{tri}} + \frac{\norm{F}_2}{\kappa} + L\,\frac{\norm{Q}_2^2}{\kappa^2}.
+\end{equation}
+In particular, for any $\eps>0$, choosing $\kappa>\norm{Q}_2$ with $\kappa\ge 2\norm{F}_2/\eps$ and $\kappa\ge\norm{Q}_2\sqrt{2L/\eps}$ guarantees $\alpha(\kappa)\le\alpha_{\mathrm{tri}}+\eps$. Moreover, whenever $\alpha_{\mathrm{tri}}>0$, the middle bound in~\eqref{eq:kappa-bound} sharpens to the pure inverse-square rate
+\begin{equation}\label{eq:kappa-bound-pos}
+  0 \le \alpha(\kappa) - \alpha_{\mathrm{tri}} \le \frac{L\norm{Q}_2^2 + \norm{F}_2^2/(2\alpha_{\mathrm{tri}})}{\kappa^2}.
+\end{equation}
+\end{theorem}
+\begin{proof}
+One has $\Phi_+(\kappa)^*\Phi_+(\kappa)=\kappa^{-2}Q^T Q+C_\kappa^2=I_m$ and $D_\kappa\Phi_+(\kappa)=Q$. \mbox{Writing}~$C_\kappa=I_m-\Delta C_\kappa$ gives $0\preceq\Delta C_\kappa\preceq\bigl(1-\sqrt{1-\norm{Q}_2^2/\kappa^2}\bigr)I_m\preceq(\norm{Q}_2^2/\kappa^2)I_m$. On~$\R^N\oplus\Hh_{\mathrm{tail}}$, the residual $\Acal_0\Phi_k(\kappa)-\Phi_+(\kappa)\Tb$ splits orthogonally into $\kappa^{-1}F$ and
+\[
+  \Acal_0\widetilde{\Phi}_+ C_{\kappa,k} - \widetilde{\Phi}_+ C_\kappa\Tb = (\Acal_0\widetilde{\Phi}_k-\widetilde{\Phi}_+\Tb) - \Acal_0\widetilde{\Phi}_+{\Delta C_\kappa(:,1:k)} + \widetilde{\Phi}_+\Delta C_\kappa\Tb,
+\]
+of spectral norm at most $\alpha_{\mathrm{tri}}+L\norm{\Delta C_\kappa}_2$; summing squares and using $\sqrt{a^2+b^2}\le a+b$ gives~\eqref{eq:kappa-bound} and the stated sufficient thresholds on $\kappa$. When $\alpha_{\mathrm{tri}}>0$, setting $c:=L\norm{Q}_2^2/\kappa^2\ge 0$ yields
+\[
+  \sqrt{(\alpha_{\mathrm{tri}}+c)^2+\frac{\norm{F}_2^2}{\kappa^2}}
+  \le \alpha_{\mathrm{tri}}+c+\frac{\norm{F}_2^2}{2(\alpha_{\mathrm{tri}}+c)\kappa^2}
+  \le \alpha_{\mathrm{tri}}+c+\frac{\norm{F}_2^2}{2\alpha_{\mathrm{tri}}\kappa^2},
+\]
+which establishes~\eqref{eq:kappa-bound-pos}.
+\end{proof}
+
+\begin{remark}[Sharpness of both rate terms in~\eqref{eq:kappa-bound}]\label{rem:r2-witness}
+In a genuine exact Lanczos run ($F=0$ \emph{and} $Q^T Q=I_m$), $Q$ itself already provides an admissible realization with $\alpha=0$ at $\kappa=1$. However, the weaker scalar conditions $(F=0,\,\alpha_{\mathrm{tri}}=0)$ alone do not imply $\alpha(\kappa)=0$ at finite $\kappa$, and both rate terms in~\eqref{eq:kappa-bound} are independently sharp. First,~in the Remark~\ref{rem:sdp-fin} example, $\alpha_{\mathrm{tri}}=0$ while $F\ne 0$ forces $\alpha(\kappa)\ge\norm{F}_2/\kappa=1/(\sqrt{2}\kappa)=\Omega(\kappa^{-1})$. Second,~for $A=\diag(-\frac{1}{2},2,3)$, $k=1$, $T_1=[0]$, $\beta_1=1$, $q_1=(\sqrt{32/35},0,\sqrt{3/35})^T$, and $q_2=Aq_1$, both columns have unit norm, $F=0$, and $q_1^T q_2=-\frac{1}{5}$ ($\norm{Q}_2=\sqrt{6/5}$), while the orthonormal pair $u_1=(\sqrt{4/5},\sqrt{1/5},0)^T$, $u_2=Au_1$ certifies $\alpha_{\mathrm{tri}}=0$. Yet putting $f(t):=(t+\frac{1}{2})(t-2)=t^2-\frac{3}{2}t-1$ yields $f(\Acal_0)=\frac{7}{2}E_3^{(0)}\succeq 0$, so any admissible realization with residual $e:=\Acal_0\phi_1-\phi_2$ ($\norm{e}_2\le\alpha$) obeys $\frac{3}{10\kappa^2}\le\frac{7}{2}\norm{E_3^{(0)}\phi_1}_2^2=\ip{\phi_1}{f(\Acal_0)\phi_1}$, which equals $\ip{2\phi_2-\frac{3}{2}\phi_1}{e}+\norm{e}_2^2\le\frac{5}{2}\alpha+\alpha^2$; solving this quadratic inequality yields
+\[
+  \alpha(\kappa) \ge \frac{\sqrt{25+24/(5\kappa^2)}-5}{4} = \Omega(\kappa^{-2}) > 0
+\]
+for every finite $\kappa\ge\sqrt{6/5}$, proving that the $O(\kappa^{-2})$ contribution in~\eqref{eq:kappa-bound} cannot in general be dropped even when $F=0$ and $\alpha_{\mathrm{tri}}=0$.
+\end{remark}
+
+\section{Certified primal--dual SDP computation, Stiefel optimization, and numerical verification}\label{sec:num}
+We verify our results through two complementary computational routes implemented in \texttt{verify\_\allowbreak stiefel\_\allowbreak tighter\_\allowbreak lifts.py}.
+
+\paragraph{Direct Stiefel optimization at fixed $D_{\mathrm{opt}}$}
+Assume $C\succ 0$ (extending a partial isometry on $\ran C$ if $C$ is singular) and initialize at Paige and Chen's dark factor $W_0:=(P_{\mathrm{dark}}^T\otimes I_N)U_+ C^{-1}$. For any full-column-rank matrix $X\in\R^{(m-1)N\times m}$ with thin SVD $X=U_X\Sigma_X V_X^T$, define its polar factor $W(X):=X(X^T X)^{-1/2}=U_X V_X^T$ in $\R^{(m-1)N\times m}$, the residual Gram matrix $H(W):=\frac{1}{m}F^T F+E_{\mathrm{dark}}(W)^T E_{\mathrm{dark}}(W)$, and the smooth Schatten-$2p$ surrogate $\varphi_p(X):=\bigl(\tr(H(W(X))^p)\bigr)^{1/(2p)}$ ($p=10$) on the positive-residual domain $H(W(X))\ne 0$. Letting $\nabla_W\varphi_p$ be the Euclidean gradient with respect to $W$, setting $M:=U_X^T(\nabla_W\varphi_p)V_X$ and $\sigma:=\diag(\Sigma_X)$, and letting $\oslash$ denote entrywise division, the exact chain rule through the polar retraction is
+\[
+  \nabla_X\varphi_p = U_X\bigl((M-M^T)\oslash(\sigma\mathbf{1}_m^T+\mathbf{1}_m\sigma^T)\bigr)V_X^T + (I-U_X U_X^T)(\nabla_W\varphi_p)V_X\Sigma_X^{-1}V_X^T.
+\]
+Running L-BFGS-B (\texttt{maxiter=400}, \texttt{ftol=1e-15}, \texttt{gtol=1e-12}) produces an explicit $m$-sheet feasible candidate $\alpha(W_*)$ (where $W_*$ denotes the returned polar factor). Because the finite-$p$ Schatten norm satisfies $\norm{E}_2\le\varphi_p\le k^{1/(2p)}\norm{E}_2$ and L-BFGS-B terminates at its iteration limit without a dual bound, $\alpha(W_*)$ is a feasible upper-bound candidate rather than a certified global optimum.
+
+\paragraph{SVD-congruence preconditioned primal--dual SDP certification}
+For binary32 Lanczos trajectories, $t_\kappa=\alpha^2\sim 10^{-14}\norm{A}_2^2$, so unscaled float64 SDP formulations suffer $10^{14}$ dynamic range. To restore $O(1)$ scaling of both primal blocks and dual slacks, let $C_i=U_i\col(\Sigma_i,0)V_i^T$ be the full SVD of $C_i\in\R^{m\times k}$ ($\Sigma_i=\diag(\sigma_{i,1},\dots,\sigma_{i,k})$), pick a scale $\tau>0$, and apply the diagonal congruence $B_i:=D_i U_i^T$ with $D_i:=\diag\bigl(\min(1,\tau/\sigma_{i,1}),\dots,\min(1,\tau/\sigma_{i,k}),1\bigr)$. In variables $(Z,\widehat{Y})$ with $\widehat{Y}:=Y/\tau^2$, each dual constraint $Y\preceq C_i Z C_i^T$ becomes $B_i\widehat{Y} B_i^T\preceq M_i Z M_i^T$, where $M_i:=\col(\tau^{-1}D_{i,1:k}\Sigma_i V_i^T,\,0)$ has entries bounded by $1$ and exact zero last row. We solve this preconditioned dual via \texttt{CLARABEL} (\texttt{CVXPY}) across a short schedule of scale multipliers $\tau/\tau_0$ ($\tau_0:=\underline\alpha_{\mathrm{sv}}$ when positive), project each dual candidate strictly to feasibility via positive-part subtraction $Y_{\mathrm{feas}}:=Y-\sum_{i=1}^s(Y-C_i Z C_i^T)_+$, and extract rank-at-most-$(m-1)$ primal factors $F_i:=\widehat{X}_{i,\mathrm{tr}}^{1/2} B_i$ directly in the congruence basis (dropping the smallest barrier-noise eigenvalue of the dual LMI multiplier $\widehat{X}_i$ and rescaling by $R_\kappa^{1/2}(\sum_i F_i^T F_i)^{-1/2}$ to avoid $\sqrt{\eps_{\mathrm{mach}}}\norm{A}_2$ cancellation). Finally, to eliminate float64 roundoff ambiguity, we independently certify both endpoints $\sqrt{t_L}$ and $\sqrt{t_U}$ in $40$-digit \texttt{mpmath} arithmetic from the exact binary64 benchmark data: strict dual positivity $Z\succ 0$ and $C_i Z C_i^T-Y_{\mathrm{feas}}\succ 0$ ($1\le i\le s$) is verified by $40$-digit Cholesky factorization ($\min\lambda_{\min}\ge 1.1\times 10^{-18}$, $|\tr Z-1|=0$), and primal Gram equality holds to $\norm{\sum_i F_i^T F_i-R_\kappa}_F\le 2.0\times 10^{-39}$, before conservatively rounding outward to binary64.
+
+\paragraph{Numerical verification}
+The script first verifies \cref{prop:dual}(b) across the values $\kappa\in\{1,\sqrt{2},2,5,\infty\}$ (matching~\eqref{eq:2x2-beat} to $10^{-11}$ on both endpoints, with explicit $2$-sheet lifts for finite $\kappa$ and $1$-sheet lift for $\kappa=\infty$) and Remark~\ref{rem:r2-witness} across $\kappa\in\{2,5,10,\infty\}$ (confirming $F=0$, $\alpha_{\mathrm{tri}}=0$, and certified $\sqrt{t_\kappa}$ equal to $3.5\times 10^{-2}$, $4.9\times 10^{-3}$, and $1.2\times 10^{-3}$, exceeding the analytic $\Omega(\kappa^{-2})$ floor). It~then evaluates two IEEE binary32 trajectories whose columns are normalized in binary64: an auxiliary diagonal run ($N=6$, $k=10$, $A=\diag(1,2,3,5,10,20)$, NumPy seed $2026$) and the $24$-step recorded benchmark of~\cite[Section~7.1]{Knyazev2026} ($N=12$, $k=24$, seed $20261116$, loaded from \texttt{data/\allowbreak lanczos\_\allowbreak recorded\_\allowbreak run.npz}). \cref{tab:stiefel-sdp} summarizes the certified brackets in units of $10^{-6}$ (conservatively rounded outward to three decimals so all strict inequalities remain visible) with float64 lift diagnostics from the pinned run; complete values, certificate hashes, NPZ provenance, and platform/BLAS metadata are recorded in \texttt{stiefel\_\allowbreak tighter\_\allowbreak lifts\_\allowbreak verification.json} (the displayed float64 lift diagnostics and $\underline\alpha_{\mathrm{sv}}$ values are measured diagnostics from that run, not platform-independent bounds).
+
+\begin{table}[tbp]
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{2.2pt}
+  \caption{Certified primal--dual SDP brackets ($40$-digit \texttt{mpmath} Cholesky-verified, in units of $10^{-6}$, conservatively rounded outward) and explicit $m$-sheet fixed-$D_{\mathrm{opt}}$ lift diagnostics (\texttt{verify\_\allowbreak stiefel\_\allowbreak tighter\_\allowbreak lifts.py}): Paige--Chen $\alpha_{\mathrm{opt}}$, floating-point Krylov floor $\underline\alpha_{\mathrm{sv}}$~\eqref{eq:sv-floor}, L-BFGS-B candidate $\alpha(W_*)$, certified brackets for $\sqrt{t_{\sqrt{m}}}$ and $\alpha_{\mathrm{tri}}$, and float64 admissibility diagnostics of the SDP-constructed $m$-sheet fixed-$D_{\mathrm{opt}}$ lift $\Phi_+$ attaining the upper endpoint of $\sqrt{t_{\sqrt{m}}}$.}
+  \label{tab:stiefel-sdp}
+  \begin{tabular}{@{}lccccccc@{}}
+    \toprule
+    & \multicolumn{5}{c}{Backward errors (units of $10^{-6}$)} & \multicolumn{2}{c}{Lift diagnostics} \\
+    \cmidrule(lr){2-6}\cmidrule(l){7-8}
+    Run ($\kappa$) & $\alpha_{\mathrm{opt}}$ & $\underline\alpha_{\mathrm{sv}}$ & $\alpha(W_*)$ & Cert.\ $\sqrt{t_{\sqrt{m}}}$ & Cert.\ $\alpha_{\mathrm{tri}}$ & $\|\Phi_+^T\Phi_+-I\|_2$ & $\|D_{\mathrm{opt}}\Phi_+-Q\|_2$ \\
+    \midrule
+    $N{=}6,k{=}10$ ($\sqrt{11}$) & $4.639$ & $2.042$ & $2.150$ & $[2.134,\,2.140]$ & $[2.073,\,2.075]$ & $8.3\!\cdot\!10^{-15}$ & $2.7\!\cdot\!10^{-16}$ \\
+    24-step ($5.0$)              & $20.185$ & $8.089$ & $8.976$ & $[8.724,\,8.731]$ & $[8.705,\,8.709]$ & $6.1\!\cdot\!10^{-15}$ & $4.2\!\cdot\!10^{-16}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+On the $24$-step benchmark at fixed $\kappa=5.0$, the SDP-constructed $25$-sheet fixed-$D_{\mathrm{opt}}$ lift (\cref{cor:nogap}) reduces $\alpha$ by $56.7\%$ (from $2.0\times 10^{-5}$ to $8.7\times 10^{-6}$, outperforming the direct Schatten-$20$ L-BFGS-B candidate $9.0\times 10^{-6}$ at $55.5\%$ reduction; see \cref{tab:stiefel-sdp} for three-decimal values) and tightens the bracket over $\underline\alpha_{\mathrm{sv}}$ from $2.50\times$ down to $[1.078,1.080]\times$ (float64 lift diagnostics $\le 6.1\times 10^{-15}$, compression symmetry diagnostic $2.7\times 10^{-13}$). On $N=6, k=10$, the explicit $11$-sheet fixed-$D_{\mathrm{opt}}$ lift reduces $\alpha$ by $53.9\%$ (tightening $2.27\times$ down to $[1.045,1.048]\times$, compression symmetry diagnostic $6.6\times 10^{-14}$). Consistent with \cref{prop:shift-rigidity}, Paige and Chen's stacked basis obeys $\norm{\Scal\Phi_{\mathrm{opt}}-\Phi_{\mathrm{opt}}K}_2=0$ to machine precision whereas the tighter SDP-constructed fixed-$D_{\mathrm{opt}}$ lifts break the unilateral shift with $\norm{\Scal\Phi_+-\Phi_+ K}_2=1.63$ ($N=6,k=10$) and $1.80$ ($24$-step). All four SDP brackets close to within $0.03\%$--$0.23\%$ relative duality gap and rigorously separate the two sources of residual margin above $\underline\alpha_{\mathrm{sv}}$: on $N=6, k=10$, the observation-free floor $\alpha_{\mathrm{tri}}$ exceeds $\underline\alpha_{\mathrm{sv}}$ by $1.5\%$--$1.6\%$ while observing $Q$ at $\kappa=\sqrt{11}$ adds a larger $2.9\%$--$3.2\%$ penalty; conversely, on the $24$-step run, $\alpha_{\mathrm{tri}}$ strictly exceeds $\underline\alpha_{\mathrm{sv}}$ by $7.6\%$--$7.7\%$ while observing $Q$ at $\kappa=5.0$ adds only $0.19\%$--$0.30\%$. Notably, the certified dual matrix $Z$ on the $24$-step run places non-negligible weight on three directions ($0.975, 0.018, 0.006$, accounting for $99.98\%$ of $\tr Z=1$), demonstrating that the certified $7.6\%$--$7.7\%$ excess of $\alpha_{\mathrm{tri}}$ over the single-gap singular-value floor~\eqref{eq:sv-floor} is intrinsic to $(A,\Tb)$ rather than an artifact of observing $Q$ and is witnessed by a higher-rank dual certificate. Constructing closed-form lifts matching $\sqrt{t_{\sqrt{m}}}$ at $\kappa=\sqrt{m}$ remains open.
+
+\bibliographystyle{siamplain}
+\bibliography{stiefel_tighter_lifts}
+\end{document}
