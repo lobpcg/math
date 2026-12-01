@@ -50,6 +50,37 @@ class TestBackwardErrorBundle(unittest.TestCase):
                         count += 1
         self.assertEqual(count, 54)
 
+        # Verify strict local data resolution (must fail on missing file without parent fallback)
+        with self.assertRaises(FileNotFoundError):
+            vbl._data_path("nonexistent_file_must_fail.npz")
+
+        # Verify preserved Suite 5 reference trajectory
+        s5_ref = vbl._data_path("suite5_sparse_ref.npz")
+        self.assertEqual(s5_ref.parent, ROOT / "data")
+        with np.load(s5_ref) as sd5:
+            self.assertEqual(sd5["Qhat"].shape, (2000, 61))
+            self.assertEqual(sd5["alpha"].shape, (60,))
+            self.assertEqual(sd5["beta"].shape, (60,))
+
+        # Verify all 36 rescaled Suite 2 arrays match unit-scale A, eigenvalues, raw, alpha, beta
+        for fam in ["diagonal", "hadamard"]:
+            for n_val in [8, 16, 32]:
+                for p_bits in [11, 24, 53]:
+                    with np.load(vbl._data_path("comparison_data", f"{fam}_n{n_val}_p{p_bits}_e0.npz")) as b0:
+                        A0 = b0["A"].astype(np.float64)
+                        lam0 = b0["eigenvalues"].astype(np.float64)
+                        raw0 = b0["raw"].astype(np.float64)
+                        al0 = b0["alpha"].astype(np.float64)
+                        be0 = b0["beta"].astype(np.float64)
+                    for exp_a in [-20, 20]:
+                        sc = float(2.0**exp_a)
+                        with np.load(vbl._data_path("comparison_data", f"{fam}_n{n_val}_p{p_bits}_e{exp_a}.npz")) as bs:
+                            self.assertTrue(np.array_equal(bs["A"].astype(np.float64) / sc, A0))
+                            self.assertTrue(np.array_equal(bs["eigenvalues"].astype(np.float64) / sc, lam0))
+                            self.assertTrue(np.array_equal(bs["raw"].astype(np.float64), raw0))
+                            self.assertTrue(np.array_equal(bs["alpha"].astype(np.float64) / sc, al0))
+                            self.assertTrue(np.array_equal(bs["beta"].astype(np.float64) / sc, be0))
+
     def test_sha256_manifest(self):
         manifest = ROOT / "SHA256SUMS.txt"
         self.assertTrue(manifest.is_file(), "SHA256SUMS.txt missing")
@@ -99,7 +130,7 @@ class TestBackwardErrorBundle(unittest.TestCase):
             self.skipTest("PyMuPDF (fitz) not installed")
 
         with fitz.open(ROOT / "simax_backward_error_lanczos.pdf") as doc:
-            self.assertEqual(doc.page_count, 20)
+            self.assertEqual(doc.page_count, 22)
 
         for fig in ("horizon_and_spectra.pdf", "ghost_sheet_structure.pdf"):
             with fitz.open(ROOT / fig) as doc:
@@ -131,6 +162,12 @@ class TestBackwardErrorBundle(unittest.TestCase):
             "11/10000000",
         )
         self.assertLess(s1["cor33_exact_alpha_coupling"]["norm_N0T_phim"], 1.0)
+        bc = s1["ball_certificates"]
+        self.assertGreater(bc["norm_N0T_phim_lo"], 0.36)
+        self.assertLess(bc["norm_N0T_phim_hi"], 0.38)
+        self.assertGreater(bc["alpha_star_gap20_35_lb"], 8.08e-6)
+        self.assertLess(bc["alpha_opt_hi"], 2.019e-5)
+        self.assertLess(bc["ratio_alpha_opt_over_alpha_star_ub"], 2.50)
 
         s2 = self.saved["suite2_full_54_sweep"]
         self.assertEqual(s2["total_runs"], 54)
@@ -140,9 +177,23 @@ class TestBackwardErrorBundle(unittest.TestCase):
         s3 = self.saved["suite3_100digit_balanced_operators"]
         self.assertEqual(sorted(s3.keys()), ["diagonal", "hadamard"])
 
+        s7_simple = [
+            c
+            for grp in ("benchmark_24", "repeated_s12_k40", "strakos_N16_k128")
+            for c in self.saved["suite7_ghost_structure"][grp]["clusters"]
+            if c["m_i"] == 1
+        ]
+        self.assertGreaterEqual(len(s7_simple), 7)
+        for c in s7_simple:
+            self.assertGreater(c["bright_unif_overlap"], 0.99999)
+            self.assertLessEqual(c["sin_w1_cC"], c["sin_w1_cC_bnd"] + 1e-13)
+
         s8_k15 = self.saved["suite8_block_lanczos"]["repeated_p2_k15"]
         self.assertEqual(s8_k15["alpha_pmin_certified_rational"], "7/10000000")
         self.assertLess(s8_k15["alpha_opt"], s8_k15["norm_Delta0"])
+        s8_vw = self.saved["suite8_block_lanczos"]["variable_width_3_2_1_1"]
+        self.assertTrue(s8_vw["exact_rational_identities_verified"])
+        self.assertEqual(s8_vw["terminal_block_B3_B2_B1"], ["1/500", "1/125", "1/50"])
 
     def test_live_fast_suites_match_saved_json(self):
         s1 = vbl.run_suite1_benchmark()
@@ -165,6 +216,8 @@ class TestBackwardErrorBundle(unittest.TestCase):
         self.assertAlmostEqual(
             s5["alpha_opt"], self.saved["suite5_large_sparse_matrix_free"]["alpha_opt"], places=12
         )
+        self.assertTrue(s5["live_run_identities_verified"])
+        self.assertTrue(s8["variable_width_3_2_1_1"]["exact_rational_identities_verified"])
         self.assertAlmostEqual(
             s6["strakos_N24_k48"]["alpha_opt"],
             self.saved["suite6_challenging_and_horizon"]["strakos_N24_k48"]["alpha_opt"],

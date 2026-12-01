@@ -8,17 +8,19 @@ eight verification & experimental suites for the lifted self-adjoint backward-er
 framework A = A_0 + alpha B on H_0 = ell^2(N) otimes R^N:
 
   Suite 1: 24-step binary32 benchmark (Theorem 3.1, Remark 3.2, Corollary 3.3
-           continuous-spectrum coupling, Theorems 4.1-4.2 with 60-digit Ritz/SV
-           and exact rational P_min lower bounds, and Chen Delta_0 comparison).
+           continuous-spectrum coupling, outward ball-arithmetic certificates via
+           mpmath.iv, Theorems 4.1-4.2 with 60-digit Ritz/SV and exact rational
+           P_min lower bounds, and Chen Delta_0 comparison).
   Suite 2: Full 18-configuration (54-trajectory) multi-precision sweep (Diagonal
-           and dense Hadamard, N in {8,16,32}, k=2N, p in {11,24,53},
-           a in {2^-20,1,2^20}), verifying linear precision scaling, Davis vs.
-           Chen Delta_0, and two-sided brackets [alpha_sv, alpha_opt].
+           and dense Hadamard, N in {8,16,32}, k=2N, simulated binary significands
+           p in {11,24,53} with unbounded exponent, a in {2^-20,1,2^20}), verifying
+           precision scaling, Davis vs. Chen Delta_0, and two-sided brackets.
   Suite 3: Independent 100-digit reorthogonalized Lanczos verification directly
            on the finite lifted operators for N=8, k=16, p=24 (Diagonal & Hadamard).
   Suite 4: Observable ghost deduplication vs. closely spaced physical doublet.
   Suite 5: Large-N (N=2000, k=60, sparse tridiagonal) matrix-free reduced k x k
-           Gram evaluation of alpha_opt avoiding the 122,000 x 60 lifted matrix E.
+           Gram evaluation of alpha_opt on preserved reference data (data/suite5_sparse_ref.npz)
+           plus live newly-generated binary32 identity verification.
   Suite 6: Four challenging binary32 spectra (Greenbaum-Strakos graded, symmetric
            indefinite, Wilkinson W_21^+, exact repeated eigenvalues s=12 < N=20
            with exact rational P_min at k=15 < N) and Strakos N=16 horizon sweep
@@ -26,10 +28,12 @@ framework A = A_0 + alpha B on H_0 = ell^2(N) otimes R^N:
   Suite 7: Lifted ghost-eigenvector geometry (Section 5: Lemma 5.1 sharpened
            quadratic trapping, Theorems 5.2-5.3 bright/dark splitting, Corollary 5.4
            squared bright SV comparison, Theorems 5.6-5.11 sheet-shift commutator,
-           r-sheet saturation, squared-norm conservation, and SVD extraction).
-  Suite 8: Variable-block binary32 Lanczos (p=2, Section 6: Theorem 6.1 minimal
+           r-sheet saturation, squared-norm conservation, signed bright overlap,
+           right-singular-vector recovery bound, and SVD extraction).
+  Suite 8: Width-2 binary32 block Lanczos (p=2, Section 6: Theorem 6.1 minimal
            lift, 60-digit & exact rational block P_min lower bound, and Theorem 6.2
-           balanced q-sheet saturation for multiplicity m_i=2).
+           balanced q-sheet saturation for multiplicity m_i=2) plus an exact
+           rational variable-width deflation check at widths (3, 2, 1, 1).
 
 Generates the two pure-vector PDF manuscript figures in the script directory:
   - horizon_and_spectra.pdf  (Figure 1)
@@ -63,19 +67,18 @@ DATA_DIR = OUT_DIR / "data"
 
 
 def _data_path(*parts):
-    """Resolve preserved trajectory input files locally from ./data/ first."""
+    """Resolve preserved trajectory input files strictly from local ./data/."""
     candidates = [
         DATA_DIR / parts[-1],
         DATA_DIR.joinpath(*parts),
         OUT_DIR.joinpath(*parts),
-        OUT_DIR.parent.joinpath(*parts),
     ]
     for cand in candidates:
         if cand.exists():
             return cand
     raise FileNotFoundError(
-        f"Required trajectory data file not found: {'/'.join(parts)} "
-        f"(searched {DATA_DIR})"
+        f"Required local trajectory data file not found: {'/'.join(parts)} "
+        f"(searched {DATA_DIR} and {OUT_DIR})"
     )
 
 
@@ -596,6 +599,209 @@ def mp_matrix_free_E_and_raw(A_np, Qhat_np, alpha_np, beta_np, d_star_mode="dmax
 # ---------------------------------------------------------------------------
 # Suite 1: 24-step binary32 benchmark (Theorems 3.3, 4.3, 4.5)
 # ---------------------------------------------------------------------------
+def _iv_ldlt_spd(A_iv):
+    """Rigorous symmetric LDL^T check in outward interval arithmetic (mp.iv).
+    Returns (L, D) if every pivot lower endpoint D[i].a > 0, certifying SPD.
+    """
+    n = A_iv.rows
+    L = mp.iv.matrix(n, n)
+    D = [None] * n
+    for i in range(n):
+        L[i, i] = mp.iv.mpf(1)
+        s = A_iv[i, i]
+        for j in range(i):
+            s -= L[i, j] * L[i, j] * D[j]
+        if not (s.a > 0):
+            return None, None
+        D[i] = s
+        for r in range(i + 1, n):
+            t = A_iv[r, i]
+            for j in range(i):
+                t -= L[r, j] * L[i, j] * D[j]
+            L[r, i] = t / D[i]
+    return L, D
+
+
+def _iv_ldlt_quad(L, D, h_iv):
+    """Rigorous interval enclosure of h^T A^{-1} h = sum_i y_i^2 / D_i via L y = h."""
+    n = len(D)
+    y = [None] * n
+    for i in range(n):
+        s = h_iv[i]
+        for j in range(i):
+            s -= L[i, j] * y[j]
+        y[i] = s
+    tot = mp.iv.mpf(0)
+    for i in range(n):
+        tot += (y[i] * y[i]) / D[i]
+    return tot
+
+
+def certify_benchmark_ball_bounds(lam_np, Qhat_np, alpha_np, beta_np, v_top_E, w_gap, dps=60):
+    """Outward ball-arithmetic (mp.iv) certification on the stored 24-step benchmark:
+      1. Encloses d = ||E||_2^2 via Rayleigh witness + interval LDL SPD check.
+      2. Encloses ||N_0^* phi_25||_2^2 = h^T (d I - G^2)^{-1} h at both endpoints,
+         certifying 0.36 < ||N_0^* phi_25||_2 < 0.38 < 1 (Corollary 3.3(ii)).
+      3. Certifies alpha_* >= alpha_sv > 8.08e-6 via a trial vector in gap (20, 35),
+         yielding 8.08e-6 < alpha_* <= alpha_opt < 2.019e-5 and alpha_opt / alpha_* < 2.50.
+    """
+    N, m = Qhat_np.shape
+    k = m - 1
+
+    def _f2iv(fr):
+        return mp.iv.mpf(fr.numerator) / mp.iv.mpf(fr.denominator)
+
+    old_iv_dps = mp.iv.dps
+    mp.iv.dps = dps
+    try:
+        with mp.workdps(dps + 20):
+            lam_iv = [_f2iv(F(float(x))) for x in lam_np]
+            al_iv = [_f2iv(F(float(x))) for x in alpha_np]
+            be_iv = [_f2iv(F(float(x))) for x in beta_np]
+
+            Q_iv = mp.iv.matrix(N, m)
+            for j in range(m):
+                col = [_f2iv(F(float(Qhat_np[i, j]))) for i in range(N)]
+                nrm = mp.iv.sqrt(sum(c * c for c in col))
+                for i in range(N):
+                    Q_iv[i, j] = col[i] / nrm
+
+            R_iv = mp.iv.matrix(m, m)
+            for i in range(m):
+                for j in range(i + 1, m):
+                    R_iv[i, j] = sum(Q_iv[r, i] * Q_iv[r, j] for r in range(N))
+
+            Gam_iv = mp.iv.matrix(m, m)
+            for col_j in range(m):
+                for i in range(col_j, -1, -1):
+                    s = mp.iv.mpf(1) if i == col_j else mp.iv.mpf(0)
+                    for p in range(i + 1, col_j + 1):
+                        s -= R_iv[i, p] * Gam_iv[p, col_j]
+                    Gam_iv[i, col_j] = s
+
+            K_iv = mp.iv.matrix(m, m)
+            for i in range(m):
+                for j in range(i + 1, m):
+                    K_iv[i, j] = -Gam_iv[i, j]
+
+            QG = Q_iv * Gam_iv
+            blocks_iv = [QG]
+            for _ in range(1, m):
+                blocks_iv.append(blocks_iv[-1] * K_iv)
+
+            Tb_iv = mp.iv.matrix(m, k)
+            for j in range(k):
+                Tb_iv[j, j] = al_iv[j]
+                if j + 1 < k:
+                    Tb_iv[j, j + 1] = be_iv[j]
+                    Tb_iv[j + 1, j] = be_iv[j]
+            Tb_iv[k, k - 1] = be_iv[k - 1]
+
+            M_EE = mp.iv.matrix(k, k)
+            G_iv = mp.iv.matrix(k, k)
+            h_iv = [mp.iv.mpf(0)] * k
+            for b in range(m):
+                Ub = blocks_iv[b]
+                Ub_Tb = Ub * Tb_iv
+                Eb = mp.iv.matrix(N, k)
+                for i in range(N):
+                    li = lam_iv[i]
+                    for j in range(k):
+                        Eb[i, j] = li * Ub[i, j] - Ub_Tb[i, j]
+                Ub_k = mp.iv.matrix(N, k)
+                for i in range(N):
+                    for j in range(k):
+                        Ub_k[i, j] = Ub[i, j]
+                M_EE += Eb.T * Eb
+                G_iv += Ub_k.T * Eb
+                for p in range(k):
+                    s_h = mp.iv.mpf(0)
+                    for i in range(N):
+                        s_h += Eb[i, p] * Ub[i, k]
+                    h_iv[p] += s_h
+
+            for p in range(k):
+                for q in range(p + 1, k):
+                    avg_ee = (M_EE[p, q] + M_EE[q, p]) / 2
+                    M_EE[p, q] = avg_ee
+                    M_EE[q, p] = avg_ee
+                    avg_g = (G_iv[p, q] + G_iv[q, p]) / 2
+                    G_iv[p, q] = avg_g
+                    G_iv[q, p] = avg_g
+
+            v_iv = [_f2iv(F(float(x))) for x in v_top_E]
+            den = sum(x * x for x in v_iv)
+            num = mp.iv.mpf(0)
+            for p in range(k):
+                for q in range(k):
+                    num += v_iv[p] * M_EE[p, q] * v_iv[q]
+            d_ray = num / den
+            d_lo = mp.mpf(d_ray.a)
+            d_hi = mp.mpf(d_ray.b) * (mp.mpf(1) + mp.mpf("1e-7"))
+
+            A_chk = mp.iv.matrix(k, k)
+            for p in range(k):
+                for q in range(k):
+                    A_chk[p, q] = (mp.iv.mpf(d_hi) if p == q else mp.iv.mpf(0)) - M_EE[p, q]
+            L_chk, _ = _iv_ldlt_spd(A_chk)
+            assert L_chk is not None, "Ball-arithmetic SPD upper bound check on E^T E failed"
+
+            alpha_opt_lo = mp.iv.sqrt(mp.iv.mpf(d_lo)).a
+            alpha_opt_hi = mp.iv.sqrt(mp.iv.mpf(d_hi)).b
+
+            G2_iv = G_iv * G_iv
+            M_lo = mp.iv.matrix(k, k)
+            M_hi = mp.iv.matrix(k, k)
+            for p in range(k):
+                for q in range(k):
+                    M_lo[p, q] = (mp.iv.mpf(d_lo) if p == q else mp.iv.mpf(0)) - G2_iv[p, q]
+                    M_hi[p, q] = (mp.iv.mpf(d_hi) if p == q else mp.iv.mpf(0)) - G2_iv[p, q]
+            L_lo, D_lo = _iv_ldlt_spd(M_lo)
+            L_hi, D_hi = _iv_ldlt_spd(M_hi)
+            assert L_lo is not None and L_hi is not None, "Ball-arithmetic SPD check on d I - G^2 failed"
+            q_hi = _iv_ldlt_quad(L_lo, D_lo, h_iv)
+            q_lo = _iv_ldlt_quad(L_hi, D_hi, h_iv)
+            n0_lo = mp.iv.sqrt(mp.iv.mpf(q_lo.a)).a
+            n0_hi = mp.iv.sqrt(mp.iv.mpf(q_hi.b)).b
+
+            w_iv = [_f2iv(F(float(x))) for x in w_gap]
+            mu_iv = _f2iv(F(55, 2))
+            R_gap_iv = _f2iv(F(15, 2))
+            res_iv = [mp.iv.mpf(0)] * m
+            for i in range(m):
+                s = mp.iv.mpf(0)
+                for j in range(k):
+                    val = Tb_iv[i, j] - (mu_iv if i == j else mp.iv.mpf(0))
+                    s += val * w_iv[j]
+                res_iv[i] = s
+            sigma_ub = mp.iv.sqrt(sum(r * r for r in res_iv) / sum(x * x for x in w_iv))
+            alpha_star_lb = (R_gap_iv - sigma_ub).a
+            ratio_ub = (mp.iv.mpf(alpha_opt_hi) / mp.iv.mpf(alpha_star_lb)).b
+
+            assert n0_lo > mp.mpf("0.36") and n0_hi < mp.mpf("0.38")
+            assert alpha_star_lb > mp.mpf("8.08e-6")
+            assert alpha_opt_hi < mp.mpf("2.019e-5")
+            assert ratio_ub < mp.mpf("2.50")
+
+            return {
+                "dps": dps,
+                "alpha_opt_lo": float(alpha_opt_lo),
+                "alpha_opt_hi": float(alpha_opt_hi),
+                "norm_N0T_phim_lo": float(n0_lo),
+                "norm_N0T_phim_hi": float(n0_hi),
+                "alpha_star_gap20_35_lb": float(alpha_star_lb),
+                "ratio_alpha_opt_over_alpha_star_ub": float(ratio_ub),
+                "certified_bounds": {
+                    "norm_N0T_phim_in_0p36_0p38": True,
+                    "alpha_star_gt_8p08e-6": True,
+                    "alpha_opt_lt_2p019e-5": True,
+                    "ratio_lt_2p50": True,
+                },
+            }
+    finally:
+        mp.iv.dps = old_iv_dps
+
+
 def run_suite1_benchmark():
     data = np.load(_data_path("lanczos_recorded_run.npz"))
     lam_np = data["eigenvalues"].astype(np.float64)
@@ -809,9 +1015,19 @@ def run_suite1_benchmark():
     cor33_info = {
         "norm_N0T_phim": n0_phim,
         "gamma_m": gamma_m_val,
+        "L_tail_truncation": L_tail,
         "legendre_exact_alpha_rel_norm_err": cor33_leg_norm_err,
         "fullband_cheb2_rel_norm_err": cor33_fullband_norm_err,
+        "note": "40-site finite-truncation floating-point norm checks; infinite-operator AC spectrum follows from Corollary 3.3(ii) via the ball-certified ||N_0^* phi_25||_2 < 1.",
     }
+
+    # Independent outward ball-arithmetic certification (mp.iv) on stored 24-step data
+    _, _, Vt_E = np.linalg.svd(E, full_matrices=False)
+    M_gap_20_35 = Tbar_np - 27.5 * np.vstack([np.eye(k), np.zeros((1, k))])
+    _, _, Vt_gap = np.linalg.svd(M_gap_20_35, full_matrices=False)
+    ball_certs = certify_benchmark_ball_bounds(
+        lam_np, Qhat_np, alpha_np, beta_np, Vt_E[0, :], Vt_gap[-1, :], dps=60
+    )
 
     F_Q_norm2 = float(np.linalg.norm(F_Q, 2))
     F_hat_norm2 = float(np.linalg.norm(F_hat, 2))
@@ -850,6 +1066,7 @@ def run_suite1_benchmark():
         "kappa_raw_opt_dmax": kappa_raw_opt_dmax,
         "kappa_raw_opt_uniform": kappa_raw_opt_unif,
         "cor33_exact_alpha_coupling": cor33_info,
+        "ball_certificates": ball_certs,
         "normalized_balanced": {
             "kappa_b": kappa_b,
             "alpha_bal_norm2": alpha_bal_norm,
@@ -918,7 +1135,14 @@ def run_suite2_full_54_sweep():
                     A_s = sd["A"].astype(np.float64)
                     a_scale = float(2.0**exp_a)
                     if exp_a == 0:
-                        base_arrays[(fam, n_val, p_bits)] = (Qhat_s, al_s, be_s)
+                        base_arrays[(fam, n_val, p_bits)] = (A_s, lam_s, Qhat_s, al_s, be_s)
+                    else:
+                        A0_ref, lam0_ref, Qhat0_ref, al0_ref, be0_ref = base_arrays[(fam, n_val, p_bits)]
+                        assert np.array_equal(A_s / a_scale, A0_ref)
+                        assert np.array_equal(lam_s / a_scale, lam0_ref)
+                        assert np.array_equal(Qhat_s, Qhat0_ref)
+                        assert np.array_equal(al_s / a_scale, al0_ref)
+                        assert np.array_equal(be_s / a_scale, be0_ref)
                     ks = len(al_s)
                     ms = ks + 1
                     d_s = np.linalg.norm(Qhat_s, axis=0)
@@ -958,10 +1182,8 @@ def run_suite2_full_54_sweep():
                             dps=dps_use,
                         )
                     elif p_bits == 53 and exp_a != 0:
-                        Qhat0, al0, be0 = base_arrays[(fam, n_val, p_bits)]
-                        assert np.array_equal(Qhat_s, Qhat0)
-                        assert np.array_equal(al_s / a_scale, al0)
-                        assert np.array_equal(be_s / a_scale, be0)
+                        # Exact power-of-two rescaling of A, eigenvalues, Qhat, alpha, beta
+                        # was asserted above; derive p=53 diagnostics by exact homogeneity.
                         ref = by_base_key[(fam, n_val, p_bits)]
                         alpha_opt = ref["alpha_opt"] * a_scale
                         delta0_norm2 = ref["delta0_norm2"] * a_scale
@@ -1083,6 +1305,7 @@ def run_suite2_full_54_sweep():
                         "kappa_raw_bal_dmax": kraw_bal_dmax,
                         "kappa_raw_bal_uniform": kraw_bal_unif,
                         "cert_frob_radius": cinfo.get("certified_radius"),
+                        "cert_frob_inherited_from_archive": bool(cinfo and cinfo.get("certified_radius") is not None),
                     }
                     rows.append(row)
                     if exp_a == 0:
@@ -1508,22 +1731,9 @@ def run_suite4_ghost_vs_doublet():
 # ---------------------------------------------------------------------------
 # Suite 5: Practical-value test 2 — Large-N sparse matrix-free certification
 # ---------------------------------------------------------------------------
-def run_suite5_large_sparse():
-    N = 2000
-    k = 60
-    m = k + 1
-    # Sparse symmetric tridiagonal matrix: discrete 1D Laplacian + three isolated top diagonal outliers
-    diag = np.full(N, 2.0, dtype=np.float32)
-    diag[0] = np.float32(50.0)
-    diag[1] = np.float32(20.0)
-    diag[2] = np.float32(10.0)
-    off = np.full(N - 1, -1.0, dtype=np.float32)
-
-    def matvec_f32(x):
-        y = diag * x
-        y[:-1] += off * x[1:]
-        y[1:] += off * x[:-1]
-        return y
+def _eval_sparse_trajectory(diag, off, Qhat, al64, be64):
+    N, m = Qhat.shape
+    k = m - 1
 
     def matvec_f64(X):
         d64 = diag.astype(np.float64)
@@ -1533,28 +1743,8 @@ def run_suite5_large_sparse():
         Y[1:, :] += o64[:, None] * X[:-1, :]
         return Y
 
-    rng = np.random.default_rng(20261122)
-    v = rng.normal(size=N).astype(np.float32)
-    v /= np.linalg.norm(v)
-    prev = np.zeros_like(v)
-    beta_prev = np.float32(0.0)
-    vecs, als, bes = [v.copy()], [], []
-    for _ in range(k):
-        w = matvec_f32(v) - beta_prev * prev
-        aj = np.dot(v, w)
-        z = w - aj * v
-        bj = np.linalg.norm(z)
-        nxt = z / bj
-        als.append(float(aj))
-        bes.append(float(bj))
-        vecs.append(nxt.copy())
-        prev, v, beta_prev = v, nxt, bj
-
-    Qhat = np.array(vecs, dtype=np.float64).T
     d_vec = np.linalg.norm(Qhat, axis=0)
     Q = Qhat / d_vec[None, :]
-    al64 = np.array(als, dtype=np.float64)
-    be64 = np.array(bes, dtype=np.float64)
     Tk = np.diag(al64) + np.diag(be64[:-1], 1) + np.diag(be64[:-1], -1)
     Tb = np.vstack([Tk, np.zeros((1, k))])
     Tb[k, k - 1] = be64[-1]
@@ -1567,7 +1757,7 @@ def run_suite5_large_sparse():
 
     lam_exact = eigh_tridiagonal(diag.astype(np.float64), off.astype(np.float64), eigvals_only=True)
     a_norm = float(np.max(np.abs(lam_exact)))
-    rlb, rlb_info = fast_ritz_lower_bound(lam_exact, al64, be64)
+    rlb, _ = fast_ritz_lower_bound(lam_exact, al64, be64)
     kopt = float(np.sqrt(m))
     kb = float(np.sqrt(2.0 * m))
     FQ_norm = float(np.linalg.norm(F_Q, 2))
@@ -1576,7 +1766,9 @@ def run_suite5_large_sparse():
     th_k, _ = np.linalg.eigh(Tk)
     ghosts_top = int(np.count_nonzero(np.abs(th_k - lam_exact[-1]) < 1e-2))
 
-    assert alpha_opt >= rlb and alpha_opt >= FQ_norm / kopt
+    assert alpha_opt >= rlb - 1e-14 and alpha_opt >= FQ_norm / kopt - 1e-14
+    assert alpha_opt <= delta0_norm2 + 1e-14
+    assert delta0_norm2 <= (2.0 / np.sqrt(3.0)) * alpha_opt + 1e-13
 
     return {
         "N": N,
@@ -1600,6 +1792,74 @@ def run_suite5_large_sparse():
         "kappa_b": kb,
         "matrix_free_cert_seconds": elapsed_sec,
     }
+
+
+def run_suite5_large_sparse():
+    N = 2000
+    k = 60
+    # Sparse symmetric tridiagonal matrix: discrete 1D Laplacian + three isolated top diagonal outliers
+    diag = np.full(N, 2.0, dtype=np.float32)
+    diag[0] = np.float32(50.0)
+    diag[1] = np.float32(20.0)
+    diag[2] = np.float32(10.0)
+    off = np.full(N - 1, -1.0, dtype=np.float32)
+
+    def matvec_f32(x):
+        y = diag * x
+        y[:-1] += off * x[1:]
+        y[1:] += off * x[:-1]
+        return y
+
+    # 1. Always generate a fresh live binary32 run and verify all model identities/inequalities
+    rng = np.random.default_rng(20261122)
+    v = rng.normal(size=N).astype(np.float32)
+    v /= np.linalg.norm(v)
+    prev = np.zeros_like(v)
+    beta_prev = np.float32(0.0)
+    vecs, als, bes = [v.copy()], [], []
+    for _ in range(k):
+        w = matvec_f32(v) - beta_prev * prev
+        aj = np.dot(v, w)
+        z = w - aj * v
+        bj = np.linalg.norm(z)
+        nxt = z / bj
+        als.append(float(aj))
+        bes.append(float(bj))
+        vecs.append(nxt.copy())
+        prev, v, beta_prev = v, nxt, bj
+
+    Qhat_live = np.array(vecs, dtype=np.float64).T
+    al_live = np.array(als, dtype=np.float64)
+    be_live = np.array(bes, dtype=np.float64)
+    live_res = _eval_sparse_trajectory(diag, off, Qhat_live, al_live, be_live)
+    assert live_res["ghosts_near_top_eig"] >= 2
+
+    # 2. Evaluate the preserved reference trajectory (for portable, BLAS-independent scalar regression)
+    ref_path = DATA_DIR / "suite5_sparse_ref.npz"
+    if not ref_path.exists():
+        np.savez_compressed(
+            ref_path,
+            diag=diag,
+            off=off,
+            Qhat=Qhat_live.astype(np.float32),
+            alpha=al_live,
+            beta=be_live,
+        )
+    with np.load(ref_path) as ref_d:
+        ref_res = _eval_sparse_trajectory(
+            ref_d["diag"],
+            ref_d["off"],
+            ref_d["Qhat"].astype(np.float64),
+            ref_d["alpha"].astype(np.float64),
+            ref_d["beta"].astype(np.float64),
+        )
+
+    ref_res["trajectory_source"] = "data/suite5_sparse_ref.npz"
+    ref_res["live_run_identities_verified"] = True
+    ref_res["live_run_alpha_opt"] = live_res["alpha_opt"]
+    ref_res["live_run_ghosts_near_top_eig"] = live_res["ghosts_near_top_eig"]
+    ref_res["blas_backend"] = str(getattr(np.__config__, "show", lambda mode=None: "")(mode="dicts") if hasattr(np, "__config__") else platform.machine())[:240]
+    return ref_res
 
 
 # ---------------------------------------------------------------------------
@@ -1883,13 +2143,14 @@ def _analyze_ghost_clusters(label, A64, Qhat, al, be, targets, check_perturbed_c
     assert comm_id_err < 1e-11 * max(1.0, float(np.linalg.norm(A64, 2)))
     assert float(np.linalg.norm(rhs_comm, 2)) <= 2.0 * alpha_opt + 1e-12
 
-    # Optional direct check of Proposition 5.4 on B_opt = A_0 + Delta_opt (N*m <= 400)
+    # Optional numerical check of Remark 5.5 on a regularized approximation to B_opt = A_0 + Delta_opt (N*m <= 400)
     prop54_checks = {}
     ea, Va = np.linalg.eigh(A64)
     distinct_lams = np.unique(np.round(ea, 9))
     if check_perturbed_clusters and N * m <= 400:
         G_mat = 0.5 * (U_k.T @ E + E.T @ U_k)
         E_perp = E - U_k @ G_mat
+        # Regularized endpoint completion: d_val = (1 + 1e-12) * alpha_opt
         d_val = (1.0 + 1e-12) * alpha_opt
         Dmat = d_val * d_val * np.eye(k) - G_mat @ G_mat
         evD, VD = np.linalg.eigh(0.5 * (Dmat + Dmat.T))
@@ -1916,6 +2177,8 @@ def _analyze_ghost_clusters(label, A64, Qhat, al, be, targets, check_perturbed_c
                 prop54_checks[f"{lam:.2f}"] = {
                     "pert_cluster_sin": pert_err,
                     "bound_2alpha_over_gi": pert_bnd,
+                    "numerical_regularized_completion": True,
+                    "d_reg_factor": 1.0 + 1e-12,
                 }
 
     th, Y = np.linalg.eigh(Tk)
@@ -2031,14 +2294,20 @@ def _analyze_ghost_clusters(label, A64, Qhat, al, be, targets, check_perturbed_c
             assert abs(c_norm - np.sqrt(r)) <= rho_cons_true + 1e-13
             assert abs(sx[0] - np.sqrt(r)) <= rho_cons_true + norm_Delta_2 + 1e-13
             assert float(np.max(gn)) >= 1.0 - rho_cons_true / np.sqrt(r) - 1e-13
-            # Explicit bright state alignment with uniform r-sheet vector
+            # Explicit signed bright-state alignment with uniform r-sheet vector (Theorem 5.11)
             psi_bright = Psi_c @ (c_C / c_norm)
             psi_unif_blocks = np.zeros(N * m)
             for b in range(r):
                 psi_unif_blocks[b * N : (b + 1) * N] = vi / np.sqrt(r)
-            bright_unif_overlap = float(abs(psi_unif_blocks @ psi_bright))
+            bright_unif_overlap = float(psi_unif_blocks @ psi_bright)
             overlap_lb = 1.0 - delta_sheet_true - 2.0 * np.sqrt((m - r) / r) * tau_r
             assert bright_unif_overlap >= overlap_lb - 1e-13
+            # Leading right singular vector recovery of canonical bright coordinate c_C / ||c_C||
+            w1 = Vtx[0, :]
+            c_hat = c_C / c_norm
+            sin_w1_cC = float(np.linalg.norm(w1 - (c_hat @ w1) * c_hat, 2))
+            sin_w1_cC_bnd = float((norm_Delta_2 ** 2) / (sx[0] ** 2))
+            assert sin_w1_cC <= sin_w1_cC_bnd + 1e-13
             row.update({
                 "W_C_orth_err": orth_err,
                 "delta_sheet_true": float(delta_sheet_true),
@@ -2047,6 +2316,8 @@ def _analyze_ghost_clusters(label, A64, Qhat, al, be, targets, check_perturbed_c
                 "rho_cons_bnd": float(rho_cons_bnd),
                 "sigma1_minus_sqrt_r": float(abs(sx[0] - np.sqrt(r))),
                 "bright_unif_overlap": bright_unif_overlap,
+                "sin_w1_cC": sin_w1_cC,
+                "sin_w1_cC_bnd": sin_w1_cC_bnd,
                 "W_C_matrix": Wc.tolist() if r <= 4 else None,
             })
 
@@ -2482,11 +2753,182 @@ def _run_block_lanczos_repeated(k_val, p=2, seed=20261124):
     }
 
 
+def verify_variable_width_block_example():
+    """Exact rational verification of Theorem 6.1 for genuine variable block widths
+    (p_1, p_2, p_3, p_4) = (3, 2, 1, 1) with deflation (k = s = 3, N = 4, M = 7).
+    Checks exact isometry, block-sum recovery, shift intertwining, all prefix
+    commutator identities (6.3), and exact terminal block B_3 B_2 B_1 of P_min(Z_M).
+    """
+    widths = [3, 2, 1, 1]
+    k = len(widths) - 1
+    m = k + 1
+    M_j = [sum(widths[: j + 1]) for j in range(m)]
+    M_k = M_j[k - 1]
+    M = M_j[-1]
+    N = 4
+    lam = [F(1), F(2), F(5), F(1)]
+    lam_dist = [F(1), F(2), F(5)]
+
+    def _eye(n):
+        return [[F(1) if i == j else F(0) for j in range(n)] for i in range(n)]
+
+    def _mm(X, Y):
+        r, c, mid = len(X), len(Y[0]), len(Y)
+        return [[sum(X[i][t] * Y[t][j] for t in range(mid)) for j in range(c)] for i in range(r)]
+
+    def _tr(X):
+        return [[X[i][j] for i in range(len(X))] for j in range(len(X[0]))]
+
+    def _sub(X, Y):
+        return [[X[i][j] - Y[i][j] for j in range(len(X[0]))] for i in range(len(X))]
+
+    def _add(X, Y):
+        return [[X[i][j] + Y[i][j] for j in range(len(X[0]))] for i in range(len(X))]
+
+    def _zero(r, c):
+        return [[F(0) for _ in range(c)] for _ in range(r)]
+
+    def _is_zero(X):
+        return all(x == F(0) for row in X for x in row)
+
+    # Orthonormal columns per block with intentional cross-block loss of orthogonality
+    cols = [
+        [F(1), F(0), F(0), F(0)], [F(0), F(1), F(0), F(0)], [F(0), F(0), F(1), F(0)],  # V1 (3)
+        [F(0), F(1), F(0), F(0)], [F(0), F(0), F(0), F(1)],                             # V2 (2)
+        [F(1), F(0), F(0), F(0)],                                                       # V3 (1)
+        [F(0), F(0), F(1), F(0)],                                                       # V4 (1)
+    ]
+    Q = [[cols[j][i] for j in range(M)] for i in range(N)]
+
+    # Block diagonal T_{j,j} = V_j^T A V_j and full-row-rank B_1, B_2, B_3
+    B1 = [[F(1, 10), F(0), F(0)], [F(0), F(1, 5), F(1, 2)]]
+    B2 = [[F(1, 10), F(1, 5)]]
+    B3 = [[F(1, 5)]]
+    B_list = [B1, B2, B3]
+
+    Z_M = _zero(M, M)
+    starts = [0] + M_j[:-1]
+    for j in range(k):
+        s0, e0 = starts[j], M_j[j]
+        for a in range(e0 - s0):
+            for b in range(e0 - s0):
+                Z_M[s0 + a][s0 + b] = sum(lam[i] * Q[i][s0 + a] * Q[i][s0 + b] for i in range(N))
+        s1, e1 = starts[j + 1], M_j[j + 1]
+        Bj = B_list[j]
+        for r in range(e1 - s1):
+            for c in range(e0 - s0):
+                Z_M[s1 + r][s0 + c] = Bj[r][c]
+                Z_M[s0 + c][s1 + r] = Bj[r][c]
+    Tb = [row[:M_k] for row in Z_M]
+
+    # Strictly block upper triangular R of Q^T Q = I_M + R + R^T
+    QtQ = _mm(_tr(Q), Q)
+    R = _zero(M, M)
+    for b_row in range(m):
+        for b_col in range(b_row + 1, m):
+            for i in range(starts[b_row], M_j[b_row]):
+                for j in range(starts[b_col], M_j[b_col]):
+                    R[i][j] = QtQ[i][j]
+
+    # Exact Gamma = (I + R)^{-1} by upper-triangular back-substitution, K = I - Gamma
+    Gam = _zero(M, M)
+    for col_j in range(M):
+        for i in range(col_j, -1, -1):
+            s = F(1) if i == col_j else F(0)
+            for t in range(i + 1, col_j + 1):
+                s -= R[i][t] * Gam[t][col_j]
+            Gam[i][col_j] = s
+    K = _sub(_eye(M), Gam)
+
+    # Verify R^m = 0 and K^m = 0
+    Kpow = _eye(M)
+    sheets = []
+    QG = _mm(Q, Gam)
+    for _ in range(m):
+        sheets.append(_mm(QG, Kpow))
+        Kpow = _mm(Kpow, K)
+    assert _is_zero(Kpow), "K^m must vanish"
+
+    U_plus = [row for blk in sheets for row in blk]
+    assert _is_zero(_sub(_mm(_tr(U_plus), U_plus), _eye(M))), "U_+^T U_+ == I_M failed"
+
+    # Block-sum recovery D_sum U_+ == Q
+    Q_rec = [[sum(sheets[b][i][j] for b in range(m)) for j in range(M)] for i in range(N)]
+    assert _is_zero(_sub(Q_rec, Q)), "D_sum U_+ == Q failed"
+
+    # Residual E = A_0 U - U_+ Tb and exact symmetry of G = U^T E
+    U = [row[:M_k] for row in U_plus]
+    A0_U = [[lam[i % N] * U[i][j] for j in range(M_k)] for i in range(N * m)]
+    E = _sub(A0_U, _mm(U_plus, Tb))
+    G = _mm(_tr(U), E)
+    assert _is_zero(_sub(G, _tr(G))), "G = U^T E must be symmetric"
+
+    # Unilateral sheet shift S(z_1, ..., z_m) = (z_2, ..., z_m, 0)
+    def _shift(X):
+        return X[N:] + _zero(N, len(X[0]))
+
+    assert _is_zero(_sub(_shift(U_plus), _mm(U_plus, K))), "S U_+ == U_+ K failed"
+
+    # Check prefix shift and commutator identity (6.3) for every j = 1..k
+    for j_idx in range(k):
+        mj = M_j[j_idx]
+        mj1 = M_j[j_idx + 1]
+        Phi_j = [row[:mj] for row in U_plus]
+        Phi_j1 = [row[mj:mj1] for row in U_plus]
+        K_j = [row[:mj] for row in K[:mj]]
+        K_j1 = [row[mj:mj1] for row in K[:mj]]
+        T_j = [row[:mj] for row in Z_M[:mj]]
+        E_j = [row[:mj] for row in E]
+        assert _is_zero(_sub(_shift(Phi_j), _mm(Phi_j, K_j)))
+        assert _is_zero(_sub(_shift(Phi_j1), _mm(Phi_j, K_j1)))
+        # K_j T_j - T_j K_j + K_{[j+1]} B_j iota_j^T
+        pj = widths[j_idx]
+        Bj_iota = _zero(widths[j_idx + 1], mj)
+        Bj = B_list[j_idx]
+        for r in range(widths[j_idx + 1]):
+            for c in range(pj):
+                Bj_iota[r][mj - pj + c] = Bj[r][c]
+        lhs = _add(_sub(_mm(K_j, T_j), _mm(T_j, K_j)), _mm(K_j1, Bj_iota))
+        rhs = _mm(_tr(Phi_j), _sub(_mm(E_j, K_j), _shift(E_j)))
+        assert _is_zero(_sub(lhs, rhs)), f"Prefix commutator failed at j={j_idx + 1}"
+
+    # Exact terminal block of P_min(Z_M) col(I_{p_1}, 0) == B_3 B_2 B_1
+    V_poly = [[F(1) if i == j else F(0) for j in range(widths[0])] for i in range(M)]
+    for l_val in lam_dist:
+        ZV = _mm(Z_M, V_poly)
+        V_poly = [[ZV[i][j] - l_val * V_poly[i][j] for j in range(widths[0])] for i in range(M)]
+    prod_B = _mm(B3, _mm(B2, B1))
+    assert _is_zero(_sub(V_poly[M_k:M], prod_B)), "Terminal block of P_min(Z_M) != B_3 B_2 B_1"
+
+    # Float64 numerical check of Davis norm & lower bounds
+    E_f64 = np.array([[float(x) for x in row] for row in E], dtype=np.float64)
+    Tk_f64 = np.array([[float(x) for x in row[:M_k]] for row in Z_M[:M_k]], dtype=np.float64)
+    B3_f64 = np.array([[float(x) for x in row] for row in B3], dtype=np.float64)
+    alpha_opt = float(np.linalg.norm(E_f64, 2))
+    alpha_sv, _ = block_sv_lower_bound(np.array([1.0, 2.0, 5.0]), Tk_f64, B3_f64)
+    assert alpha_opt >= alpha_sv - 1e-14
+
+    return {
+        "widths": widths,
+        "N": N,
+        "s": len(lam_dist),
+        "k": k,
+        "M": M,
+        "exact_rational_identities_verified": True,
+        "terminal_block_B3_B2_B1": [str(x) for x in prod_B[0]],
+        "alpha_opt": alpha_opt,
+        "alpha_sv": alpha_sv,
+    }
+
+
 def run_suite8_block_lanczos():
-    """Suite 8: Binary32 block Lanczos (p=2) on Repeated (s=12 < N=20), k in {15, 22}."""
+    """Suite 8: Binary32 width-2 block Lanczos (p=2) on Repeated (s=12 < N=20), k in {15, 22},
+    plus an exact rational variable-width deflation check at widths (3, 2, 1, 1).
+    """
     return {
         "repeated_p2_k15": _run_block_lanczos_repeated(15, p=2, seed=20261124),
         "repeated_p2_k22": _run_block_lanczos_repeated(22, p=2, seed=20261124),
+        "variable_width_3_2_1_1": verify_variable_width_block_example(),
     }
 
 
@@ -2864,7 +3306,7 @@ def plot_figure3_horizon_and_spectra(suite6, out_dir):
     Uses Okabe-Ito colorblind-safe palette and main-text-comparable fonts.
     """
     set_pub_style()
-    fig, axes = plt.subplots(1, 2, figsize=(7.6, 3.65))
+    fig, axes = plt.subplots(1, 2, figsize=(6.55, 3.35))
 
     # Panel (a): Horizon growth on Strakos N=16, rho=0.8 (zoomed tight bracket)
     ax = axes[0]
@@ -2887,19 +3329,19 @@ def plot_figure3_horizon_and_spectra(suite6, out_dir):
                 label=r"$\|F\|_2/\kappa_{\mathrm{opt}}$ (Thm. 4.1)", zorder=3)
 
     for kv, ao_v, sv_v in zip(ks, aopt, svlb):
-        ax.text(kv, ao_v * 1.35, f"{ao_v / sv_v:.2f}x",
-                ha="center", va="bottom", fontsize=10.0, color=OI_BLUE, fontweight="bold")
+        ax.text(kv, ao_v * 1.40, f"{ao_v / sv_v:.2f}x",
+                ha="center", va="bottom", fontsize=10.5, color=OI_BLUE, fontweight="bold")
 
     ax.set_xscale("log", base=2)
     ax.set_xticks(ks)
     ax.set_xticklabels([f"{int(x)}\n({int(x)//16}N)" for x in ks])
-    ax.set_xlim(13.0, 158)
-    ax.set_ylim(5e-7, 2.2e-2)
+    ax.set_xlim(12.5, 165)
+    ax.set_ylim(5e-7, 2.8e-1)
     ax.set_xlabel("Horizon $k$ (Strakoš $N=16$, $\\rho=0.8$)")
     ax.set_ylabel(r"Lifted backward error $\alpha$")
     ax.set_title(r"(a) Horizon growth ($k=N\dots 8N$)")
     ax.grid(alpha=0.22, which="major")
-    ax.legend(fontsize=8.8, loc="upper left", ncol=1, framealpha=0.95, handlelength=2.0, labelspacing=0.24)
+    ax.legend(fontsize=9.4, loc="upper left", ncol=1, framealpha=0.95, handlelength=1.8, labelspacing=0.22)
 
     # Panel (b): Four challenging binary32 benchmarks (normalized by ||A||_2)
     ax = axes[1]
@@ -2929,19 +3371,19 @@ def plot_figure3_horizon_and_spectra(suite6, out_dir):
                     label=rf"${_ualpha('Ritz')}/\|A\|_2$" if idx == 0 else None)
         ax.semilogy(idx, y_flb, "^", color=OI_GREEN, ms=5.8, mfc="none", mew=1.4, zorder=3,
                     label=r"$\|F\|_2/(\kappa_{\mathrm{opt}}\|A\|_2)$" if idx == 0 else None)
-        ax.text(idx, y_opt * 1.50, f"{y_opt / y_svb:.2f}x", ha="center", va="bottom",
-                fontsize=10.0, color=OI_BLUE, fontweight="bold")
+        ax.text(idx, y_opt * 1.55, f"{y_opt / y_svb:.2f}x", ha="center", va="bottom",
+                fontsize=10.5, color=OI_BLUE, fontweight="bold")
 
     ax.set_xticks(xs)
     ax.set_xticklabels([s[0] for s in specs])
     ax.set_xlim(-0.55, len(specs) - 0.45)
-    ax.set_ylim(1.2e-10, 8e-6)
+    ax.set_ylim(1.2e-11, 1.0e-5)
     ax.set_ylabel(r"Backward error / $\|A\|_2$")
     ax.set_title(r"(b) Challenging binary32 spectra")
     ax.grid(alpha=0.22, which="major", axis="y")
-    ax.legend(fontsize=8.7, loc="lower right", ncol=1, framealpha=0.95, handlelength=1.8, labelspacing=0.22)
+    ax.legend(fontsize=9.2, loc="lower right", ncol=1, framealpha=0.95, handlelength=1.6, labelspacing=0.20)
 
-    fig.tight_layout(w_pad=1.6)
+    fig.tight_layout(w_pad=1.3)
     fig.savefig(out_dir / "horizon_and_spectra.pdf", bbox_inches="tight")
     plt.close(fig)
 
@@ -2951,11 +3393,11 @@ def plot_figure4_ghost_sheets(suite7, out_dir):
     (a) Step-by-step sheet-filling birth cascade for lambda_12 = 100 (24-step benchmark)
     (b) Sharp r-sheet quantization across simple and multiplicity-2 clusters (cliff at b = r + 1)
     (c) Sheet interference & universal sum ||x_l||^2 = r conservation (Strakos N=16, k=128, r=17)
-    (d) Bright SVD subspace recovery vs. individual ghosts and Corollary 4.4 bounds
+    (d) Bright SVD subspace recovery vs. individual ghosts and Corollary 5.4 bounds
     Uses Okabe-Ito colorblind-safe palette and main-text-comparable fonts.
     """
     set_pub_style()
-    fig, axes = plt.subplots(2, 2, figsize=(8.2, 6.85))
+    fig, axes = plt.subplots(2, 2, figsize=(7.45, 6.05))
 
     # Panel (a): Sheet-filling birth cascade on 24-step benchmark, lambda_12 = 100
     ax = axes[0, 0]
@@ -2973,10 +3415,10 @@ def plot_figure4_ghost_sheets(suite7, out_dir):
     ax2.spines["top"].set_visible(False)
     ax2.step(steps, tot_sq, where="mid", color=OI_BLACK, lw=1.9, ls=":", alpha=0.90,
              label=r"$\|Q_j^T v_{12}\|_2^2$")
-    ax2.set_ylabel(r"Total $\|Q_j^T v_{12}\|_2^2$", fontsize=11.0)
+    ax2.set_ylabel(r"Total $\|Q_j^T v_{12}\|_2^2$", fontsize=11.2)
     ax2.set_yticks([0, 1, 2, 3, 4])
-    ax2.set_ylim(-0.20, 5.95)
-    ax2.tick_params(axis="y", labelsize=10.2)
+    ax2.set_ylim(-0.20, 6.15)
+    ax2.tick_params(axis="y", labelsize=10.4)
 
     for b_key, (col, fmt, lbl) in sheet_cols.items():
         vals = np.array(casc["sheet_v12_energy"][b_key])
@@ -2989,15 +3431,15 @@ def plot_figure4_ghost_sheets(suite7, out_dir):
     ax.set_xlim(0.5, 24.6)
     ax.set_xticks([1, 4, 8, 12, 16, 20, 24])
     ax.set_yticks([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
-    ax.set_ylim(-0.06, 1.50)
+    ax.set_ylim(-0.06, 1.56)
     ax.set_xlabel(r"Lanczos step $j$")
     ax.set_ylabel(r"Sheet energy $\|v_{12}^T \Phi_j^{(b)}\|_2^2$")
     ax.set_title(r"(a) Birth cascade ($\lambda_{12}=100$, 24-step)")
     ax.grid(alpha=0.22, which="major")
     h1, l1 = ax.get_legend_handles_labels()
     h2, l2 = ax2.get_legend_handles_labels()
-    ax2.legend(h1 + h2, l1 + l2, fontsize=8.9, ncol=3, loc="upper center",
-               bbox_to_anchor=(0.50, 0.99), framealpha=0.96, columnspacing=0.65, handlelength=1.5, labelspacing=0.22)
+    ax2.legend(h1 + h2, l1 + l2, fontsize=9.4, ncol=3, loc="upper center",
+               bbox_to_anchor=(0.50, 0.99), framealpha=0.96, columnspacing=0.60, handlelength=1.4, labelspacing=0.22)
 
     # Panel (b): Sharp r-sheet quantization (log-scale cliff at b = r + 1)
     ax = axes[0, 1]
@@ -3017,14 +3459,15 @@ def plot_figure4_ghost_sheets(suite7, out_dir):
         ax.semilogy(bs, en, fmt, color=col, lw=1.8, ms=4.8, label=lbl, zorder=3)
     ax.axhline(1.0, color=OI_GRAY, lw=1.0, ls=":", zorder=1)
     ax.set_xlim(0.5, 20.5)
-    ax.set_xticks([1, 2, 4, 5, 8, 12, 17, 20])
+    ax.set_xticks([1, 4, 8, 12, 17, 20])
+    ax.set_xticks([2, 5], minor=True)
     ax.set_ylim(2e-16, 12.0)
     ax.set_xlabel(r"Lifted sheet index $b$")
     ax.set_ylabel(r"Cluster sheet energy $\|\Psi_C^{(b)}\|_F^2$")
     ax.set_title(r"(b) $r$-sheet quantization (cliff at $b=r+1$)")
     ax.grid(alpha=0.22, which="major")
-    ax.legend(fontsize=8.8, loc="center", bbox_to_anchor=(0.59, 0.44),
-              framealpha=0.96, handlelength=1.6, labelspacing=0.26)
+    ax.legend(fontsize=9.4, loc="center", bbox_to_anchor=(0.60, 0.43),
+              framealpha=0.96, handlelength=1.5, labelspacing=0.25)
 
     # Panel (c): Sheet interference & universal sum ||x_l||^2 = r on Strakos r = 17
     ax = axes[1, 0]
@@ -3035,36 +3478,37 @@ def plot_figure4_ghost_sheets(suite7, out_dir):
     bar_cols = [OI_VERMILION if v < 0.25 else (OI_BLUE if v >= 1.0 else OI_SKY) for v in gn17]
     ax.bar(idx17, gn17, color=bar_cols, edgecolor=OI_BLACK, lw=0.6, width=0.72, zorder=3)
     ax.axhline(1.0, color=OI_GREEN, lw=1.6, ls="--", zorder=4,
-               label=r"Floor $\approx 1$")
+               label=r"Max-norm floor $\approx 1$")
     ax.axhline(np.sqrt(r17), color=OI_PURPLE, lw=1.7, ls="-.", zorder=4,
                label=rf"$\sigma_1={c17['sigma_leading'][0]:.2f}\approx\sqrt{{17}}$")
     min_i = int(np.argmin(gn17))
     ax.annotate(f"Near-dark\n{gn17[min_i]:.4f}", xy=(min_i + 1, gn17[min_i] + 0.06),
-                xytext=(min_i + 2.1, 1.55), ha="center", va="bottom", fontsize=9.4, color=OI_VERMILION,
+                xytext=(min_i + 2.5, 1.25), ha="center", va="bottom", fontsize=9.5, color=OI_VERMILION,
                 fontweight="bold",
                 arrowprops=dict(arrowstyle="->", color=OI_VERMILION, lw=1.2))
     def _sci1(val):
         m_s, e_s = f"{val:.1e}".split("e")
         return rf"{m_s}\!\times\!10^{{{int(e_s)}}}"
     ax.text(
-        0.98, 0.97,
+        0.03, 0.65,
         rf"$\sum\|x_\ell\|_2^2={c17['sum_norm_sq']:.5f}$" + "\n"
         + rf"$\delta_W={_sci1(c17['W_C_orth_err'])}$" + "\n"
         + rf"$\sigma_2={_sci1(c17['sigma_next'])}$",
-        transform=ax.transAxes, ha="right", va="top", fontsize=8.8,
-        bbox=dict(boxstyle="round,pad=0.26", fc="#f8fafc", ec="#cbd5e1"),
+        transform=ax.transAxes, ha="left", va="top", fontsize=9.0,
+        bbox=dict(boxstyle="round,pad=0.22", fc="#f8fafc", ec="#cbd5e1"),
     )
     ax.set_xlim(0.3, r17 + 0.7)
     ax.set_xticks(range(1, r17 + 1, 2))
-    ax.set_ylim(0, 6.2)
+    ax.set_ylim(0, 6.15)
     ax.set_yticks([0, 1, 2, 3, 4, 5])
     ax.set_xlabel(r"Ghost index $\ell$ ($\lambda_{16}=100$, $r=17$)")
     ax.set_ylabel(r"Ghost norm $\|x_\ell\|_2$")
     ax.set_title(r"(c) Sheet interference (Strakoš $k=128$)")
     ax.grid(alpha=0.22, which="major", axis="y")
-    ax.legend(fontsize=8.8, loc="upper left", framealpha=0.96, handlelength=1.6, labelspacing=0.25)
+    ax.legend(fontsize=8.9, loc="upper center", ncol=2, bbox_to_anchor=(0.50, 0.99),
+              framealpha=0.96, columnspacing=0.8, handlelength=1.4, labelspacing=0.24)
 
-    # Panel (d): Bright SVD extraction vs. individual ghost angles & Corollary 4.4 bounds
+    # Panel (d): Bright SVD extraction vs. individual ghost angles & Corollary 5.4 bounds
     ax = axes[1, 1]
     panel_d_clusters = [
         ("24s\n$20$", b24_clusters[20]),
@@ -3082,22 +3526,22 @@ def plot_figure4_ghost_sheets(suite7, out_dir):
         ax.semilogy(i + jitter, np.maximum(sins, 1e-10), "o", color="#9ca3af", ms=4.6, alpha=0.90,
                     label=r"Ghosts $\sin\angle(x_\ell,\mathcal{V}_i)$" if i == 0 else None, zorder=2)
         ax.plot([i, i], [rec["sin_U_mi"], rec["sin_U_mi_lifted_bnd"]], color="#cbd5e1", lw=1.2, zorder=1)
-        ax.semilogy(i, max(rec["sin_U_mi"], 1e-10), "*", color=OI_BLUE, ms=10.0,
+        ax.semilogy(i, max(rec["sin_U_mi"], 1e-10), "*", color=OI_BLUE, ms=10.5,
                     label=r"Bright $\|(I-\Pi_i)U_{m_i}\|_2$" if i == 0 else None, zorder=5)
-        ax.semilogy(i, rec["sin_U_mi_direct_bnd"], "^", color=OI_VERMILION, ms=6.0, mfc="none", mew=1.4,
-                    label=r"Cor. 5.4 direct bound" if i == 0 else None, zorder=4)
-        ax.semilogy(i, rec["sin_U_mi_lifted_bnd"], "D", color=OI_GREEN, ms=5.4, mfc="none", mew=1.3,
-                    label=r"Cor. 5.4 lifted bound" if i == 0 else None, zorder=3)
+        ax.semilogy(i, rec["sin_U_mi_direct_bnd"], "^", color=OI_VERMILION, ms=6.2, mfc="none", mew=1.4,
+                    label=r"Cor. 5.4 direct" if i == 0 else None, zorder=4)
+        ax.semilogy(i, rec["sin_U_mi_lifted_bnd"], "D", color=OI_GREEN, ms=5.6, mfc="none", mew=1.3,
+                    label=r"Cor. 5.4 lifted" if i == 0 else None, zorder=3)
     ax.set_xticks(xs)
-    ax.set_xticklabels([lbl for lbl, _ in panel_d_clusters], fontsize=9.8)
+    ax.set_xticklabels([lbl for lbl, _ in panel_d_clusters], fontsize=9.2)
     ax.set_xlim(-0.55, len(panel_d_clusters) - 0.45)
-    ax.set_ylim(5e-9, 0.55)
+    ax.set_ylim(5e-9, 0.75)
     ax.set_ylabel(r"Eigenspace error")
     ax.set_title(r"(d) Bright SVD vs. ghosts & Cor. 5.4")
     ax.grid(alpha=0.22, which="major", axis="y")
-    ax.legend(fontsize=8.8, loc="upper left", ncol=2, framealpha=0.95, columnspacing=0.65, handlelength=1.4, labelspacing=0.25)
+    ax.legend(fontsize=9.1, loc="upper left", ncol=2, framealpha=0.95, columnspacing=0.55, handlelength=1.3, labelspacing=0.24)
 
-    fig.tight_layout(w_pad=1.5, h_pad=1.5)
+    fig.tight_layout(w_pad=1.3, h_pad=1.4)
     fig.savefig(out_dir / "ghost_sheet_structure.pdf", bbox_inches="tight")
     plt.close(fig)
 
@@ -3117,6 +3561,43 @@ def main():
             json.dumps(saved, indent=2) + "\n", encoding="utf-8", newline="\n"
         )
         print(f"Suite 8 (block Lanczos) passed and saved to JSON in {time.perf_counter() - t8:.2f}s!")
+        return
+    if "--refresh-fast-json" in sys.argv:
+        t_rf = time.perf_counter()
+        saved = json.loads((OUT_DIR / "backward_error_verification.json").read_text(encoding="utf-8"))
+        # Verify all 36 rescaled Suite 2 arrays against unit-scale files
+        for fam in ["diagonal", "hadamard"]:
+            for n_val in [8, 16, 32]:
+                for p_bits in [11, 24, 53]:
+                    base = np.load(_data_path("comparison_data", f"{fam}_n{n_val}_p{p_bits}_e0.npz"))
+                    for exp_a in [-20, 20]:
+                        sc = float(2.0**exp_a)
+                        sd = np.load(_data_path("comparison_data", f"{fam}_n{n_val}_p{p_bits}_e{exp_a}.npz"))
+                        assert np.array_equal(sd["A"].astype(np.float64) / sc, base["A"].astype(np.float64))
+                        assert np.array_equal(sd["eigenvalues"].astype(np.float64) / sc, base["eigenvalues"].astype(np.float64))
+                        assert np.array_equal(sd["raw"].astype(np.float64), base["raw"].astype(np.float64))
+                        assert np.array_equal(sd["alpha"].astype(np.float64) / sc, base["alpha"].astype(np.float64))
+                        assert np.array_equal(sd["beta"].astype(np.float64) / sc, base["beta"].astype(np.float64))
+        for row in saved["suite2_full_54_sweep"].get("rows_a1", []):
+            row["cert_frob_inherited_from_archive"] = row.get("cert_frob_radius") is not None
+        s1 = run_suite1_benchmark()
+        s4 = run_suite4_ghost_vs_doublet()
+        s5 = run_suite5_large_sparse()
+        s6 = run_suite6_challenging_and_horizon()
+        s7 = run_suite7_ghost_structure(s1, s6)
+        s8 = run_suite8_block_lanczos()
+        saved["suite1_benchmark"] = {k: v for k, v in s1.items() if k != "_arrays"}
+        saved["suite4_ghost_vs_doublet"] = s4
+        saved["suite5_large_sparse_matrix_free"] = s5
+        saved["suite6_challenging_and_horizon"] = {k: v for k, v in s6.items() if k != "_arrays"}
+        saved["suite7_ghost_structure"] = s7
+        saved["suite8_block_lanczos"] = s8
+        (OUT_DIR / "backward_error_verification.json").write_text(
+            json.dumps(saved, indent=2) + "\n", encoding="utf-8", newline="\n"
+        )
+        plot_figure3_horizon_and_spectra(s6, OUT_DIR)
+        plot_figure4_ghost_sheets(s7, OUT_DIR)
+        print(f"Refreshed fast suites, rescaled Suite 2 checks, JSON, and Figures 1-2 in {time.perf_counter() - t_rf:.2f}s!")
         return
     if "--fast" in sys.argv:
         t_fast = time.perf_counter()
