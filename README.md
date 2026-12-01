@@ -1,35 +1,42 @@
-# math
-math reports and related software
+# math — Research Papers, Reports, and Software
 
-# [math / Andrew Knyazev] — Research Papers & Implementations
-
-This repository serves as a central archive for the source code, datasets, and supplementary materials accompanying our research papers on arXiv.
+Central archive of LaTeX manuscripts, companion technical reports, datasets, certificates, and reproducible software accompanying research papers and monographs by **Andrew V. Knyazev**.
 
 ## Repository Index
 
-| Paper Title | Venue / arXiv | Directory | Description |
+| Title | Venue / arXiv | Directory | Contents |
 | :--- | :--- | :--- | :--- |
-| **[Computation of Eigenvalues and Eigenvectors in Mesh Problems: Algorithms and Error Estimates (English Translation of the 1986 Russian Monograph)]** | [arXiv:YYYY.YYYYY](https://arxiv.org) | [`./2026_Computation_of_Eigenvalues_and_Eigenvectors_in_Mesh_Problems_1986/](./2026_Computation_of_Eigenvalues_and_Eigenvectors_in_Mesh_Problems_1986/) | [This monograph is an authorized English translation of the author's 1986 Russian book published by the Department of Numerical Mathematics of the USSR Academy of Sciences (Moscow, 1986, LCCN~87157255).] |
-| **[Majorization-type cluster robust bounds for block filters and eigensolvers]** | [arXiv:2201.04517](https://arxiv.org) | [`./2023_Majorization-type_cluster_robust_bounds_for_block_filters_and_eigensolvers/`](./2023_Majorization-type_cluster_robust_bounds_for_block_filters_and_eigensolvers/) | [MATLAB codes] |
+| **Repeated Lanczos Eigenvectors as Reflections in Plato's Cave** | [arXiv:XXXX.XXXXX](https://arxiv.org/abs/XXXX.XXXXX) (2026) | [`./Inexact_Lanczos/Plato's_cave/`](./Inexact_Lanczos/Plato%27s_cave/) | LaTeX manuscript, extended technical report, 2-page theorem summary, Python verification and exact-rational/interval certification suites, preserved floating-point trajectories, vector figures, and `SHA256SUMS.txt`. |
+| **Computation of Eigenvalues and Eigenvectors in Mesh Problems: Algorithms and Error Estimates** *(English Translation of the 1986 Russian Monograph)* | [arXiv:YYYY.YYYYY](https://arxiv.org/abs/YYYY.YYYYY) (2026) | [`./2026_Computation_of_Eigenvalues_and_Eigenvectors_in_Mesh_Problems_1986/`](./2026_Computation_of_Eigenvalues_and_Eigenvectors_in_Mesh_Problems_1986/) | Authorized English translation (XeLaTeX source, 129-page PDF, and 673-entry BibTeX database with verified DOIs/URLs) of the 1986 OVM AN SSSR monograph (Moscow, LCCN 87157255), posted with permission of INM RAS. |
+| **Inexact Lanczos — Companion Manuscripts & Working Notes** | Working notes & manuscripts (2026) | [`./Inexact_Lanczos/`](./Inexact_Lanczos/) | Index for the *Inexact Lanczos* research series, including *Plato's Cave* and companion work on lifted backward-error analysis, sheet-tail dual witnesses, exact Stein equations, and Stiefel/SDP realizations. |
+| **Sharp Majorization-Type Cluster Robust Bounds for Block Filters and Eigensolvers** | [SIMAX 44(4), 2023](https://doi.org/10.1137/23M1551729) · [arXiv:2201.04517](https://arxiv.org/abs/2201.04517) | [`./2023_Majorization-type_cluster_robust_bounds_for_block_filters_and_eigensolvers/`](./2023_Majorization-type_cluster_robust_bounds_for_block_filters_and_eigensolvers/) | MATLAB scripts (`example1.m`, `example2.m`, `thm3_5.m`, `thm3_8.m`) reproducing the numerical examples and theorem checks. |
 
 ## Getting Started
 
-Each paper is self-contained within its respective subdirectory. To run experiments or explore a specific project, e.g., Numerical examples for the paper "Majorization-type cluster robust bounds for block filters and eigensolvers" :
+Each project is self-contained in its own subdirectory with a dedicated `README.md`:
 
-1. Navigate to the corresponding paper directory:
-   ```bash
-   cd 2023_Majorization-type_cluster_robust_bounds_for_block_filters_and_eigensolvers
-   ```
-2. Follow the setup, installation, and usage instructions in that folder's `README.md`.
+* **Python experiments & certificates** (e.g., `Inexact_Lanczos/Plato's_cave`):
+  ```bash
+  cd "Inexact_Lanczos/Plato's_cave"
+  python -m pip install -r requirements.txt
+  python -m unittest discover -v
+  ```
+* **1986 Monograph translation** (`2026_Computation_of_Eigenvalues_and_Eigenvectors_in_Mesh_Problems_1986`): rebuild with `xelatex` + `bibtex` (see its `README.md`).
+* **MATLAB examples** (`2023_Majorization-type_cluster_robust_bounds_for_block_filters_and_eigensolvers`): see dependencies and usage in its `README.md`.
 
 ## Citation
 
-Please refer to the individual `README.md` file inside each paper's subdirectory for the specific BibTeX citation entry.
+Please use the paper-specific BibTeX entry provided in each subdirectory's `README.md`.
+
+## AI Assistance Disclosure
+
+Portions of the digitization, translation, LaTeX editing, figure preparation, and verification scripts in the 2026 directories were prepared with AI assistance under the author's direction. The author verified and takes full responsibility for all mathematical results, proofs, code, and reported data.
 
 ## License
 
-Unless explicitly stated otherwise within a specific subdirectory:
+Unless stated otherwise in a subdirectory's `README.md` (for example, INM RAS permission terms for the 1986 monograph translation):
 
-* **Source Code:** All code and scripts in this repository are licensed under the [MIT License](LICENSE).
-* **Papers and Figures (`.tex`, `.pdf`):** Copyright © [2026] [Andrew Knyazev]. All rights reserved. These files are provided for personal and academic reading only and may not be redistributed or modified without permission.
+* **Source Code:** Licensed under the [MIT License](LICENSE).
+* **Manuscripts and Figures (`.tex`, `.pdf`, `.svg`):** Copyright © 2026 Andrew V. Knyazev. All rights reserved. Provided for personal and academic reading; redistribution or modification requires permission.
+
 
