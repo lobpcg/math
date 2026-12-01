@@ -13,3 +13,6 @@ __pycache__/
 *.synctex.gz
 *.thm
 *.toc
+
+# Zip archives for uploads
+*.zip
