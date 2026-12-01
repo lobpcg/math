@@ -54,6 +54,16 @@ class TestBackwardErrorBundle(unittest.TestCase):
         with self.assertRaises(FileNotFoundError):
             vbl._data_path("nonexistent_file_must_fail.npz")
 
+        # Verify Suite 5 fails loudly when its preserved reference is missing
+        orig_data_dir = vbl.DATA_DIR
+        try:
+            with tempfile.TemporaryDirectory() as empty_dir:
+                vbl.DATA_DIR = Path(empty_dir)
+                with self.assertRaises(FileNotFoundError):
+                    vbl.run_suite5_large_sparse()
+        finally:
+            vbl.DATA_DIR = orig_data_dir
+
         # Verify preserved Suite 5 reference trajectory
         s5_ref = vbl._data_path("suite5_sparse_ref.npz")
         self.assertEqual(s5_ref.parent, ROOT / "data")
@@ -163,11 +173,27 @@ class TestBackwardErrorBundle(unittest.TestCase):
         )
         self.assertLess(s1["cor33_exact_alpha_coupling"]["norm_N0T_phim"], 1.0)
         bc = s1["ball_certificates"]
+        self.assertTrue(bc["outward_rounded_f64_verified"])
         self.assertGreater(bc["norm_N0T_phim_lo"], 0.36)
         self.assertLess(bc["norm_N0T_phim_hi"], 0.38)
+        self.assertGreater(bc["norm_N0T_phim_hi"], 0.369270508545406853)
         self.assertGreater(bc["alpha_star_gap20_35_lb"], 8.08e-6)
         self.assertLess(bc["alpha_opt_hi"], 2.019e-5)
         self.assertLess(bc["ratio_alpha_opt_over_alpha_star_ub"], 2.50)
+        self.assertEqual(
+            sorted(bc["exact_outward_strings"].keys()),
+            [
+                "alpha_opt_hi",
+                "alpha_opt_lo",
+                "alpha_star_gap20_35_lb",
+                "norm_N0T_phim_hi",
+                "norm_N0T_phim_lo",
+                "ratio_alpha_opt_over_alpha_star_ub",
+            ],
+        )
+        self.assertIsInstance(
+            self.saved["suite5_large_sparse_matrix_free"]["blas_backend"], dict
+        )
 
         s2 = self.saved["suite2_full_54_sweep"]
         self.assertEqual(s2["total_runs"], 54)
@@ -218,6 +244,21 @@ class TestBackwardErrorBundle(unittest.TestCase):
         )
         self.assertTrue(s5["live_run_identities_verified"])
         self.assertTrue(s8["variable_width_3_2_1_1"]["exact_rational_identities_verified"])
+
+        # Verify 3D fixed-start, fixed-observation tighter-lift example in Section 8
+        A3 = np.array([[0.0, 1.0, 1.0], [1.0, 0.0, 0.0], [1.0, 0.0, 0.0]])
+        A0_3 = np.kron(np.eye(2), A3)
+        e1, e2, e3 = np.eye(3)
+        phi1 = np.concatenate([e1, np.zeros(3)])
+        w = (e2 + e3) / np.sqrt(2.0)
+        phi2 = np.concatenate([0.5 * (e2 + w), 0.5 * (e2 - w)])
+        self.assertAlmostEqual(float(np.linalg.norm(phi2)), 1.0, places=15)
+        self.assertAlmostEqual(float(phi1 @ phi2), 0.0, places=15)
+        self.assertAlmostEqual(float(np.linalg.norm((phi2[:3] + phi2[3:]) - e2)), 0.0, places=15)
+        d3 = phi2 - A0_3 @ phi1
+        Delta3 = np.outer(d3, phi1) + np.outer(phi1, d3)
+        self.assertAlmostEqual(float(np.linalg.norm((A0_3 + Delta3) @ phi1 - phi2)), 0.0, places=15)
+        self.assertAlmostEqual(float(np.linalg.norm(Delta3, 2)), np.sqrt(2.0 - np.sqrt(2.0)), places=15)
         self.assertAlmostEqual(
             s6["strakos_N24_k48"]["alpha_opt"],
             self.saved["suite6_challenging_and_horizon"]["strakos_N24_k48"]["alpha_opt"],

@@ -34,12 +34,21 @@
     },
     "ball_certificates": {
       "dps": 60,
+      "outward_rounded_f64_verified": true,
       "alpha_opt_lo": 2.018494693238561e-05,
-      "alpha_opt_hi": 2.0184947941632933e-05,
+      "alpha_opt_hi": 2.0184947941632937e-05,
       "norm_N0T_phim_lo": 0.3692704777249387,
-      "norm_N0T_phim_hi": 0.36927050854540683,
+      "norm_N0T_phim_hi": 0.3692705085454069,
       "alpha_star_gap20_35_lb": 8.088589775568073e-06,
-      "ratio_alpha_opt_over_alpha_star_ub": 2.495484194612319,
+      "ratio_alpha_opt_over_alpha_star_ub": 2.4954841946123194,
+      "exact_outward_strings": {
+        "alpha_opt_lo": "0.00002018494693238561252669184",
+        "alpha_opt_hi": "0.00002018494794163293391479007",
+        "norm_N0T_phim_lo": "0.3692704777249387565426855",
+        "norm_N0T_phim_hi": "0.3692705085454068538357887",
+        "alpha_star_gap20_35_lb": "0.000008088589775568073518763214",
+        "ratio_alpha_opt_over_alpha_star_ub": "2.495484194612319231795716"
+      },
       "certified_bounds": {
         "norm_N0T_phim_in_0p36_0p38": true,
         "alpha_star_gt_8p08e-6": true,
@@ -881,12 +890,40 @@
     "F_Q_over_kopt": 1.143848522226027e-06,
     "kappa_opt": 7.810249675906654,
     "kappa_b": 11.045361017187261,
-    "matrix_free_cert_seconds": 0.026293700095266104,
+    "matrix_free_cert_seconds": 0.01617760001681745,
     "trajectory_source": "data/suite5_sparse_ref.npz",
     "live_run_identities_verified": true,
     "live_run_alpha_opt": 8.59021545754677e-05,
     "live_run_ghosts_near_top_eig": 10,
-    "blas_backend": "{'Compilers': {'c': {'name': 'msvc', 'linker': 'link', 'version': '19.44.35226', 'commands': 'cl'}, 'cython': {'name': 'cython', 'linker': 'cython', 'version': '3.2.4', 'commands': 'cython'}, 'c++': {'name': 'msvc', 'linker': 'link', 'versi"
+    "blas_backend": {
+      "machine": "AMD64",
+      "openblas_coretype_env": null,
+      "build_blas": {
+        "name": "scipy-openblas",
+        "found": true,
+        "version": "0.3.31.188.0",
+        "detection method": "pkgconfig",
+        "lib directory": "C:/Users/runneradmin/AppData/Local/Temp/cibw-run-58rizu_g/cp314-win_amd64/build/venv/Lib/site-packages/scipy_openblas64/lib"
+      },
+      "runtime_libs": [
+        {
+          "user_api": "blas",
+          "internal_api": "openblas",
+          "prefix": "libscipy_openblas",
+          "version": "0.3.31.188.0",
+          "architecture": "Haswell",
+          "num_threads": 8
+        },
+        {
+          "user_api": "blas",
+          "internal_api": "openblas",
+          "prefix": "libscipy_openblas",
+          "version": "0.3.30",
+          "architecture": "Haswell",
+          "num_threads": 8
+        }
+      ]
+    }
   },
   "suite6_challenging_and_horizon": {
     "strakos_N24_k48": {
@@ -2636,5 +2673,28 @@
       "alpha_sv": 0.2571592711899049
     }
   },
-  "elapsed_total_seconds": 886.66
+  "elapsed_total_seconds": 886.66,
+  "last_partial_refresh": {
+    "operation": "refresh-fast-json",
+    "refreshed_suites": [
+      "suite1_benchmark",
+      "suite4_ghost_vs_doublet",
+      "suite5_large_sparse_matrix_free",
+      "suite6_challenging_and_horizon",
+      "suite7_ghost_structure",
+      "suite8_block_lanczos"
+    ],
+    "inherited_from_full_run": [
+      "suite2_full_54_sweep",
+      "suite3_100digit_balanced_operators"
+    ],
+    "environment": {
+      "python": "3.14.5",
+      "numpy": "2.4.6",
+      "scipy": "1.17.1",
+      "mpmath": "1.4.1",
+      "matplotlib": "3.11.0"
+    },
+    "elapsed_seconds": 11.85
+  }
 }

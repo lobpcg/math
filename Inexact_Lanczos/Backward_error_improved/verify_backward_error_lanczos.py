@@ -48,6 +48,7 @@ CLI modes:
 from fractions import Fraction as F
 import json
 import math
+import os
 import platform
 import sys
 import time
@@ -67,7 +68,7 @@ DATA_DIR = OUT_DIR / "data"
 
 
 def _data_path(*parts):
-    """Resolve preserved trajectory input files strictly from local ./data/."""
+    """Resolve preserved trajectory input files strictly from local ./data/ or the bundle root (no parent-directory fallback)."""
     candidates = [
         DATA_DIR / parts[-1],
         DATA_DIR.joinpath(*parts),
@@ -783,14 +784,76 @@ def certify_benchmark_ball_bounds(lam_np, Qhat_np, alpha_np, beta_np, v_top_E, w
             assert alpha_opt_hi < mp.mpf("2.019e-5")
             assert ratio_ub < mp.mpf("2.50")
 
+            def _f64_down(val_iv_or_mp):
+                val_mp = mp.mpf(val_iv_or_mp.a if hasattr(val_iv_or_mp, "a") else val_iv_or_mp)
+                f = float(val_mp)
+                while mp.mpf(f) > val_mp:
+                    f = math.nextafter(f, -math.inf)
+                f_rt = json.loads(json.dumps(f))
+                assert f_rt == f and mp.mpf(f_rt) <= val_mp
+                return f
+
+            def _f64_up(val_iv_or_mp):
+                val_mp = mp.mpf(val_iv_or_mp.b if hasattr(val_iv_or_mp, "b") else val_iv_or_mp)
+                f = float(val_mp)
+                while mp.mpf(f) < val_mp:
+                    f = math.nextafter(f, math.inf)
+                f_rt = json.loads(json.dumps(f))
+                assert f_rt == f and mp.mpf(f_rt) >= val_mp
+                return f
+
+            def _dec_down(val_iv_or_mp, sig=25):
+                val_mp = mp.mpf(val_iv_or_mp.a if hasattr(val_iv_or_mp, "a") else val_iv_or_mp)
+                s = mp.nstr(val_mp, sig)
+                iv_s = mp.iv.mpf(s)
+                if iv_s.b > val_mp:
+                    adj = val_mp * (mp.mpf(1) - mp.mpf(10) ** (-(sig - 1)))
+                    s = mp.nstr(adj, sig)
+                    iv_s = mp.iv.mpf(s)
+                assert iv_s.b <= val_mp and not s.startswith("[")
+                return s
+
+            def _dec_up(val_iv_or_mp, sig=25):
+                val_mp = mp.mpf(val_iv_or_mp.b if hasattr(val_iv_or_mp, "b") else val_iv_or_mp)
+                s = mp.nstr(val_mp, sig)
+                iv_s = mp.iv.mpf(s)
+                if iv_s.a < val_mp:
+                    adj = val_mp * (mp.mpf(1) + mp.mpf(10) ** (-(sig - 1)))
+                    s = mp.nstr(adj, sig)
+                    iv_s = mp.iv.mpf(s)
+                assert iv_s.a >= val_mp and not s.startswith("[")
+                return s
+
+            aopt_lo_f = _f64_down(alpha_opt_lo)
+            aopt_hi_f = _f64_up(alpha_opt_hi)
+            n0_lo_f = _f64_down(n0_lo)
+            n0_hi_f = _f64_up(n0_hi)
+            astar_lb_f = _f64_down(alpha_star_lb)
+            ratio_ub_f = _f64_up(ratio_ub)
+
+            # Verify exported binary64 floats themselves satisfy the printed coarse inequalities
+            assert n0_lo_f > 0.36 and n0_hi_f < 0.38
+            assert astar_lb_f > 8.08e-6
+            assert aopt_hi_f < 2.019e-5
+            assert ratio_ub_f < 2.50
+
             return {
                 "dps": dps,
-                "alpha_opt_lo": float(alpha_opt_lo),
-                "alpha_opt_hi": float(alpha_opt_hi),
-                "norm_N0T_phim_lo": float(n0_lo),
-                "norm_N0T_phim_hi": float(n0_hi),
-                "alpha_star_gap20_35_lb": float(alpha_star_lb),
-                "ratio_alpha_opt_over_alpha_star_ub": float(ratio_ub),
+                "outward_rounded_f64_verified": True,
+                "alpha_opt_lo": aopt_lo_f,
+                "alpha_opt_hi": aopt_hi_f,
+                "norm_N0T_phim_lo": n0_lo_f,
+                "norm_N0T_phim_hi": n0_hi_f,
+                "alpha_star_gap20_35_lb": astar_lb_f,
+                "ratio_alpha_opt_over_alpha_star_ub": ratio_ub_f,
+                "exact_outward_strings": {
+                    "alpha_opt_lo": _dec_down(alpha_opt_lo),
+                    "alpha_opt_hi": _dec_up(alpha_opt_hi),
+                    "norm_N0T_phim_lo": _dec_down(n0_lo),
+                    "norm_N0T_phim_hi": _dec_up(n0_hi),
+                    "alpha_star_gap20_35_lb": _dec_down(alpha_star_lb),
+                    "ratio_alpha_opt_over_alpha_star_ub": _dec_up(ratio_ub),
+                },
                 "certified_bounds": {
                     "norm_N0T_phim_in_0p36_0p38": True,
                     "alpha_star_gt_8p08e-6": True,
@@ -1794,7 +1857,40 @@ def _eval_sparse_trajectory(diag, off, Qhat, al64, be64):
     }
 
 
-def run_suite5_large_sparse():
+def _detect_blas_backend():
+    """Return structured BLAS build dependency and runtime kernel metadata."""
+    info = {
+        "machine": platform.machine(),
+        "openblas_coretype_env": os.environ.get("OPENBLAS_CORETYPE"),
+    }
+    try:
+        cfg = np.__config__.show(mode="dicts")
+        blas = cfg.get("Build Dependencies", {}).get("blas", {})
+        if isinstance(blas, dict):
+            info["build_blas"] = {
+                k: blas.get(k)
+                for k in ("name", "found", "version", "detection method", "lib directory")
+                if k in blas
+            }
+    except Exception:
+        pass
+    try:
+        import threadpoolctl
+        info["runtime_libs"] = [
+            {
+                k: lib.get(k)
+                for k in ("user_api", "internal_api", "prefix", "version", "architecture", "num_threads")
+                if k in lib
+            }
+            for lib in threadpoolctl.threadpool_info()
+            if lib.get("user_api") == "blas"
+        ]
+    except Exception:
+        pass
+    return info
+
+
+def run_suite5_large_sparse(allow_create_ref=False):
     N = 2000
     k = 60
     # Sparse symmetric tridiagonal matrix: discrete 1D Laplacian + three isolated top diagonal outliers
@@ -1834,9 +1930,14 @@ def run_suite5_large_sparse():
     live_res = _eval_sparse_trajectory(diag, off, Qhat_live, al_live, be_live)
     assert live_res["ghosts_near_top_eig"] >= 2
 
-    # 2. Evaluate the preserved reference trajectory (for portable, BLAS-independent scalar regression)
+    # 2. Evaluate the preserved reference trajectory (must exist unless explicitly generating it)
     ref_path = DATA_DIR / "suite5_sparse_ref.npz"
     if not ref_path.exists():
+        if not allow_create_ref:
+            raise FileNotFoundError(
+                f"Required preserved Suite 5 reference trajectory not found: {ref_path}. "
+                "Pass allow_create_ref=True only when deliberately generating a new reference."
+            )
         np.savez_compressed(
             ref_path,
             diag=diag,
@@ -1858,7 +1959,7 @@ def run_suite5_large_sparse():
     ref_res["live_run_identities_verified"] = True
     ref_res["live_run_alpha_opt"] = live_res["alpha_opt"]
     ref_res["live_run_ghosts_near_top_eig"] = live_res["ghosts_near_top_eig"]
-    ref_res["blas_backend"] = str(getattr(np.__config__, "show", lambda mode=None: "")(mode="dicts") if hasattr(np, "__config__") else platform.machine())[:240]
+    ref_res["blas_backend"] = _detect_blas_backend()
     return ref_res
 
 
@@ -2754,10 +2855,12 @@ def _run_block_lanczos_repeated(k_val, p=2, seed=20261124):
 
 
 def verify_variable_width_block_example():
-    """Exact rational verification of Theorem 6.1 for genuine variable block widths
-    (p_1, p_2, p_3, p_4) = (3, 2, 1, 1) with deflation (k = s = 3, N = 4, M = 7).
-    Checks exact isometry, block-sum recovery, shift intertwining, all prefix
-    commutator identities (6.3), and exact terminal block B_3 B_2 B_1 of P_min(Z_M).
+    """Exact rational prescribed variable-width identity test of Theorem 6.1 at
+    deflated block widths (p_1, p_2, p_3, p_4) = (3, 2, 1, 1) (k = s = 3, N = 4, M = 7).
+    Note: V_1 spans an invariant subspace of diagonal A while nonzero off-diagonal blocks
+    are prescribed directly to test algebraic lifting identities (isometry, block-sum
+    recovery, shift intertwining, prefix commutators (6.3), and exact terminal block
+    B_3 B_2 B_1 of P_min(Z_M)).
     """
     widths = [3, 2, 1, 1]
     k = len(widths) - 1
@@ -3592,6 +3695,29 @@ def main():
         saved["suite6_challenging_and_horizon"] = {k: v for k, v in s6.items() if k != "_arrays"}
         saved["suite7_ghost_structure"] = s7
         saved["suite8_block_lanczos"] = s8
+        saved["last_partial_refresh"] = {
+            "operation": "refresh-fast-json",
+            "refreshed_suites": [
+                "suite1_benchmark",
+                "suite4_ghost_vs_doublet",
+                "suite5_large_sparse_matrix_free",
+                "suite6_challenging_and_horizon",
+                "suite7_ghost_structure",
+                "suite8_block_lanczos",
+            ],
+            "inherited_from_full_run": [
+                "suite2_full_54_sweep",
+                "suite3_100digit_balanced_operators",
+            ],
+            "environment": {
+                "python": platform.python_version(),
+                "numpy": np.__version__,
+                "scipy": scipy.__version__,
+                "mpmath": mp.__version__,
+                "matplotlib": matplotlib.__version__,
+            },
+            "elapsed_seconds": round(time.perf_counter() - t_rf, 2),
+        }
         (OUT_DIR / "backward_error_verification.json").write_text(
             json.dumps(saved, indent=2) + "\n", encoding="utf-8", newline="\n"
         )
