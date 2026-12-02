@@ -1,6 +1,6 @@
 # Computation of Eigenvalues and Eigenvectors in Mesh Problems: Algorithms and Error Estimates (English Translation of the 1986 Russian Monograph)
 
-English translation (2026) of the 1986 Russian monograph:  
+English translation (2026) posted at [arXiv:2612.00465](https://arxiv.org/abs/2612.00465) or [doi:10.48550/arXiv.2612.00465](https://doi.org/10.48550/arXiv.2612.00465) of the 1986 Russian monograph:  
 **А. В. Князев**, *Вычисление собственных значений и векторов в сеточных задачах: алгоритмы и оценки погрешности*, Отдел вычислительной математики АН СССР, Москва, 1986.
 **A.V. Kni︠a︡zev** (**А. В. Князев**), *Vychislenie sobstvennykh znacheniĭ i vektorov v setochnykh zadachakh : algoritmy i ot︠s︡enki pogreshnosti* (*Вычисление собственных значений и векторов в сеточных задачах: алгоритмы и оценки погрешности*), Department of Numerical Mathematics, USSR Academy of Sciences (Отдел вычислительной математики АН СССР), Moscow, 1986 ([LCCN 87157255](https://loc.gov)).
 
@@ -35,8 +35,9 @@ If you reference this work, please cite the 2026 English translation together wi
   author        = {Knyazev, Andrew V.},
   title         = {Computation of Eigenvalues and Eigenvectors in Mesh Problems: Algorithms and Error Estimates (English translation of the 1986 Russian monograph)},
   year          = {2026},
-  eprint        = {2611.XXXXX},
+  eprint        = {2612.00465},
   archivePrefix = {arXiv},
+  doi =           {10.48550/arXiv.2612.00465}
   primaryClass  = {math.NA},
   related       = {Knyazev:1986:CEE},
   relatedtype   = {translationof},
