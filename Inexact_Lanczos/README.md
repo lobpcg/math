@@ -34,9 +34,26 @@ Portions of the LaTeX editing, proof auditing, figure plotting, and Python verif
 ## Correctness & Accuracy
 The posted material is in a live editing mode in various stages of verification and may as well contain critical errors. Provided for educational and entertainment purposes only. 
 
-## Integrity & Citation
+## Integrity
 
-Each directory includes a `SHA256SUMS.txt` manifest verified by its local test suite. Please cite the corresponding manuscript or technical note from its BibTeX metadata once arXiv/journal identifiers are posted.
-````
+Each directory includes a `SHA256SUMS.txt` manifest verified by its local test suite.
 
-If you already have arXiv links for any of the papers, you can replace the `Type` column entries with `[arXiv:...](https://arxiv.org/abs/...)` links directly.
+## Citation
+
+Please use the paper-specific BibTeX entry provided in the `Citation` section of each subdirectory's `README.md`. For the foundational preprint in this series ([arXiv:2612.00429](https://arxiv.org/abs/2612.00429), [DOI: 10.48550/arXiv.2612.00429](https://doi.org/10.48550/arXiv.2612.00429)):
+
+```bibtex
+@misc{Knyazev2026PlatosCave,
+  author        = {Andrew V. Knyazev},
+  title         = {Repeated {L}anczos eigenvectors as reflections in {P}lato's cave},
+  howpublished  = {Preprint arXiv:2612.00429 [math.NA]},
+  month         = dec,
+  year          = {2026},
+  eprint        = {2612.00429},
+  archivePrefix = {arXiv},
+  primaryClass  = {math.NA},
+  doi           = {10.48550/arXiv.2612.00429},
+  url           = {https://github.com/lobpcg/math/tree/main/Inexact_Lanczos/Plato%27s_cave},
+  note          = {Preprint available at \url{https://arxiv.org/abs/2612.00429}}
+}
+```

@@ -22,15 +22,18 @@ If you use these numerical examples or reference the results in your research, p
 
 ```bibtex
 @article{zhou2023sharp,
-  title={Sharp Majorization-Type Cluster Robust Bounds for Block Filters and Eigensolvers},
-  author={Zhou, Ming and Argentati, Merico E. and Knyazev, Andrew V. and Neymeyr, Klaus},
-  journal={SIAM Journal on Matrix Analysis and Applications},
-  volume={44},
-  number={4},
-  pages={1852--1878},
-  year={2023},
-  doi={10.1137/23M1551729},
-  url={https://siam.org}
+  author        = {Zhou, Ming and Argentati, Merico E. and Knyazev, Andrew V. and Neymeyr, Klaus},
+  title         = {Sharp Majorization-Type Cluster Robust Bounds for Block Filters and Eigensolvers},
+  journal       = {SIAM Journal on Matrix Analysis and Applications},
+  volume        = {44},
+  number        = {4},
+  pages         = {1852--1878},
+  year          = {2023},
+  eprint        = {2201.04517},
+  archivePrefix = {arXiv},
+  primaryClass  = {math.NA},
+  doi           = {10.1137/23M1551729},
+  url           = {https://github.com/lobpcg/math/tree/main/2023_Majorization-type_cluster_robust_bounds_for_block_filters_and_eigensolvers}
 }
 ```
 

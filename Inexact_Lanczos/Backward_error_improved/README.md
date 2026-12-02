@@ -77,7 +77,7 @@ For SIMAX journal submission in review mode, toggle the `\documentclass` line at
 - [`../Stein_horizon_growth/`](../Stein_horizon_growth/) — *Exact Stein Equations, Expected Sheet Depth, and Horizon Growth of Lifted Lanczos Backward Errors* (companion to §8, open problem 2).
 - [`../Stiefel_tighter_lifts/`](../Stiefel_tighter_lifts/) — *Stiefel Parametrization, Exact Semidefinite Characterization, and Certified Tighter Lifted Backward-Error Realizations* (companion to §8, open problem 3).
 
-## How to Cite
+## Citation
 
 If you use this manuscript, code, or preserved data, please cite the BibTeX entry below (uncomment and update the `eprint`/`doi` fields once the arXiv identifier is assigned; for the precursor lifted-reflection framework and datasets, also cite [arXiv:2612.00429](https://arxiv.org/abs/2612.00429)):
 

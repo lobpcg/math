@@ -33,7 +33,7 @@ pdflatex sheet_tail_bounds.tex
 pdflatex sheet_tail_bounds.tex
 ```
 
-## How to Cite
+## Citation
 
 If you use this technical note, code, or preserved data, please cite the BibTeX entry below (uncomment and update the `eprint`/`doi` fields once the arXiv identifier is assigned; for the precursor lifted-reflection framework, see [arXiv:2612.00429](https://arxiv.org/abs/2612.00429)):
 

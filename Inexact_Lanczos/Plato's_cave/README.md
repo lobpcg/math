@@ -1,6 +1,6 @@
 # Repeated Lanczos Eigenvectors as Reflections in Plato's Cave
 
-Reproducible manuscripts, numerical verification suites, recorded floating-point Lanczos trajectories, and exact-rational/interval certificates for the paper **"Repeated Lanczos eigenvectors as reflections in Plato's cave"** (A. V. Knyazev), together with its companion full technical report and two-page standalone theorem summary.
+Reproducible manuscripts, numerical verification suites, recorded floating-point Lanczos trajectories, and exact-rational/interval certificates for the paper **"Repeated Lanczos eigenvectors as reflections in Plato's cave"** (A. V. Knyazev), posted at [arXiv:2612.00429](https://arxiv.org/abs/2612.00429) `[math.NA]` ([DOI: 10.48550/arXiv.2612.00429](https://doi.org/10.48550/arXiv.2612.00429)), together with its companion full technical report and two-page standalone theorem summary.
 
 ## Repository Structure
 
@@ -65,9 +65,9 @@ for doc in simax_platos_cave_lanczos inexact_lanczos_hilbert_report platos_cave_
 done
 ```
 
-## How to Cite
+## Citation
 
-If you use this manuscript, technical report, code, or recorded trajectories, please cite [arXiv:2612.00429](https://arxiv.org/abs/2612.00429) ([DOI: 10.48550/arXiv.2612.00429](https://doi.org/10.48550/arXiv.2612.00429)):
+If you use this manuscript, technical report, code, or recorded trajectories, please cite [arXiv:2612.00429](https://arxiv.org/abs/2612.00429) `[math.NA]` ([DOI: 10.48550/arXiv.2612.00429](https://doi.org/10.48550/arXiv.2612.00429)):
 
 ```bibtex
 @misc{Knyazev2026PlatosCave,
