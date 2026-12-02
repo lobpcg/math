@@ -5,7 +5,7 @@ Reproducible manuscripts, numerical verification suites, recorded floating-point
 ## Repository Structure
 
 ### Manuscripts and Figures
-- `simax_platos_cave_lanczos.tex` / `.pdf` — arXiv-ready preprint manuscript (*Repeated Lanczos eigenvectors as reflections in Plato's cave*, SIAM article class in `final` mode, flat root figure paths).
+- `simax_platos_cave_lanczos.tex` / `.pdf` — [arXiv:2612.00429](https://arxiv.org/abs/2612.00429) preprint manuscript (*Repeated Lanczos eigenvectors as reflections in Plato's cave*, SIAM article class in `final` mode, flat root figure paths).
 - `inexact_lanczos_hilbert_report.tex` / `.pdf` — Extended technical report (includes `comparison_experiments.tex` and `duplicate_table.tex`).
 - `platos_cave_theorem.tex` / `.pdf` — Two-page standalone summary of Plato's Cave Theorem.
 - `references.bib`, `siamart250211.cls`, `siamplain.bst` — Shared BibTeX bibliography and SIAM journal class/style files.
