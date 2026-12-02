@@ -69,8 +69,6 @@ or
 }
 ```
 
-*(Replace `2611.XXXXX` with your assigned arXiv identifier once posted.)*
-
 ## Copyright and License
 * **Original Russian Edition:** Copyright © 1986 Department of Numerical Mathematics, USSR Academy of Sciences (Отдел вычислительной математики АН СССР).
 * **English Translation & LaTeX Edition (2026):** Prepared and hosted for non-commercial scholarly and academic reading with permission from the Marchuk Institute of Numerical Mathematics of the Russian Academy of Sciences (INM RAS). All rights reserved; commercial use or redistribution requires permission.
