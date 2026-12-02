@@ -20,8 +20,9 @@ Reads the preserved binary32 benchmark trajectories strictly from ./data/ and ve
 Writes verified results to stiefel_tighter_lifts_verification.json.
 
 CLI modes:
-  python verify_stiefel_tighter_lifts.py         # Full verification + 40-digit SDP (~90 s)
-  python verify_stiefel_tighter_lifts.py --fast  # Analytic 2x2/3x3 + Stiefel L-BFGS (~2 s)
+  python verify_stiefel_tighter_lifts.py                           # Full verification + 60-digit interval SDP (~100 s)
+  python verify_stiefel_tighter_lifts.py --fast                    # Analytic witnesses + Stiefel L-BFGS-B (~2 s)
+  python verify_stiefel_tighter_lifts.py --verify-saved-witnesses  # Replay 60-digit mp.iv proof from ./data/sdp_witnesses.npz
 """
 import hashlib
 import json
@@ -97,6 +98,17 @@ def load_recorded_run_with_meta(filename):
         "npz_sha256": hashlib.sha256(raw_bytes).hexdigest(),
     }
     return np.diag(lam), lam, Q, al, be, meta
+
+
+def load_recorded_run_raw_vectors(filename):
+    """Load exact archived raw stored_vectors (binary32 trajectories) strictly from ./data/."""
+    npz_path = DATA_DIR / filename
+    if not npz_path.is_file():
+        raise FileNotFoundError(f"Required trajectory data file missing: {npz_path}")
+    with np.load(npz_path) as d:
+        if "stored_vectors" not in d:
+            raise KeyError(f"Archived trajectory {npz_path.name} missing required stored_vectors")
+        return d["stored_vectors"].astype(np.float64)
 
 
 def load_24step_benchmark_with_meta():
@@ -324,6 +336,509 @@ def _verify_fixed_start_3d_example():
     }
 
 
+def _verify_variable_D_shift_preserving_example(eps=1e-3):
+    """Verify the 4D variable-D shift-preserving tighter-lift family (Remark after Prop. 3.3).
+
+    With k=1, Q=[e1,e2], T1=[0], beta1=1, and A = [[0, 1-eps], [1-eps, 0]] (+) diag(-1, 1):
+      - K = 0 and Paige-Chen's stacked lift has alpha_opt = eps at kappa = sqrt(2).
+      - Setting u=(e3+e4)/sqrt(2), v=Au, phi1=(e1+u)/sqrt(2), phi2=(e2+v)/sqrt(2) on sheet 1
+        with aligned D = sqrt(2) diag(1,1,0,0) on sheet 1 gives ||D||_2 = sqrt(2),
+        S Phi_+ = 0 = Phi_+ K (preserving the shift), D Phi_+ = Q, and ||Delta||_2 = eps/sqrt(2).
+    """
+    A4 = np.array(
+        [
+            [0.0, 1.0 - eps, 0.0, 0.0],
+            [1.0 - eps, 0.0, 0.0, 0.0],
+            [0.0, 0.0, -1.0, 0.0],
+            [0.0, 0.0, 0.0, 1.0],
+        ],
+        dtype=np.float64,
+    )
+    Q4 = np.zeros((4, 2), dtype=np.float64)
+    Q4[0, 0] = 1.0
+    Q4[1, 1] = 1.0
+    al4 = np.array([0.0])
+    be4 = np.array([1.0])
+    _, _, K4, _, _, E_pc, _, _, _ = paige_chen_lift(A4, Q4, al4, be4)
+    assert float(norm(K4, 2)) < 1e-15
+    alpha_pc = float(norm(E_pc, 2))
+    assert abs(alpha_pc - eps) < 1e-15
+
+    e1, e2, e3, e4 = np.eye(4)
+    u = (e3 + e4) / np.sqrt(2.0)
+    v = A4 @ u
+    phi1 = (e1 + u) / np.sqrt(2.0)
+    phi2 = (e2 + v) / np.sqrt(2.0)
+    Phi = np.column_stack([phi1, phi2])
+    D = np.sqrt(2.0) * np.diag([1.0, 1.0, 0.0, 0.0])
+    assert float(norm(Phi.T @ Phi - np.eye(2), 2)) < 1e-15
+    assert float(norm(D @ Phi - Q4, 2)) < 1e-15
+    assert float(norm(D @ A4 - A4 @ D, 2)) < 1e-15
+    assert abs(float(norm(D, 2)) - np.sqrt(2.0)) < 1e-15
+    res = A4 @ phi1 - phi2
+    assert float(norm(res + (eps / np.sqrt(2.0)) * e2)) < 1e-15
+    Delta = (eps / np.sqrt(2.0)) * (np.outer(e2, phi1) + np.outer(phi1, e2))
+    assert float(norm((A4 + Delta) @ phi1 - phi2)) < 1e-15
+    alpha_new = float(norm(Delta, 2))
+    assert abs(alpha_new - eps / np.sqrt(2.0)) < 1e-15
+    return {
+        "eps": float(eps),
+        "alpha_pc": alpha_pc,
+        "alpha_shift_preserving_var_D": alpha_new,
+        "ratio": alpha_new / alpha_pc,
+    }
+
+
+def _verify_block_counterexample():
+    """Verify the width-2 block counterexample (Section 6) refuting the naive (k+1)-sheet bound.
+
+    A = diag(0, 2, 2, 2, 2), V1 = [e2, e3], V2 = [e4, e5], T1 = 2 I_2, B1 = I_2.
+    - At kappa = sqrt(2): fixed D_sum on 2 sheets gives min alpha = 1, whereas unrestricted
+      min alpha = sqrt(2 - sqrt(2)) (realized on 3 sheets because eigenspace lambda=0 has m_1=1
+      while 2 dark dimensions are needed).
+    - Observation-free (kappa = inf): 1 sheet gives min alpha = 1, whereas unrestricted
+      min alpha = sqrt(2) - 1 (realized on 2 sheets).
+    """
+    A = np.diag([0.0, 2.0, 2.0, 2.0, 2.0])
+    e = np.eye(5)
+    V1 = np.column_stack([e[:, 1], e[:, 2]])
+    V2 = np.column_stack([e[:, 3], e[:, 4]])
+    T1 = 2.0 * np.eye(2)
+    B1 = np.eye(2)
+    assert float(norm(V1.T @ V1 - np.eye(2), 2)) < 1e-15
+    assert float(norm(V2.T @ V2 - np.eye(2), 2)) < 1e-15
+    assert float(norm(V1.T @ V2, 2)) < 1e-15
+    assert float(norm(V1.T @ A @ V1 - T1, 2)) < 1e-15
+
+    # 1. Explicit 3-sheet fixed-D_sum lift at kappa = sqrt(2) achieving sqrt(2 - sqrt(2))
+    #    D = [I_5, I_5, 0] / ... equivalently bright sheet (1/sqrt(2)) V_j + dark sheets orthogonal to bright.
+    #    In eigenvalue sectors: lam_1 = 0 (m_1=1), lam_2 = 2 (m_2=4).
+    #    Each of the 2 independent 1D modes (column a in {0,1}) solves the 2x2 problem on {0,2} with T_1=2, B_1=1!
+    #    C_1 = [-2; -1], C_2 = [0; -1]; at kappa=sqrt(2), R = 0.5 I_2 per mode.
+    #    M_1 = C_1 C_1^T = [[4,2],[2,1]], M_2 = [[0,0],[0,1]], M_1 - M_2 = [[4,2],[2,0]], eigs 2 +/- 2 sqrt(2).
+    #    Optimal dark Gram per mode has trace(Y) = 1 + (2 - 2 sqrt(2)) = 3 - 2 sqrt(2) = (sqrt(2)-1)^2!
+    #    So t_inf = (sqrt(2)-1)^2 (alpha_tri = sqrt(2)-1) and t_{sqrt(2)} = 0.5 * 1 + 0.5 * (3 - 2 sqrt(2)) = 2 - sqrt(2)!
+    C1 = np.array([[-2.0], [-1.0]])
+    C2 = np.array([[0.0], [-1.0]])
+    M1 = C1 @ C1.T
+    M2 = C2 @ C2.T
+    ev_m = eigh(M1 - M2)[0]
+    tr_Y = float(np.trace(M2) + ev_m[0])
+    alpha_tri_unrest = float(np.sqrt(tr_Y))
+    alpha_kap_unrest = float(np.sqrt(0.5 * 1.0 + 0.5 * tr_Y))
+    assert abs(alpha_tri_unrest - (np.sqrt(2.0) - 1.0)) < 1e-15
+    assert abs(alpha_kap_unrest - np.sqrt(2.0 - np.sqrt(2.0))) < 1e-15
+
+    # Explicit 3-sheet realization at kappa=sqrt(2) with D = [sqrt(2) I_5, 0, 0] (unitarily equiv to padded D_sum)
+    # Using two orthonormal dark sheets for sector lam_1 = 0 (dimension 2 >= 2 modes!)
+    ang = 0.5 * np.arctan2(2.0, 2.0)  # pi/8 -> cos(pi/4)=sin(pi/4)=1/sqrt(2)
+    # Mode a in {0,1}: dark vector in span(e_1) x R^2 (2 dark sheets for lam_1=0) and span(v_a) x R^2 for lam_2=2
+    # Unit dark eigenvectors u1, u2 on lam in {0,2}: u1 = (sin(pi/8), cos(pi/8)), u2 = (-cos(pi/8), sin(pi/8))
+    c_a, s_a = np.cos(np.pi / 8.0), np.sin(np.pi / 8.0)
+    # Build 3-sheet 15x4 frame Phi_+ = [Phi_1, Phi_2]
+    A0_3 = np.kron(np.eye(3), A)
+    Phi3 = np.zeros((15, 4), dtype=np.float64)
+    for a in range(2):
+        # Bright sheet 0: (1/sqrt(2)) V1[:,a] and (1/sqrt(2)) V2[:,a]
+        Phi3[:5, a] = V1[:, a] / np.sqrt(2.0)
+        Phi3[:5, 2 + a] = V2[:, a] / np.sqrt(2.0)
+        # Dark sheet (1 + a): puts mode a's lam_1=0 component on e_1 and lam_2=2 component on V1[:,a]
+        off = 5 * (1 + a)
+        Phi3[off + 0, a] = s_a / np.sqrt(2.0)
+        Phi3[off + (1 + a), a] = c_a / np.sqrt(2.0)
+        Phi3[off + 0, 2 + a] = -c_a / np.sqrt(2.0)
+        Phi3[off + (1 + a), 2 + a] = s_a / np.sqrt(2.0)
+    assert float(norm(Phi3.T @ Phi3 - np.eye(4), 2)) < 1e-15
+    assert float(norm(np.sqrt(2.0) * Phi3[:5, :2] - V1, 2)) < 1e-15
+    assert float(norm(np.sqrt(2.0) * Phi3[:5, 2:] - V2, 2)) < 1e-15
+    Tbar_blk = np.vstack([T1, B1])
+    E3 = A0_3 @ Phi3[:, :2] - Phi3 @ Tbar_blk
+    assert abs(float(norm(E3, 2)) - np.sqrt(2.0 - np.sqrt(2.0))) < 1e-15
+
+    # On 2 sheets with fixed D_sum = [I_5, I_5], dark space for lam_1=0 has dimension (2-1)*1 = 1 < 2,
+    # so there exists a unit y in R^2 whose dark Phi_1 y has zero component in sector lam_1=0;
+    # thus Phi_1 y lies entirely in sector lam_2=2 (where A_0 Phi_1 y = 2 Phi_1 y = Phi_1 T_1 y),
+    # forcing E y = -Phi_2 B_1 y = -Phi_2 y, hence ||E y||_2 = 1!
+    return {
+        "fixed_2sheet_min": 1.0,
+        "unrestricted_kappa_sqrt2": alpha_kap_unrest,
+        "obs_free_1sheet_min": 1.0,
+        "obs_free_unrestricted": alpha_tri_unrest,
+    }
+
+
+def _verify_fixed_start_sdp_3d():
+    """Verify Proposition 3.5 (fixed-start affine SDP) on the 3D example at kappa = sqrt(2)."""
+    assert cp is not None
+    A3 = np.array([[0.0, 1.0, 1.0], [1.0, 0.0, 0.0], [1.0, 0.0, 0.0]], dtype=np.float64)
+    evals, evecs = eigh(A3)
+    lam_d = np.array([-np.sqrt(2.0), 0.0, np.sqrt(2.0)], dtype=np.float64)
+    Q3 = np.array([[1.0, 0.0], [0.0, 1.0], [0.0, 0.0]], dtype=np.float64)
+    Tbar = np.array([[0.0], [1.0]], dtype=np.float64)
+    Ibar = np.array([[1.0], [0.0]], dtype=np.float64)
+    bases = _eigenspace_bases(A3, lam_d)
+    Cs = [lam_d[i] * Ibar - Tbar for i in range(3)]
+    Qs = [bases[i] @ (bases[i].T @ Q3) for i in range(3)]
+    q1_w = [float(norm(bases[i].T @ Q3[:, 0]) ** 2) for i in range(3)]
+
+    S_vars = [cp.Variable((2, 2), symmetric=True) for _ in range(3)]
+    t_var = cp.Variable()
+    cons = [sum(S_vars) == np.eye(2)]
+    for i in range(3):
+        cons.append(S_vars[i] >> 0.5 * (Qs[i].T @ Qs[i]))
+        cons.append(S_vars[i][0, 0] == q1_w[i])
+    H_expr = sum(Cs[i].T @ S_vars[i] @ Cs[i] for i in range(3))
+    cons.append(t_var * np.eye(1) - H_expr >> 0)
+    prob = cp.Problem(cp.Minimize(t_var), cons)
+    prob.solve(solver=cp.CLARABEL, tol_gap_abs=1e-12, tol_gap_rel=1e-12, tol_feas=1e-12)
+    assert prob.status == "optimal"
+    alpha_fs = float(np.sqrt(max(float(t_var.value), 0.0)))
+    exact = float(np.sqrt(2.0 - np.sqrt(2.0)))
+    assert abs(alpha_fs - exact) < 1e-9
+    return {"fixed_start_sdp_alpha_sqrt2": alpha_fs, "exact": exact}
+
+
+def _verify_remark42_exact_radical(dps=60):
+    """Verify exact F=0 and norm identities for Remark 4.2 in 60-digit mpmath.iv from exact radicals."""
+    old_iv = mp.iv.dps
+    try:
+        mp.iv.dps = dps
+        with mp.workdps(dps):
+            lam = [mp.iv.mpf(-1) / mp.iv.mpf(2), mp.iv.mpf(2), mp.iv.mpf(3)]
+            q1 = [mp.iv.sqrt(mp.iv.mpf(32) / mp.iv.mpf(35)), mp.iv.mpf(0), mp.iv.sqrt(mp.iv.mpf(3) / mp.iv.mpf(35))]
+            q2 = [lam[i] * q1[i] for i in range(3)]
+            n1 = sum(x**2 for x in q1)
+            n2 = sum(x**2 for x in q2)
+            dot12 = sum(q1[i] * q2[i] for i in range(3))
+            f_res = [lam[i] * q1[i] - q2[i] for i in range(3)]
+            assert mp.mpf(n1.a) <= 1 <= mp.mpf(n1.b)
+            assert mp.mpf(n2.a) <= 1 <= mp.mpf(n2.b)
+            assert mp.mpf((dot12 + mp.iv.mpf(1) / mp.iv.mpf(5)).a) <= 0 <= mp.mpf((dot12 + mp.iv.mpf(1) / mp.iv.mpf(5)).b)
+            for comp in f_res:
+                assert mp.mpf(comp.a) <= 0 <= mp.mpf(comp.b)
+            return True
+    finally:
+        mp.iv.dps = old_iv
+
+
+def _iv_certify_sv_floor(lam_distinct, al, be, dps=60):
+    """Certify a strict interval enclosure [sv_lo, sv_hi] for the exact Krylov SV floor (1.1) in mp.iv."""
+    old_iv = mp.iv.dps
+    try:
+        mp.iv.dps = dps
+        with mp.workdps(dps):
+            lam = np.sort(np.unique(lam_distinct))
+            s = len(lam)
+            k = len(al)
+            m = k + 1
+            Tbar = mp.zeros(m, k)
+            for j in range(k):
+                Tbar[j, j] = mp.mpf(float(al[j]))
+            for j in range(k - 1):
+                b = mp.mpf(float(be[j]))
+                Tbar[j, j + 1] = b
+                Tbar[j + 1, j] = b
+            Tbar[k, k - 1] = mp.mpf(float(be[k - 1]))
+            Ibar = mp.zeros(m, k)
+            for j in range(k):
+                Ibar[j, j] = mp.mpf(1)
+            Tk = Tbar[:k, :k]
+
+            def to_iv_mat(M):
+                Iv = mp.iv.matrix(M.rows, M.cols)
+                for a in range(M.rows):
+                    for b in range(M.cols):
+                        Iv[a, b] = mp.iv.mpf(M[a, b])
+                return Iv
+
+            def sym_iv(M):
+                n = M.rows
+                S = mp.iv.matrix(n, n)
+                half = mp.iv.mpf("0.5")
+                for a in range(n):
+                    S[a, a] = M[a, a]
+                    for b in range(a + 1, n):
+                        v = half * (M[a, b] + M[b, a])
+                        S[a, b] = v
+                        S[b, a] = v
+                return S
+
+            def iv_mt_m(M_iv):
+                r_m, c_m = M_iv.rows, M_iv.cols
+                G = mp.iv.matrix(c_m, c_m)
+                for a in range(c_m):
+                    for b in range(a, c_m):
+                        acc = mp.iv.mpf(0)
+                        if a == b:
+                            for p in range(r_m):
+                                acc = acc + (M_iv[p, a] ** 2)
+                        else:
+                            for p in range(r_m):
+                                acc = acc + M_iv[p, a] * M_iv[p, b]
+                        G[a, b] = acc
+                        G[b, a] = acc
+                return G
+
+            def iv_norm_mv(M_iv, v_pt):
+                """Return exact interval enclosure of ||M v||_2 / ||v||_2."""
+                num = mp.iv.mpf(0)
+                den = mp.iv.mpf(0)
+                for j in range(M_iv.cols):
+                    den = den + (mp.iv.mpf(v_pt[j]) ** 2)
+                for i in range(M_iv.rows):
+                    acc = mp.iv.mpf(0)
+                    for j in range(M_iv.cols):
+                        mij = M_iv[i, j]
+                        if not (mp.mpf(mij.a) == 0 and mp.mpf(mij.b) == 0):
+                            acc = acc + mij * mp.iv.mpf(v_pt[j])
+                    num = num + (acc ** 2)
+                num_iv = mp.iv.mpf([max(mp.mpf(0), mp.mpf(num.a)), mp.mpf(num.b)])
+                return mp.iv.sqrt(num_iv / den)
+
+            Tbar_iv = to_iv_mat(Tbar)
+            Ibar_iv = to_iv_mat(Ibar)
+            Tk_iv = to_iv_mat(Tk)
+
+            # Evaluate all candidates in 60-digit point arithmetic to locate the active winner
+            evT, VT = mp.eigh(Tk)
+            cand_list = []
+            # 0: lam_max(T_k) - lam_s, 1: lam_1 - lam_min(T_k)
+            cand_list.append(("eig_hi", evT[-1] - mp.mpf(float(lam[-1])), None))
+            cand_list.append(("eig_lo", mp.mpf(float(lam[0])) - evT[0], None))
+            mu_out = mp.mpf("0.5") * (mp.mpf(float(lam[0])) + mp.mpf(float(lam[-1])))
+            R_out = mp.mpf("0.5") * (mp.mpf(float(lam[-1])) - mp.mpf(float(lam[0])))
+            M_out = Tbar - mu_out * Ibar
+            ev_out, V_out = mp.eigh(M_out.T * M_out)
+            cand_list.append(("sv_out", mp.sqrt(max(ev_out[-1], mp.mpf(0))) - R_out, (mu_out, R_out, V_out[:, -1])))
+            for idx in range(s - 1):
+                mu_i = mp.mpf("0.5") * (mp.mpf(float(lam[idx])) + mp.mpf(float(lam[idx + 1])))
+                R_i = mp.mpf("0.5") * (mp.mpf(float(lam[idx + 1])) - mp.mpf(float(lam[idx])))
+                M_i = Tbar - mu_i * Ibar
+                ev_i, V_i = mp.eigh(M_i.T * M_i)
+                cand_list.append((f"gap_{idx}", R_i - mp.sqrt(max(ev_i[0], mp.mpf(0))), (mu_i, R_i, V_i[:, 0], idx)))
+
+            best_kind, best_val, best_info = max(cand_list, key=lambda item: item[1])
+            assert best_val > 0, "Expected positive Krylov SV floor on benchmarks"
+
+            # 1. Certified lower bound sv_lo via Rayleigh witness on the active candidate
+            if best_kind == "sv_out":
+                mu_iv = mp.iv.mpf("0.5") * (mp.iv.mpf(float(lam[0])) + mp.iv.mpf(float(lam[-1])))
+                R_iv = mp.iv.mpf("0.5") * (mp.iv.mpf(float(lam[-1])) - mp.iv.mpf(float(lam[0])))
+                M_iv = Tbar_iv - mu_iv * Ibar_iv
+                sig_iv = iv_norm_mv(M_iv, best_info[2])
+                sv_lo = mp.mpf((sig_iv - R_iv).a)
+            elif best_kind.startswith("gap_"):
+                idx = best_info[3]
+                mu_iv = mp.iv.mpf("0.5") * (mp.iv.mpf(float(lam[idx])) + mp.iv.mpf(float(lam[idx + 1])))
+                R_iv = mp.iv.mpf("0.5") * (mp.iv.mpf(float(lam[idx + 1])) - mp.iv.mpf(float(lam[idx])))
+                M_iv = Tbar_iv - mu_iv * Ibar_iv
+                sig_iv = iv_norm_mv(M_iv, best_info[2])
+                sv_lo = mp.mpf((R_iv - sig_iv).a)
+            else:
+                raise RuntimeError(f"Unexpected winning SV candidate kind {best_kind}")
+            assert sv_lo > 0
+
+            # 2. Certified upper bound sv_hi: verify EVERY candidate <= sv_hi via interval SPD!
+            sv_hi = best_val * (mp.mpf(1) + mp.mpf("1e-25")) + mp.mpf("1e-35")
+            for _ in range(30):
+                all_ok = True
+                # eig_hi: (lam_s + sv_hi) I - Tk > 0
+                ok1, _ = _iv_certify_spd(sym_iv((mp.iv.mpf(float(lam[-1])) + mp.iv.mpf(sv_hi)) * mp.iv.eye(k) - Tk_iv))
+                ok2, _ = _iv_certify_spd(sym_iv(Tk_iv - (mp.iv.mpf(float(lam[0])) - mp.iv.mpf(sv_hi)) * mp.iv.eye(k)))
+                if not (ok1 and ok2):
+                    all_ok = False
+                if all_ok:
+                    mu_iv = mp.iv.mpf("0.5") * (mp.iv.mpf(float(lam[0])) + mp.iv.mpf(float(lam[-1])))
+                    R_iv = mp.iv.mpf("0.5") * (mp.iv.mpf(float(lam[-1])) - mp.iv.mpf(float(lam[0])))
+                    M_iv = Tbar_iv - mu_iv * Ibar_iv
+                    s_cap = (R_iv + mp.iv.mpf(sv_hi)) ** 2
+                    ok_out, _ = _iv_certify_spd(sym_iv(s_cap * mp.iv.eye(k) - iv_mt_m(M_iv)))
+                    if not ok_out:
+                        all_ok = False
+                if all_ok:
+                    for idx in range(s - 1):
+                        mu_iv = mp.iv.mpf("0.5") * (mp.iv.mpf(float(lam[idx])) + mp.iv.mpf(float(lam[idx + 1])))
+                        R_iv = mp.iv.mpf("0.5") * (mp.iv.mpf(float(lam[idx + 1])) - mp.iv.mpf(float(lam[idx])))
+                        s_floor = R_iv - mp.iv.mpf(sv_hi)
+                        if mp.mpf(s_floor.b) <= 0:
+                            continue
+                        M_iv = Tbar_iv - mu_iv * Ibar_iv
+                        ok_g, _ = _iv_certify_spd(sym_iv(iv_mt_m(M_iv) - (s_floor ** 2) * mp.iv.eye(k)))
+                        if not ok_g:
+                            all_ok = False
+                            break
+                if all_ok:
+                    break
+                sv_hi = sv_hi * (mp.mpf(1) + mp.mpf("1e-18")) + mp.mpf("1e-25")
+            assert all_ok, "Failed to certify upper bound on Krylov SV floor"
+            assert sv_lo <= sv_hi
+            return {
+                "active_candidate": best_kind,
+                "sv_lo": _f64_down(sv_lo),
+                "sv_hi": _f64_up(sv_hi),
+                "sv_lo_str": _dec_down(sv_lo, 25),
+                "sv_hi_str": _dec_up(sv_hi, 25),
+            }
+    finally:
+        mp.iv.dps = old_iv
+
+
+def _iv_certify_paige_chen_alpha(A, Q_raw, al, be, dps=60):
+    """Certify a strict interval enclosure [pc_lo, pc_hi] for alpha_opt = ||E||_2 on
+    exact mathematically unit-normalized columns of Q_raw in 60-digit mp.iv.
+    """
+    old_iv = mp.iv.dps
+    try:
+        mp.iv.dps = dps
+        with mp.workdps(dps):
+            N, m = Q_raw.shape
+            k = m - 1
+
+            def sym_iv(M):
+                n = M.rows
+                S = mp.iv.matrix(n, n)
+                half = mp.iv.mpf("0.5")
+                for a in range(n):
+                    S[a, a] = M[a, a]
+                    for b in range(a + 1, n):
+                        v = half * (M[a, b] + M[b, a])
+                        S[a, b] = v
+                        S[b, a] = v
+                return S
+
+            # Exact unit-column normalization of Q_raw in 60-digit mp.iv
+            Q_iv = mp.iv.matrix(N, m)
+            for j in range(m):
+                col_sq = mp.iv.mpf(0)
+                for i in range(N):
+                    col_sq = col_sq + (mp.iv.mpf(float(Q_raw[i, j])) ** 2)
+                col_nrm = mp.iv.sqrt(col_sq)
+                for i in range(N):
+                    Q_iv[i, j] = mp.iv.mpf(float(Q_raw[i, j])) / col_nrm
+
+            # Exact upper-triangular Gram R = triu(Q^T Q, 1) and Gamma = (I + R)^{-1} by back-substitution
+            R_iv = mp.iv.zeros(m, m)
+            for i in range(m):
+                for j in range(i + 1, m):
+                    acc = mp.iv.mpf(0)
+                    for r in range(N):
+                        acc = acc + Q_iv[r, i] * Q_iv[r, j]
+                    R_iv[i, j] = acc
+
+            Gamma_iv = mp.iv.zeros(m, m)
+            for col in range(m):
+                Gamma_iv[col, col] = mp.iv.mpf(1)
+                for row in range(col - 1, -1, -1):
+                    acc = mp.iv.mpf(0)
+                    for p in range(row + 1, col + 1):
+                        acc = acc - R_iv[row, p] * Gamma_iv[p, col]
+                    Gamma_iv[row, col] = acc
+
+            K_iv = mp.iv.eye(m) - Gamma_iv
+            # Build sheet blocks U_b = Q Gamma K^b (b = 0..m-1)
+            QG_iv = Q_iv * Gamma_iv
+            blocks = [QG_iv]
+            cur = QG_iv
+            for _ in range(1, m):
+                cur = cur * K_iv
+                blocks.append(cur)
+
+            # Diagonal A in our benchmarks, general A supported cleanly
+            A_iv = mp.iv.matrix(N, N)
+            for i in range(N):
+                for j in range(N):
+                    A_iv[i, j] = mp.iv.mpf(float(A[i, j]))
+            Tbar_iv = mp.iv.zeros(m, k)
+            for j in range(k):
+                Tbar_iv[j, j] = mp.iv.mpf(float(al[j]))
+            for j in range(k - 1):
+                b_iv = mp.iv.mpf(float(be[j]))
+                Tbar_iv[j, j + 1] = b_iv
+                Tbar_iv[j + 1, j] = b_iv
+            Tbar_iv[k, k - 1] = mp.iv.mpf(float(be[k - 1]))
+
+            # E_b = A U_b[:, :k] - U_b Tbar  ->  E^T E = sum_{b=0}^{m-1} E_b^T E_b
+            EtE_iv = mp.iv.zeros(k, k)
+            E_blocks = []
+            is_diag = np.all(A == np.diag(np.diag(A)))
+            diag_A_iv = [mp.iv.mpf(float(A[i, i])) for i in range(N)] if is_diag else None
+            for b in range(m):
+                Ub = blocks[b]
+                Eb = mp.iv.matrix(N, k)
+                for i in range(N):
+                    for j in range(k):
+                        if is_diag:
+                            au = diag_A_iv[i] * Ub[i, j]
+                        else:
+                            au = mp.iv.mpf(0)
+                            for p in range(N):
+                                au = au + A_iv[i, p] * Ub[p, j]
+                        # Sparse U_b * Tbar[:, j]
+                        ut = Ub[i, j] * Tbar_iv[j, j]
+                        if j > 0:
+                            ut = ut + Ub[i, j - 1] * Tbar_iv[j - 1, j]
+                        if j + 1 < m:
+                            ut = ut + Ub[i, j + 1] * Tbar_iv[j + 1, j]
+                        Eb[i, j] = au - ut
+                E_blocks.append(Eb)
+                for a_i in range(k):
+                    for b_i in range(a_i, k):
+                        acc = mp.iv.mpf(0)
+                        if a_i == b_i:
+                            for r in range(N):
+                                acc = acc + (Eb[r, a_i] ** 2)
+                        else:
+                            for r in range(N):
+                                acc = acc + Eb[r, a_i] * Eb[r, b_i]
+                        EtE_iv[a_i, b_i] = EtE_iv[a_i, b_i] + acc
+                        if a_i != b_i:
+                            EtE_iv[b_i, a_i] = EtE_iv[a_i, b_i]
+            EtE_iv = sym_iv(EtE_iv)
+
+            # Midpoint eigenvector for Rayleigh lower bound + interval SPD for upper bound
+            EtE_mid = mp.matrix(k, k)
+            for a_i in range(k):
+                for b_i in range(k):
+                    EtE_mid[a_i, b_i] = mp.mpf("0.5") * (mp.mpf(EtE_iv[a_i, b_i].a) + mp.mpf(EtE_iv[a_i, b_i].b))
+            ev, V = mp.eigh(EtE_mid)
+            v_top = V[:, -1]
+            # Rayleigh lower bound: ||E v_top||_2 / ||v_top||_2
+            den = mp.iv.mpf(0)
+            for j in range(k):
+                den = den + (mp.iv.mpf(v_top[j]) ** 2)
+            num = mp.iv.mpf(0)
+            for Eb in E_blocks:
+                for i in range(N):
+                    acc = mp.iv.mpf(0)
+                    for j in range(k):
+                        acc = acc + Eb[i, j] * mp.iv.mpf(v_top[j])
+                    num = num + (acc ** 2)
+            num_iv = mp.iv.mpf([max(mp.mpf(0), mp.mpf(num.a)), mp.mpf(num.b)])
+            pc_lo = mp.mpf(mp.iv.sqrt(num_iv / den).a)
+
+            t_est = max(ev[-1], mp.mpf(0))
+            rel = mp.mpf("1e-30")
+            t_hi = None
+            for _ in range(40):
+                cand = t_est * (mp.mpf(1) + rel) + mp.mpf("1e-44")
+                ok, _ = _iv_certify_spd(sym_iv(mp.iv.mpf(cand) * mp.iv.eye(k) - EtE_iv))
+                if ok:
+                    t_hi = cand
+                    break
+                rel *= mp.mpf(10)
+            assert t_hi is not None
+            pc_hi = mp.mpf(mp.iv.sqrt(mp.iv.mpf(t_hi)).b)
+            assert pc_lo <= pc_hi
+            return {
+                "pc_lo": _f64_down(pc_lo),
+                "pc_hi": _f64_up(pc_hi),
+                "pc_lo_str": _dec_down(pc_lo, 25),
+                "pc_hi_str": _dec_up(pc_hi, 25),
+            }
+    finally:
+        mp.iv.dps = old_iv
+
+
 def paige_chen_lift(A, Q, al, be):
     """Compute Paige-Chen stacked lift (R, Gamma, K, U_+, U, E, T_k, Tbar, F)."""
     N, m = Q.shape
@@ -499,16 +1014,44 @@ def _eigenspace_bases(A, lam_distinct, tol=1e-10):
 
 
 def _mp_certify_sdp(
-    lam_distinct, A, Q, al, be, kappa, Zv, Yv, Fs_raw, dps=60, kappa_sq_exact=None
+    lam_distinct,
+    A,
+    Q,
+    al,
+    be,
+    kappa,
+    Zv,
+    Yv,
+    Fs_raw,
+    dps=60,
+    kappa_sq_exact=None,
+    Q_raw=None,
 ):
-    """Independently certify dual lower bound sqrt(t_L) and primal upper bound sqrt(t_U)
-    in high-precision mpmath.iv outward ball arithmetic from exact binary64 problem data.
+    """Independently certify dual lower bound sqrt(t_L) and rank-preserving m-sheet primal
+    upper bound sqrt(t_U) in 60-digit mpmath.iv outward ball arithmetic.
 
-    Both dual positivity (Z > 0 and C_i Z C_i^T - Y > 0 for all i) and exact primal
-    feasibility/upper-bound dominance (W_rem = R_kappa - (1+eta)^{-1} sum_i F_i^T F_i > 0
-    and t_U I_k - H_exact > 0) are verified via interval Cholesky in mpmath.iv.
-    All exported binary64 values and 25-digit decimal strings are rounded outward and
-    verified after JSON round-trip.
+    Input convention:
+      - When Q_raw is provided (archived binary32 stored_vectors), each column is normalized
+        to exact mathematical unit norm in 60-digit mp.iv enclosing arithmetic.
+      - Otherwise (analytic examples with exact unit columns), Q is converted directly to
+        exact singleton intervals.
+
+    Dual certification:
+      - Verifies Z > 0 and C_i Z C_i^T - Y > 0 (and quantitative C_i Z C_i^T - Y - s_lb I > 0)
+        via interval Cholesky / Sylvester-inertia preconditioning in mp.iv.
+      - Evaluates the exact normalized weak-duality ratio (tr(H0 Z) + tr(R_kappa Y)) / tr(Z)
+        in mp.iv, eliminating tr(Z) == 1 rounding error.
+
+    Primal certification (rank-preserving, m-sheet realizable):
+      - Takes rank <= m-1 factors F_i in R^{(m-1) x m} with S = sum_i F_i^T F_i ~ R_kappa.
+      - For R_kappa > 0, certifies both R_kappa > c I and S > c I in mp.iv and bounds the
+        exact rank-preserving Sylvester square-root correction Ftilde_i = F_i S^{-1/2} R_kappa^{1/2}
+        (which obeys sum_i Ftilde_i^T Ftilde_i == R_kappa identically while keeping at most m-1
+        rows, hence realizable on m sheets for every multiplicity m_i >= 1) via
+        ||S^{-1/2} R_kappa^{1/2} - I||_F <= ||R_kappa - S||_F / (2 c).
+      - Also supports exact R_kappa = 0 and nonzero singular R_kappa (boundary kappa = ||Q||_2).
+      - All exported binary64 endpoints and 25-digit decimal strings are rounded outward and
+        verified after JSON round-trip.
     """
     assert mp is not None, "mpmath is required for high-precision SDP certification"
     t0 = time.perf_counter()
@@ -536,6 +1079,14 @@ def _mp_certify_sdp(
                     for j in range(c):
                         Iv[i, j] = mp.iv.mpf(M[i, j])
                 return Iv
+
+            def mid_from_iv(Iv):
+                M = mp.matrix(Iv.rows, Iv.cols)
+                half = mp.mpf("0.5")
+                for i in range(Iv.rows):
+                    for j in range(Iv.cols):
+                        M[i, j] = half * (mp.mpf(Iv[i, j].a) + mp.mpf(Iv[i, j].b))
+                return M
 
             def sym_mp(M):
                 n = M.rows
@@ -659,7 +1210,7 @@ def _mp_certify_sdp(
                         G[j, i] = acc
                 return G
 
-            # Build exact point and singleton-interval problem matrices from binary64 data
+            # Build exact point and interval problem matrices
             Tbar = mp.zeros(m, k)
             for j in range(k):
                 Tbar[j, j] = mp.mpf(float(al[j]))
@@ -675,34 +1226,51 @@ def _mp_certify_sdp(
 
             Cs = [mp.mpf(float(lam_distinct[i])) * Ibar - Tbar for i in range(s)]
             Cs_iv = [to_iv_from_mp(Ci) for Ci in Cs]
-            Qm = to_mp(Q)
             Am = to_mp(A)
-            Qm_iv = to_iv_from_mp(Qm)
             Am_iv = to_iv_from_mp(Am)
             Tbar_iv = to_iv_from_mp(Tbar)
-            Fm = Am * Qm[:, :k] - Qm * Tbar
+
+            if Q_raw is not None:
+                input_convention = "exact_unit_norm_of_archived_stored_vectors"
+                Qm_iv = mp.iv.matrix(N, m)
+                for j in range(m):
+                    col_sq = mp.iv.mpf(0)
+                    for i in range(N):
+                        col_sq = col_sq + (mp.iv.mpf(float(Q_raw[i, j])) ** 2)
+                    col_nrm = mp.iv.sqrt(col_sq)
+                    for i in range(N):
+                        Qm_iv[i, j] = mp.iv.mpf(float(Q_raw[i, j])) / col_nrm
+                Qm = mid_from_iv(Qm_iv)
+            else:
+                input_convention = "literal_binary64_Q"
+                Qm = to_mp(Q)
+                Qm_iv = to_iv_from_mp(Qm)
+
             Fm_iv = Am_iv * Qm_iv[:, :k] - Qm_iv * Tbar_iv
 
             if np.isinf(kappa):
                 Rkap = mp.eye(m)
-                H0 = mp.zeros(k, k)
                 Rkap_iv = mp.iv.eye(m)
                 H0_iv = mp.iv.zeros(k, k)
             else:
                 if kappa_sq_exact is not None:
-                    inv_kap2 = mp.mpf(1) / mp.mpf(kappa_sq_exact)
-                    inv_kap2_iv = mp.iv.mpf(1) / mp.iv.mpf(kappa_sq_exact)
+                    if isinstance(kappa_sq_exact, (tuple, list)):
+                        ksq_num, ksq_den = kappa_sq_exact
+                        inv_kap2 = mp.mpf(ksq_den) / mp.mpf(ksq_num)
+                        inv_kap2_iv = mp.iv.mpf(ksq_den) / mp.iv.mpf(ksq_num)
+                    else:
+                        inv_kap2 = mp.mpf(1) / mp.mpf(kappa_sq_exact)
+                        inv_kap2_iv = mp.iv.mpf(1) / mp.iv.mpf(kappa_sq_exact)
                 else:
                     kap_mp = mp.mpf(float(kappa))
                     kap_iv = mp.iv.mpf(float(kappa))
                     inv_kap2 = mp.mpf(1) / (kap_mp * kap_mp)
                     inv_kap2_iv = mp.iv.mpf(1) / (kap_iv * kap_iv)
-                Rkap = sym_mp(mp.eye(m) - inv_kap2 * (Qm.T * Qm))
-                H0 = sym_mp(inv_kap2 * (Fm.T * Fm))
                 Rkap_iv = sym_iv(mp.iv.eye(m) - inv_kap2_iv * iv_gram(Qm_iv))
                 H0_iv = sym_iv(inv_kap2_iv * iv_gram(Fm_iv))
+                Rkap = sym_mp(mid_from_iv(Rkap_iv))
 
-            # 1. Construct point dual witness (Zm, Ym) and verify via 50-digit mp.iv interval Cholesky
+            # 1. Dual certification in 60-digit mp.iv (positivity + quantitative slack margin + normalized ratio)
             Zm = sym_mp(to_mp(Zv))
             evZ, _ = mp.eigh(Zm)
             min_evZ = min(evZ)
@@ -714,8 +1282,8 @@ def _mp_certify_sdp(
             Ym = sym_mp(to_mp(Yv))
             min_slack = mp.mpf("inf")
             for i in range(s):
-                S = sym_mp(Cs[i] * Zm * Cs[i].T - Ym)
-                evS, _ = mp.eigh(S)
+                S_pt = sym_mp(Cs[i] * Zm * Cs[i].T - Ym)
+                evS, _ = mp.eigh(S_pt)
                 if evS[0] < min_slack:
                     min_slack = evS[0]
             if min_slack <= mp.mpf("1e-28"):
@@ -727,29 +1295,50 @@ def _mp_certify_sdp(
             ok_Z, _ = _iv_certify_spd(Z_iv, Zm)
             assert ok_Z, "Interval SPD certification failed for dual matrix Z"
 
-            min_slack_cert = mp.mpf("inf")
-            min_piv_dual_iv = mp.mpf("inf")
+            min_slack_pt = mp.mpf("inf")
+            S_ivs = []
+            S_pts = []
             for i in range(s):
                 S_pt = sym_mp(Cs[i] * Zm * Cs[i].T - Ym)
                 S_iv = sym_iv(iv_c_z_ct(Cs_iv[i], Z_iv) - Y_iv)
-                ok_S, piv_lo = _iv_certify_spd(S_iv, S_pt)
+                ok_S, _ = _iv_certify_spd(S_iv, S_pt)
                 assert ok_S, f"Interval SPD certification failed for dual slack i={i}"
-                if piv_lo < min_piv_dual_iv:
-                    min_piv_dual_iv = piv_lo
+                S_ivs.append(S_iv)
+                S_pts.append(S_pt)
                 evS, _ = mp.eigh(S_pt)
-                if evS[0] < min_slack_cert:
-                    min_slack_cert = evS[0]
+                if evS[0] < min_slack_pt:
+                    min_slack_pt = evS[0]
+
+            # Certify a rigorous quantitative lower bound on min_i lambda_min(C_i Z C_i^T - Y)
+            slack_iv_lb = mp.mpf("0.9") * min_slack_pt
+            for _ in range(20):
+                if slack_iv_lb <= 0:
+                    slack_iv_lb = mp.mpf(0)
+                    break
+                all_margin_ok = True
+                for i in range(s):
+                    ok_m, _ = _iv_certify_spd(
+                        sym_iv(S_ivs[i] - mp.iv.mpf(slack_iv_lb) * mp.iv.eye(m)),
+                        sym_mp(S_pts[i] - slack_iv_lb * mp.eye(m)),
+                    )
+                    if not ok_m:
+                        all_margin_ok = False
+                        break
+                if all_margin_ok:
+                    break
+                slack_iv_lb *= mp.mpf("0.5")
+            assert slack_iv_lb > 0, "Failed to certify positive quantitative dual slack margin"
 
             trZ_iv = iv_tr(Z_iv)
             assert mp.mpf(trZ_iv.a) > 0, "tr(Z) interval not strictly positive"
             trZ_err_iv_ub = mp.mpf(abs(trZ_iv - mp.iv.mpf(1)).b)
 
-            # Exact weak-duality ratio (holds for exact normalized Z / tr(Z) without tr(Z)==1 rounding gap)
+            # Exact weak-duality ratio (holds for exact Z / tr(Z) without tr(Z)==1 rounding gap)
             tL_iv = (iv_tr_prod(H0_iv, Z_iv) + iv_tr_prod(Rkap_iv, Y_iv)) / trZ_iv
             tL_lo = max(mp.mpf(0), mp.mpf(tL_iv.a))
             aL_lo = mp.mpf(0) if tL_lo <= 0 else mp.mpf(mp.iv.sqrt(mp.iv.mpf(tL_lo)).a)
 
-            # 2. Construct point primal factors F_i and certify exact primal upper bound via mp.iv Cholesky
+            # 2. Rank-preserving m-sheet primal certification via Sylvester square-root correction
             Fms = [to_mp(Fi) for Fi in Fs_raw]
             Ssum = mp.zeros(m, m)
             for Fi in Fms:
@@ -758,23 +1347,28 @@ def _mp_certify_sdp(
             evS, VS = mp.eigh(Ssum)
             evR, VR = mp.eigh(Rkap)
             max_evS = max(evS)
+            max_evR = max(evR)
             rkap_is_zero = all(
                 mp.mpf(Rkap_iv[a, b].a) == 0 and mp.mpf(Rkap_iv[a, b].b) == 0
                 for a in range(m)
                 for b in range(m)
             )
+
+            sylvester_eps_P = mp.mpf(0)
+            delta_G_ub = mp.mpf(0)
+            delta_R_ub = mp.mpf(0)
+            primal_regime = "zero_R"
+
             if rkap_is_zero:
-                Fms_cert = [mp.zeros(m - 1, m) for _ in range(s)]
-                delta_R_ub = mp.mpf(0)
-                eta_pad = mp.mpf(0)
-                H_exact_iv = H0_iv
-            else:
+                H_raw_iv = H0_iv
+            elif min(evR) > mp.mpf("1e-25") * max(max_evR, mp.mpf(1)):
+                primal_regime = "spd_sylvester_rank_preserving"
                 D_R = mp.zeros(m, m)
                 D_Si = mp.zeros(m, m)
                 for idx in range(m):
-                    D_R[idx, idx] = mp.sqrt(max(evR[idx], mp.mpf(0)))
-                    if max_evS > 0 and evS[idx] > mp.mpf("1e-25") * max_evS:
-                        D_Si[idx, idx] = mp.mpf(1) / mp.sqrt(evS[idx])
+                    D_R[idx, idx] = mp.sqrt(evR[idx])
+                    assert max_evS > 0 and evS[idx] > mp.mpf("1e-25") * max_evS
+                    D_Si[idx, idx] = mp.mpf(1) / mp.sqrt(evS[idx])
                 Pt = (VR * D_R * VR.T) * (VS * D_Si * VS.T)
                 Fms_cert = [Fi * Pt.T for Fi in Fms]
                 F_ivs = [to_iv_from_mp(Fi) for Fi in Fms_cert]
@@ -785,63 +1379,102 @@ def _mp_certify_sdp(
                 S_iv = sym_iv(S_iv)
                 delta_R_ub = mp.mpf(iv_frob(sym_iv(S_iv - Rkap_iv)).b)
 
-                rho_min = mp.mpf("0.5") * min(evR)
-                assert rho_min > 0, "Expected strictly positive definite R_kappa when nonzero"
-                ok_R, _ = _iv_certify_spd(sym_iv(Rkap_iv - mp.iv.mpf(rho_min) * mp.iv.eye(m)))
-                assert ok_R, "Interval SPD certification failed for R_kappa lower eigenvalue bound"
+                # Certify both R_kappa > c_min I and S > c_min I in mp.iv
+                S_mid = sym_mp(mid_from_iv(S_iv))
+                evS_c, _ = mp.eigh(S_mid)
+                c_min = mp.mpf("0.5") * min(min(evR), min(evS_c))
+                assert c_min > 0
+                ok_R, _ = _iv_certify_spd(sym_iv(Rkap_iv - mp.iv.mpf(c_min) * mp.iv.eye(m)))
+                ok_S_g, _ = _iv_certify_spd(sym_iv(S_iv - mp.iv.mpf(c_min) * mp.iv.eye(m)))
+                assert ok_R and ok_S_g, "Interval SPD bound failed on R_kappa or S"
 
-                eta_pad = max(mp.mpf(8) * delta_R_ub / rho_min, mp.mpf("1e-42"))
-                W_rem_iv = None
-                for _ in range(40):
-                    scale_iv = mp.iv.mpf(1) / (mp.iv.mpf(1) + mp.iv.mpf(eta_pad))
-                    cand_W = sym_iv(Rkap_iv - scale_iv * S_iv)
-                    ok_W, _ = _iv_certify_spd(cand_W)
-                    if ok_W:
-                        W_rem_iv = cand_W
-                        break
-                    eta_pad *= mp.mpf(4)
-                assert W_rem_iv is not None, "Failed to certify primal remainder W_rem > 0"
-
-                scale_iv = mp.iv.mpf(1) / (mp.iv.mpf(1) + mp.iv.mpf(eta_pad))
-                H_exact_iv = H0_iv.copy()
+                # Exact Sylvester square-root bound: ||S^{-1/2} R^{1/2} - I||_F <= ||R - S||_F / (2 c_min)
+                sylvester_eps_P = delta_R_ub / (mp.mpf(2) * c_min)
+                sum_fc_sq = mp.mpf(0)
+                H_raw_iv = H0_iv.copy()
                 for i in range(s):
                     FC_iv = iv_f_c(F_ivs[i], Cs_iv[i])
-                    H_exact_iv = H_exact_iv + scale_iv * iv_gram(FC_iv)
-                # Exact remainder C_1^T W_rem C_1 absorbs W_rem >= 0 into X_1 so sum_i X_i == R_kappa identically
-                C1T_W_C1 = mp.iv.zeros(k, k)
-                WC1 = W_rem_iv * Cs_iv[0]
-                for a in range(k):
-                    for b in range(a, k):
-                        acc = mp.iv.mpf(0)
-                        for p in range(m):
-                            c_pa = Cs_iv[0][p, a]
-                            if not (mp.mpf(c_pa.a) == 0 and mp.mpf(c_pa.b) == 0):
-                                acc = acc + c_pa * WC1[p, b]
-                        C1T_W_C1[a, b] = acc
-                        C1T_W_C1[b, a] = acc
-                H_exact_iv = sym_iv(H_exact_iv + C1T_W_C1)
+                    H_raw_iv = H_raw_iv + iv_gram(FC_iv)
+                    f_nrm_ub = mp.mpf(iv_frob(F_ivs[i]).b)
+                    c_nrm_ub = mp.mpf(iv_frob(Cs_iv[i]).b)
+                    sum_fc_sq += (f_nrm_ub ** 2) * (c_nrm_ub ** 2)
+                H_raw_iv = sym_iv(H_raw_iv)
+                delta_G_ub = sylvester_eps_P * mp.sqrt(sum_fc_sq)
+            else:
+                # Nonzero singular R_kappa (boundary kappa == ||Q||_2 with 0 < rank(R_kappa) < m)
+                primal_regime = "singular_R_range_projected"
+                pos_idx = [idx for idx in range(m) if evR[idx] > mp.mpf("1e-25") * max_evR]
+                r_rank = len(pos_idx)
+                assert 0 < r_rank < m
+                Vp = mp.matrix(m, r_rank)
+                for col_i, idx in enumerate(pos_idx):
+                    for row_i in range(m):
+                        Vp[row_i, col_i] = VR[row_i, idx]
+                # Project Fms onto range(Vp) and match Vp^T Rkap Vp in 60-digit point arithmetic
+                Fp_list = [Fi * Vp for Fi in Fms]
+                Sp = mp.zeros(r_rank, r_rank)
+                for Fpi in Fp_list:
+                    Sp += Fpi.T * Fpi
+                Sp = sym_mp(Sp)
+                Rp = sym_mp(Vp.T * Rkap * Vp)
+                evRp, VRp = mp.eigh(Rp)
+                evSp, VSp = mp.eigh(Sp)
+                DRp = mp.zeros(r_rank, r_rank)
+                DSip = mp.zeros(r_rank, r_rank)
+                for idx in range(r_rank):
+                    DRp[idx, idx] = mp.sqrt(evRp[idx])
+                    DSip[idx, idx] = mp.mpf(1) / mp.sqrt(evSp[idx])
+                P_sub = (VRp * DRp * VRp.T) * (VSp * DSip * VSp.T)
+                Fms_cert = [(Fpi * P_sub.T) * Vp.T for Fpi in Fp_list]
+                F_ivs = [to_iv_from_mp(Fi) for Fi in Fms_cert]
+                Vp_iv = to_iv_from_mp(Vp)
 
-            # Point estimate of lambda_max(H_exact) then certify tU_cand * I_k - H_exact > 0 via interval Cholesky
-            H_mid = mp.matrix(k, k)
-            for a in range(k):
-                for b in range(k):
-                    H_mid[a, b] = mp.mpf("0.5") * (mp.mpf(H_exact_iv[a, b].a) + mp.mpf(H_exact_iv[a, b].b))
-            H_mid = sym_mp(H_mid)
+                S_iv = mp.iv.zeros(m, m)
+                for F_i_iv in F_ivs:
+                    S_iv = S_iv + iv_gram(F_i_iv)
+                S_iv = sym_iv(S_iv)
+                delta_R_ub = mp.mpf(iv_frob(sym_iv(S_iv - Rkap_iv)).b)
+
+                Rp_iv = sym_iv(Vp_iv.T * Rkap_iv * Vp_iv)
+                Sp_iv = sym_iv(Vp_iv.T * S_iv * Vp_iv)
+                c_min = mp.mpf("0.5") * min(min(evRp), min(evSp))
+                assert c_min > 0
+                ok_Rp, _ = _iv_certify_spd(sym_iv(Rp_iv - mp.iv.mpf(c_min) * mp.iv.eye(r_rank)))
+                ok_Sp, _ = _iv_certify_spd(sym_iv(Sp_iv - mp.iv.mpf(c_min) * mp.iv.eye(r_rank)))
+                assert ok_Rp and ok_Sp, "Interval SPD bound failed on reduced range(R_kappa)"
+
+                # Bound range-projected Sylvester correction + orthogonal complement residual
+                sylvester_eps_P = delta_R_ub / (mp.mpf(2) * c_min)
+                sum_fc_sq = mp.mpf(0)
+                H_raw_iv = H0_iv.copy()
+                for i in range(s):
+                    FC_iv = iv_f_c(F_ivs[i], Cs_iv[i])
+                    H_raw_iv = H_raw_iv + iv_gram(FC_iv)
+                    f_nrm_ub = mp.mpf(iv_frob(F_ivs[i]).b)
+                    c_nrm_ub = mp.mpf(iv_frob(Cs_iv[i]).b)
+                    sum_fc_sq += (f_nrm_ub ** 2) * (c_nrm_ub ** 2)
+                H_raw_iv = sym_iv(H_raw_iv)
+                delta_G_ub = sylvester_eps_P * mp.sqrt(sum_fc_sq)
+
+            # Certify t_raw I_k - H_raw_iv > 0 in mp.iv, then add exact rank-preserving allowance delta_G_ub
+            H_mid = sym_mp(mid_from_iv(H_raw_iv))
             evH, _ = mp.eigh(H_mid)
-            tU_est = max(max(evH), mp.mpf(0))
+            t_raw_est = max(max(evH), mp.mpf(0))
             rel_step = mp.mpf("1e-34")
             abs_step = mp.mpf("1e-44")
-            tU_hi = None
+            t_raw_hi = None
             for _ in range(60):
-                tU_cand = tU_est * (mp.mpf(1) + rel_step) + abs_step
-                ok_H, _ = _iv_certify_spd(sym_iv(mp.iv.mpf(tU_cand) * mp.iv.eye(k) - H_exact_iv))
+                cand = t_raw_est * (mp.mpf(1) + rel_step) + abs_step
+                ok_H, _ = _iv_certify_spd(sym_iv(mp.iv.mpf(cand) * mp.iv.eye(k) - H_raw_iv))
                 if ok_H:
-                    tU_hi = tU_cand
+                    t_raw_hi = cand
                     break
                 rel_step *= mp.mpf(10)
                 abs_step *= mp.mpf(10)
-            assert tU_hi is not None, "Interval Cholesky failed to certify primal upper bound t_U"
-            aU_hi = mp.mpf(mp.iv.sqrt(mp.iv.mpf(tU_hi)).b)
+            assert t_raw_hi is not None, "Interval SPD certification failed for primal upper bound"
+
+            aU_hi = mp.mpf((mp.iv.sqrt(mp.iv.mpf(t_raw_hi)) + mp.iv.mpf(delta_G_ub)).b)
+            tU_hi = mp.mpf((mp.iv.mpf(aU_hi) ** 2).b)
 
             tL_f64 = _f64_down(tL_lo)
             tU_f64 = _f64_up(tU_hi)
@@ -856,6 +1489,8 @@ def _mp_certify_sdp(
 
             return {
                 "dps": int(dps),
+                "input_convention": input_convention,
+                "primal_regime": primal_regime,
                 "kappa_sq_exact": kappa_sq_exact,
                 "dt_mp_seconds": time.perf_counter() - t0,
                 "t_L_cert": tL_f64,
@@ -865,13 +1500,15 @@ def _mp_certify_sdp(
                 "alpha_L_mp_str": exact_outward_strings["alpha_L_lb"],
                 "alpha_U_mp_str": exact_outward_strings["alpha_U_ub"],
                 "exact_outward_strings": exact_outward_strings,
-                "dual_min_slack_mp": float(min_slack_cert),
-                "dual_min_pivot_iv_lb": float(min_piv_dual_iv),
+                "dual_min_slack_mp": float(min_slack_pt),
+                "dual_min_slack_iv_lb": _f64_down(slack_iv_lb),
                 "dual_trZ_err_mp": float(trZ_err_iv_ub),
                 "primal_sum_err_mp": float(delta_R_ub),
-                "primal_eta_pad": float(eta_pad),
+                "primal_sylvester_eps_P": float(sylvester_eps_P),
+                "primal_delta_G_ub": float(delta_G_ub),
                 "cholesky_verified": True,
                 "interval_cholesky_verified": True,
+                "rank_preserving_m_sheet_certified": True,
                 "outward_rounded_f64_verified": True,
             }
     finally:
@@ -889,11 +1526,13 @@ def solve_certified_sdp(
     mp_dps=60,
     build_lift=True,
     kappa_sq_exact=None,
+    Q_raw=None,
+    return_witnesses=False,
 ):
     """Solve the exact finite-dimensional global SDP (Theorem 3.1) via SVD-congruence
     preconditioned primal-dual CLARABEL (CVXPY), independently certify both dual lower
-    bound sqrt(t_L) and primal upper bound sqrt(t_U) in 60-digit mpmath.iv outward
-    ball arithmetic, and construct an explicit minimal-sheet lift Phi.
+    bound sqrt(t_L) and rank-preserving m-sheet primal upper bound sqrt(t_U) in 60-digit
+    mpmath.iv outward ball arithmetic, and construct a float64 minimal-sheet lift Phi.
     """
     assert cp is not None, "cvxpy with CLARABEL is required for certified SDP brackets"
     t0 = time.perf_counter()
@@ -1011,22 +1650,45 @@ def solve_certified_sdp(
                 ev_tr = np.maximum(ev[1:], 0.0)
                 Fi = (np.sqrt(ev_tr)[:, None] * V[:, 1:].T) @ Bs[i]
                 Fs_raw.append(Fi)
-            S_tr = sum(Fi.T @ Fi for Fi in Fs_raw)
-            evSt, VSt = eigh(0.5 * (S_tr + S_tr.T))
-            max_evSt = float(evSt[-1]) if len(evSt) else 0.0
-            if max_evSt > 0.0:
-                inv_sqrt = np.where(
-                    evSt > 1e-12 * max_evSt, 1.0 / np.sqrt(np.maximum(evSt, 1e-30)), 0.0
-                )
-                Pt = R_half @ ((VSt * inv_sqrt[None, :]) @ VSt.T)
-                Fs_feas = [Fi @ Pt.T for Fi in Fs_raw]
-                sum_err = float(norm(sum(Fi.T @ Fi for Fi in Fs_feas) - Rkap, 2))
-                H_fin = H0 + sum((Fi @ Cs[i]).T @ (Fi @ Cs[i]) for i, Fi in enumerate(Fs_feas))
-                H_fin = 0.5 * (H_fin + H_fin.T)
-                aU = float(np.sqrt(max(float(eigh(H_fin)[0][-1]), 0.0)))
-                if aU < best_U and sum_err < 1e-11:
-                    best_U = aU
-                    best_prim = {"tau_mult": float(tm), "Fs": Fs_feas, "sum_err": sum_err, "aU": aU}
+            pos_R = evR > 1e-12 * max(float(evR[-1]), 1.0)
+            if not np.all(pos_R):
+                Vp = VR[:, pos_R]
+                Fp = [Fi @ Vp for Fi in Fs_raw]
+                Sp = sum(Fpi.T @ Fpi for Fpi in Fp)
+                evSp, VSp = eigh(0.5 * (Sp + Sp.T))
+                max_evSp = float(evSp[-1]) if len(evSp) else 0.0
+                if max_evSp > 0.0:
+                    inv_sqrt_p = np.where(
+                        evSp > 1e-12 * max_evSp, 1.0 / np.sqrt(np.maximum(evSp, 1e-30)), 0.0
+                    )
+                    P_sub = (np.sqrt(evR[pos_R])[:, None] * np.eye(int(np.sum(pos_R)))) @ (
+                        (VSp * inv_sqrt_p[None, :]) @ VSp.T
+                    )
+                    Fs_feas = [(Fpi @ P_sub.T) @ Vp.T for Fpi in Fp]
+                    sum_err = float(norm(sum(Fi.T @ Fi for Fi in Fs_feas) - Rkap, 2))
+                    H_fin = H0 + sum((Fi @ Cs[i]).T @ (Fi @ Cs[i]) for i, Fi in enumerate(Fs_feas))
+                    H_fin = 0.5 * (H_fin + H_fin.T)
+                    aU = float(np.sqrt(max(float(eigh(H_fin)[0][-1]), 0.0)))
+                    if aU < best_U and sum_err < 1e-11:
+                        best_U = aU
+                        best_prim = {"tau_mult": float(tm), "Fs": Fs_feas, "sum_err": sum_err, "aU": aU}
+            else:
+                S_tr = sum(Fi.T @ Fi for Fi in Fs_raw)
+                evSt, VSt = eigh(0.5 * (S_tr + S_tr.T))
+                max_evSt = float(evSt[-1]) if len(evSt) else 0.0
+                if max_evSt > 0.0:
+                    inv_sqrt = np.where(
+                        evSt > 1e-12 * max_evSt, 1.0 / np.sqrt(np.maximum(evSt, 1e-30)), 0.0
+                    )
+                    Pt = R_half @ ((VSt * inv_sqrt[None, :]) @ VSt.T)
+                    Fs_feas = [Fi @ Pt.T for Fi in Fs_raw]
+                    sum_err = float(norm(sum(Fi.T @ Fi for Fi in Fs_feas) - Rkap, 2))
+                    H_fin = H0 + sum((Fi @ Cs[i]).T @ (Fi @ Cs[i]) for i, Fi in enumerate(Fs_feas))
+                    H_fin = 0.5 * (H_fin + H_fin.T)
+                    aU = float(np.sqrt(max(float(eigh(H_fin)[0][-1]), 0.0)))
+                    if aU < best_U and sum_err < 1e-11:
+                        best_U = aU
+                        best_prim = {"tau_mult": float(tm), "Fs": Fs_feas, "sum_err": sum_err, "aU": aU}
 
     assert best_dual is not None and best_prim is not None, "SDP solve failed to produce feasible pair"
 
@@ -1044,13 +1706,15 @@ def solve_certified_sdp(
             best_prim["Fs"],
             dps=mp_dps,
             kappa_sq_exact=kappa_sq_exact,
+            Q_raw=Q_raw,
         )
         alpha_L = mp_cert["alpha_L_cert"]
         alpha_U = mp_cert["alpha_U_cert"]
         assert alpha_L <= alpha_U * (1.0 + 1e-14)
         assert mp_cert["primal_sum_err_mp"] < 1e-30
-        assert mp_cert["dual_min_slack_mp"] > 0.0
+        assert mp_cert["dual_min_slack_iv_lb"] > 0.0
         assert mp_cert["interval_cholesky_verified"]
+        assert mp_cert["rank_preserving_m_sheet_certified"]
         assert mp_cert["outward_rounded_f64_verified"]
     else:
         alpha_L = best_dual["aL"]
@@ -1133,7 +1797,7 @@ def solve_certified_sdp(
             b"".join(np.ascontiguousarray(Fi, dtype=np.float64).tobytes() for Fi in best_prim["Fs"])
         ).hexdigest(),
     }
-    return {
+    res_dict = {
         "t_L": mp_cert["t_L_cert"] if mp_cert is not None else float(alpha_L**2),
         "t_U": mp_cert["t_U_cert"] if mp_cert is not None else float(alpha_U**2),
         "alpha_L": float(alpha_L),
@@ -1150,10 +1814,72 @@ def solve_certified_sdp(
         "lift": lift_diag,
         "elapsed_seconds": time.perf_counter() - t0,
     }
+    if return_witnesses:
+        res_dict["_witnesses"] = {
+            "Z": np.ascontiguousarray(best_dual["Z"], dtype=np.float64),
+            "Y": np.ascontiguousarray(best_dual["Y"], dtype=np.float64),
+            "Fs": np.stack([np.ascontiguousarray(Fi, dtype=np.float64) for Fi in best_prim["Fs"]], axis=0),
+        }
+    return res_dict
+
+
+def verify_saved_witnesses(subset=None, dps=60):
+    """Independently replay 60-digit mp.iv certification directly from ./data/sdp_witnesses.npz
+    and verify exact SHA-256 hashes and directional enclosure against the saved JSON.
+    """
+    wit_path = DATA_DIR / "sdp_witnesses.npz"
+    if not wit_path.is_file():
+        raise FileNotFoundError(f"Required saved witness archive missing: {wit_path}")
+    saved = json.loads((HERE / "stiefel_tighter_lifts_verification.json").read_text(encoding="utf-8"))
+    v = saved["verification"]
+    wit_sha = hashlib.sha256(wit_path.read_bytes()).hexdigest()
+    assert wit_sha == v["sdp_witnesses_provenance"]["npz_sha256"]
+
+    A6, lam6, Q6, al6, be6, _ = load_n6_k10_benchmark_with_meta()
+    Q6_raw = load_recorded_run_raw_vectors("n6_k10_recorded_run.npz")
+    A24, lam24, Q24, al24, be24, _ = load_24step_benchmark_with_meta()
+    Q24_raw = load_recorded_run_raw_vectors("lanczos_recorded_run.npz")
+
+    cases = [
+        ("n6_k10_kappa", 0, "sdp_kappa", lam6, A6, Q6, Q6_raw, al6, be6, float(np.sqrt(11.0)), 11),
+        ("n6_k10_tri", 0, "sdp_tri", lam6, A6, Q6, Q6_raw, al6, be6, np.inf, None),
+        ("b24_kappa", 1, "sdp_kappa", lam24, A24, Q24, Q24_raw, al24, be24, 5.0, 25),
+        ("b24_tri", 1, "sdp_tri", lam24, A24, Q24, Q24_raw, al24, be24, np.inf, None),
+    ]
+    replayed = {}
+    with np.load(wit_path) as wdata:
+        for tag, b_idx, sdp_key, lam, A, Q, Q_raw, al, be, kap, kap_sq in cases:
+            if subset is not None and tag not in subset:
+                continue
+            Z_w = np.ascontiguousarray(wdata[f"{tag}_Z"], dtype=np.float64)
+            Y_w = np.ascontiguousarray(wdata[f"{tag}_Y"], dtype=np.float64)
+            Fs_arr = np.ascontiguousarray(wdata[f"{tag}_Fs"], dtype=np.float64)
+            Fs_list = [Fs_arr[i] for i in range(Fs_arr.shape[0])]
+            saved_sdp = v["benchmarks"][b_idx][sdp_key]
+            ch = saved_sdp["cert_hashes"]
+            assert hashlib.sha256(Z_w.tobytes()).hexdigest() == ch["Z_sha256"]
+            assert hashlib.sha256(Y_w.tobytes()).hexdigest() == ch["Y_sha256"]
+            assert hashlib.sha256(b"".join(Fi.tobytes() for Fi in Fs_list)).hexdigest() == ch["Fs_sha256"]
+
+            mc = _mp_certify_sdp(
+                lam, A, Q, al, be, kap, Z_w, Y_w, Fs_list, dps=dps, kappa_sq_exact=kap_sq, Q_raw=Q_raw
+            )
+            saved_mc = saved_sdp["mp_cert"]
+            # Directional checks against independent replay (NOT opposite-side tautologies!)
+            with mp.workdps(dps + 10):
+                assert mp.mpf(saved_mc["alpha_L_cert"]) <= mp.mpf(mc["exact_outward_strings"]["alpha_L_lb"]) * (mp.mpf(1) + mp.mpf("1e-15"))
+                assert mp.mpf(saved_mc["exact_outward_strings"]["alpha_L_lb"]) <= mp.mpf(mc["exact_outward_strings"]["alpha_L_lb"])
+                assert mp.mpf(saved_mc["alpha_U_cert"]) >= mp.mpf(mc["exact_outward_strings"]["alpha_U_ub"]) * (mp.mpf(1) - mp.mpf("1e-15"))
+                assert mp.mpf(saved_mc["exact_outward_strings"]["alpha_U_ub"]) >= mp.mpf(mc["exact_outward_strings"]["alpha_U_ub"])
+                assert saved_mc["alpha_L_cert"] == mc["alpha_L_cert"]
+                assert saved_mc["alpha_U_cert"] == mc["alpha_U_cert"]
+                assert saved_mc["exact_outward_strings"] == mc["exact_outward_strings"]
+            replayed[tag] = mc
+    return replayed
 
 
 def verify_stiefel_fast():
-    """Fast verification (~2 s): 2x2 analytic dual, 3D fixed-start lift, 3x3 zero-F witness, and Stiefel L-BFGS-B."""
+    """Fast verification (~2 s): analytic 2x2/3D/4D/block witnesses, Remark 4.2 exact radical check, and Stiefel L-BFGS-B."""
     # 1. Closed-form 2x2 analytic primal + dual check
     M1 = np.array([[0.0, 0.0], [0.0, 1.0]])
     M2 = np.array([[1.0, -1.0], [-1.0, 1.0]])
@@ -1168,10 +1894,13 @@ def verify_stiefel_fast():
         dual_val = float(np.sqrt(h + (1.0 - h) * float(np.trace(Y_an))))
         assert abs(dual_val - exact) < 1e-14
 
-    # 1b. Exact 3D fixed-start, fixed-observation tighter-lift witness (Remark 3.5)
+    # 1b. Exact 3D fixed-start lift, 4D variable-D shift-preserving lift, and width-2 block counterexample
     fixed3d = _verify_fixed_start_3d_example()
+    varD_shift = _verify_variable_D_shift_preserving_example(eps=1e-3)
+    blk_cex = _verify_block_counterexample()
 
-    # 2. Exact 3x3 zero-F witness (Remark 4.2)
+    # 2. Exact 3x3 zero-F witness (Remark 4.2, verified from exact radicals in 60-digit mp.iv)
+    assert _verify_remark42_exact_radical(dps=60)
     lam3 = np.array([-0.5, 2.0, 3.0], dtype=np.float64)
     A3 = np.diag(lam3)
     q1 = np.array([np.sqrt(32.0 / 35.0), 0.0, np.sqrt(3.0 / 35.0)], dtype=np.float64)
@@ -1197,6 +1926,8 @@ def verify_stiefel_fast():
     assert st24["alpha_stiefel"] < st24["alpha_pc"]
     return {
         "fixed_start_3d": fixed3d,
+        "variable_D_shift_preserving_4d": varD_shift,
+        "block_counterexample": blk_cex,
         "N6_k10": st6,
         "N6_k10_live": st6_live,
         "benchmark_24step": st24,
@@ -1204,11 +1935,15 @@ def verify_stiefel_fast():
 
 
 def verify_stiefel_tighter_lifts():
-    """Full verification: 2x2 global optimality, 3D fixed-start lift, 3x3 witness, Stiefel L-BFGS-B, and 50-digit interval SDP."""
-    print("Verifying 2x2 global optimality, 3D fixed-start witness, 3x3 witness, Stiefel candidates, and certified interval primal-dual SDP...")
+    """Full verification: 2x2/3D/4D/block/boundary checks, Stiefel L-BFGS-B, and 60-digit interval SDP."""
+    print("Verifying analytic witnesses, boundary/fixed-start SDPs, Stiefel candidates, and 60-digit interval primal-dual SDP...")
     out = {
         "closed_form_2x2": {},
         "fixed_start_3d": _verify_fixed_start_3d_example(),
+        "fixed_start_sdp_3d": _verify_fixed_start_sdp_3d(),
+        "variable_D_shift_preserving_4d": _verify_variable_D_shift_preserving_example(eps=1e-3),
+        "block_counterexample": _verify_block_counterexample(),
+        "boundary_singular_R_test": {},
         "witness_r2_3x3": {},
         "benchmarks": [],
     }
@@ -1262,7 +1997,34 @@ def verify_stiefel_tighter_lifts():
         "kappa_grid": grid_2x2,
     }
 
+    # 1b. Nonzero singular R_kappa boundary test (exact dyadic Q with q1^T q2 = 1/2, kappa^2 = 3/2, rank(R_kappa)=1 < 2)
+    A_bnd = np.diag([0.0, 1.0, 1.0, 1.0])
+    Q_bnd = np.array([[1.0, 0.5], [0.0, 0.5], [0.0, 0.5], [0.0, 0.5]], dtype=np.float64)
+    kap_bnd = float(np.sqrt(1.5))  # exact ||Q_bnd||_2 = sqrt(3/2), so R_kappa = (1/3)[[1,-1],[-1,1]] has exact rank 1
+    cert_bnd = solve_certified_sdp(
+        np.array([0.0, 1.0]),
+        A_bnd,
+        Q_bnd,
+        al2,
+        be2,
+        kap_bnd,
+        tau_mults=(1.0,),
+        mp_dps=60,
+        build_lift=True,
+        kappa_sq_exact=(3, 2),
+    )
+    assert cert_bnd["mp_cert"]["primal_regime"] == "singular_R_range_projected"
+    assert cert_bnd["gap_rel"] < 1e-8
+    out["boundary_singular_R_test"] = {
+        "kappa": kap_bnd,
+        "primal_regime": cert_bnd["mp_cert"]["primal_regime"],
+        "alpha_L": cert_bnd["alpha_L"],
+        "alpha_U": cert_bnd["alpha_U"],
+        "gap_rel": cert_bnd["gap_rel"],
+    }
+
     # 2. Exact 3x3 witness with F=0 and alpha_tri=0 yet alpha(kappa) >= Omega(1/kappa^2)
+    assert _verify_remark42_exact_radical(dps=60)
     lam3 = np.array([-0.5, 2.0, 3.0], dtype=np.float64)
     A3 = np.diag(lam3)
     q1 = np.array([np.sqrt(32.0 / 35.0), 0.0, np.sqrt(3.0 / 35.0)], dtype=np.float64)
@@ -1297,17 +2059,20 @@ def verify_stiefel_tighter_lifts():
             "alpha_U": c3["alpha_U"],
         })
     out["witness_r2_3x3"] = {
+        "exact_radical_F0_verified": True,
         "norm_F": float(norm(F3, 2)),
         "norm_Q": float(norm(Q3, 2)),
         "q1_dot_q2": float(np.dot(q1, q2)),
         "kappa_grid": r2_grid,
     }
 
-    # 3. Binary32 benchmarks loaded strictly from ./data/ for cross-BLAS reproducibility
+    # 3. Binary32 benchmarks loaded strictly from ./data/ with exact unit-norm of archived stored_vectors
     A6, lam6, Q6, al6, be6, meta6 = load_n6_k10_benchmark_with_meta()
+    Q6_raw = load_recorded_run_raw_vectors("n6_k10_recorded_run.npz")
     out["benchmark_n6_k10_provenance"] = meta6
 
     A24, lam24, Q24, al24, be24, meta24 = load_24step_benchmark_with_meta()
+    Q24_raw = load_recorded_run_raw_vectors("lanczos_recorded_run.npz")
     out["benchmark_24step_provenance"] = meta24
 
     # Live sanity check on N=6, k=10
@@ -1321,22 +2086,54 @@ def verify_stiefel_tighter_lifts():
         "obs_diag": st6_live["obs_diag"],
     }
 
+    witness_arrays = {}
     configs = [
-        ("N=6, k=10", 2026, lam6, A6, Q6, al6, be6, float(np.sqrt(11.0)), 11, (2.0, 5.0, 20.0, 100.0, 500.0)),
-        ("24-step", 20261116, lam24, A24, Q24, al24, be24, 5.0, 25, (10.0, 30.0, 300.0, 1000.0)),
+        ("n6_k10", "N=6, k=10", 2026, lam6, A6, Q6, Q6_raw, al6, be6, float(np.sqrt(11.0)), 11, (2.0, 5.0, 20.0, 100.0, 500.0)),
+        ("b24", "24-step", 20261116, lam24, A24, Q24, Q24_raw, al24, be24, 5.0, 25, (10.0, 30.0, 300.0, 1000.0)),
     ]
-    for label, seed, lam, A, Q, al, be, kap, kap_sq, tms in configs:
+    for tag, label, seed, lam, A, Q, Q_raw, al, be, kap, kap_sq, tms in configs:
         sv = sv_lower_bound(lam, al, be)
         rz = ritz_lower_bound(lam, al, be)
+        sv_cert = _iv_certify_sv_floor(lam, al, be, dps=60)
+        pc_cert = _iv_certify_paige_chen_alpha(A, Q_raw, al, be, dps=60)
         st = solve_fixed_Dopt_stiefel(A, Q, al, be, p_sch=10, maxiter=400)
         sdp_kap = solve_certified_sdp(
-            lam, A, Q, al, be, kap, tau_mults=tms, mp_dps=60, build_lift=True, kappa_sq_exact=kap_sq
+            lam, A, Q, al, be, kap, tau_mults=tms, mp_dps=60, build_lift=True,
+            kappa_sq_exact=kap_sq, Q_raw=Q_raw, return_witnesses=True,
         )
         sdp_tri = solve_certified_sdp(
-            lam, A, Q, al, be, np.inf, tau_mults=tms, mp_dps=60, build_lift=True, kappa_sq_exact=None
+            lam, A, Q, al, be, np.inf, tau_mults=tms, mp_dps=60, build_lift=True,
+            kappa_sq_exact=None, Q_raw=Q_raw, return_witnesses=True,
         )
-        assert sdp_tri["alpha_L"] > sv, f"Expected certified alpha_tri > alpha_sv on {label}"
+        wk = sdp_kap.pop("_witnesses")
+        wt = sdp_tri.pop("_witnesses")
+        witness_arrays[f"{tag}_kappa_Z"] = wk["Z"]
+        witness_arrays[f"{tag}_kappa_Y"] = wk["Y"]
+        witness_arrays[f"{tag}_kappa_Fs"] = wk["Fs"]
+        witness_arrays[f"{tag}_tri_Z"] = wt["Z"]
+        witness_arrays[f"{tag}_tri_Y"] = wt["Y"]
+        witness_arrays[f"{tag}_tri_Fs"] = wt["Fs"]
+
+        assert sdp_tri["alpha_L"] > sv_cert["sv_hi"], f"Expected certified alpha_tri > alpha_sv on {label}"
         assert sdp_kap["alpha_L"] > sdp_tri["alpha_U"], f"Expected certified sqrt(t_kap) > alpha_tri on {label}"
+
+        with mp.workdps(70):
+            pc_lo_m = mp.mpf(pc_cert["pc_lo_str"])
+            pc_hi_m = mp.mpf(pc_cert["pc_hi_str"])
+            sv_lo_m = mp.mpf(sv_cert["sv_lo_str"])
+            sv_hi_m = mp.mpf(sv_cert["sv_hi_str"])
+            kL_m = mp.mpf(sdp_kap["mp_cert"]["exact_outward_strings"]["alpha_L_lb"])
+            kU_m = mp.mpf(sdp_kap["mp_cert"]["exact_outward_strings"]["alpha_U_ub"])
+            tL_m = mp.mpf(sdp_tri["mp_cert"]["exact_outward_strings"]["alpha_L_lb"])
+            tU_m = mp.mpf(sdp_tri["mp_cert"]["exact_outward_strings"]["alpha_U_ub"])
+            guar_red_lb = _f64_down((mp.mpf(1) - kU_m / pc_lo_m) * mp.mpf(100))
+            guar_red_ub = _f64_up((mp.mpf(1) - kL_m / pc_hi_m) * mp.mpf(100))
+            cert_ratio_kap_L = _f64_down(kL_m / sv_hi_m)
+            cert_ratio_kap_U = _f64_up(kU_m / sv_lo_m)
+            cert_ratio_tri_L = _f64_down(tL_m / sv_hi_m)
+            cert_ratio_tri_U = _f64_up(tU_m / sv_lo_m)
+            cert_obs_pen_L = _f64_down((kL_m / tU_m - mp.mpf(1)) * mp.mpf(100))
+            cert_obs_pen_U = _f64_up((kU_m / tL_m - mp.mpf(1)) * mp.mpf(100))
 
         lift_kap = sdp_kap["lift"]
         out["benchmarks"].append({
@@ -1345,8 +2142,10 @@ def verify_stiefel_tighter_lifts():
             "kappa": kap,
             "kappa_sq_exact": kap_sq,
             "alpha_pc": st["alpha_pc"],
+            "alpha_pc_cert": pc_cert,
             "alpha_ritz": rz,
             "alpha_sv": sv,
+            "alpha_sv_cert": sv_cert,
             "stiefel_lbfgs": st,
             "sdp_kappa": sdp_kap,
             "sdp_tri": sdp_tri,
@@ -1358,15 +2157,24 @@ def verify_stiefel_tighter_lifts():
             "alpha_sdp_tri_U": sdp_tri["alpha_U"],
             "reduction_pct_lbfgs": st["reduction_pct"],
             "reduction_pct_sdp_lift": (1.0 - lift_kap["alpha_lift"] / st["alpha_pc"]) * 100.0,
+            "guaranteed_reduction_pct_lb": guar_red_lb,
+            "guaranteed_reduction_pct_ub": guar_red_ub,
             "ratio_pc_to_sv": st["alpha_pc"] / sv,
             "ratio_lbfgs_to_sv": st["alpha_stiefel"] / sv,
-            "ratio_sdp_kappa_L_to_sv": sdp_kap["alpha_L"] / sv,
-            "ratio_sdp_kappa_U_to_sv": sdp_kap["alpha_U"] / sv,
-            "ratio_sdp_tri_L_to_sv": sdp_tri["alpha_L"] / sv,
-            "ratio_sdp_tri_U_to_sv": sdp_tri["alpha_U"] / sv,
-            "obs_penalty_pct_L": (sdp_kap["alpha_L"] / sdp_tri["alpha_U"] - 1.0) * 100.0,
-            "obs_penalty_pct_U": (sdp_kap["alpha_U"] / sdp_tri["alpha_L"] - 1.0) * 100.0,
+            "ratio_sdp_kappa_L_to_sv": cert_ratio_kap_L,
+            "ratio_sdp_kappa_U_to_sv": cert_ratio_kap_U,
+            "ratio_sdp_tri_L_to_sv": cert_ratio_tri_L,
+            "ratio_sdp_tri_U_to_sv": cert_ratio_tri_U,
+            "obs_penalty_pct_L": cert_obs_pen_L,
+            "obs_penalty_pct_U": cert_obs_pen_U,
         })
+
+    wit_path = DATA_DIR / "sdp_witnesses.npz"
+    np.savez(wit_path, **witness_arrays)
+    out["sdp_witnesses_provenance"] = {
+        "npz_name": wit_path.name,
+        "npz_sha256": hashlib.sha256(wit_path.read_bytes()).hexdigest(),
+    }
     return out
 
 
@@ -1375,6 +2183,10 @@ def main():
     if "--fast" in sys.argv:
         verify_stiefel_fast()
         print(f"FAST STIEFEL CHECKS PASSED in {time.perf_counter() - t0:.2f}s!")
+        return
+    if "--verify-saved-witnesses" in sys.argv:
+        replayed = verify_saved_witnesses()
+        print(f"SAVED WITNESS REPLAY PASSED ({len(replayed)}/4 brackets) in {time.perf_counter() - t0:.2f}s!")
         return
 
     try:

@@ -1,32 +1,34 @@
 # Stiefel Parametrization, Exact Semidefinite Characterization, and Certified Tighter Lifted Backward-Error Realizations
 
-Self-contained SIMAX manuscript, 60-digit interval-Cholesky primal–dual SDP certification code, Stiefel optimization code, and preserved binary32 benchmark trajectories for **"Stiefel Parametrization, Exact Semidefinite Characterization, and Certified Tighter Lifted Backward-Error Realizations"** (Andrew V. Knyazev).
+Self-contained SIMAX manuscript, 60-digit interval primal–dual SDP certification code, archived SDP witness matrices, Stiefel optimization code, and preserved binary32 benchmark trajectories for **"Stiefel Parametrization, Exact Semidefinite Characterization, and Certified Tighter Lifted Backward-Error Realizations"** (Andrew V. Knyazev).
 
 ## Overview of Main Results
 
 - **Finite-sheet Stiefel parametrization (§2):** Parametrizes all $m$-sheet lifts compatible with the uniform block-sum observation map $D_{\mathrm{opt}}$ ($\kappa=\sqrt{m}$) via the Stiefel manifold, splitting the lifted residual orthogonally into fixed physical and free dark-subspace parts (Theorem 2.1), and exhibits an explicit closed-form $N=2, k=1$ lift achieving $\sqrt{(5-\sqrt{5})/4}\approx 0.831 < 1=\alpha_{\mathrm{opt}}$ at $\kappa=\sqrt{2}$ (Proposition 2.2).
-- **Exact global SDP, zero-gap minimal-sheet attainment, and shift rigidity (§3):** Reduces the global minimum backward error over all admissible frames and core-aligned observation maps at budget $\kappa\ge\|Q\|_2$ to an exact finite-dimensional SDP (Theorem 3.1). Whenever $s\ge 2$, a trace-minimal optimal Gram tuple drops rank in every eigenspace, proving that fixed $D_{\mathrm{opt}}$ on $m$ sheets already attains the global optimum $\sqrt{t_{\sqrt{m}}}$ with zero gap while $\alpha_{\mathrm{tri}}$ is attained on $k=m-1$ sheets (Corollary 3.2). Conversely, preserving the unilateral sheet shift $\mathcal{S}\Phi_+=\Phi_+ K$ uniquely fixes Paige and Chen's frame $\Phi_{\mathrm{opt}}$ (Proposition 3.3). Proposition 3.4 gives an explicit weak-duality certificate proving global optimality of Proposition 2.2 for all $\kappa\ge 1$, and Remark 3.5 contrasts variable-start vs. fixed-start lifts via an explicit $N=3, k=1$ witness achieving $\sqrt{2-\sqrt{2}}\approx 0.765<1$ with both $\phi_1=(e_1,0)$ and $D_{\mathrm{opt}}$ fixed.
-- **Quantitative large-$\kappa$ convergence (§4):** Establishes explicit $O(\kappa^{-1})+O(\kappa^{-2})$ convergence to $\alpha_{\mathrm{tri}}$ for all $\kappa\ge\|Q\|_2$, sharpening to $O(\kappa^{-2})$ when $\alpha_{\mathrm{tri}}>0$ (Theorem 4.1), with a sharp $3\times 3$ zero-residual witness ($F=0$, $\alpha_{\mathrm{tri}}=0$, $\alpha(\kappa)=\Omega(\kappa^{-2})>0$; Remark 4.2).
-- **Interval-certified numerical brackets (§5–§6):** SVD-congruence preconditioned `CLARABEL` (`CVXPY`) solves paired with 60-digit `mpmath.iv` outward ball-arithmetic certification cut single-precision benchmark backward errors by over half ($53.9\%$ on $N=6, k=10$ and $56.7\%$ on the 24-step benchmark, tightening the 24-step ratio over $\underline{\alpha}_{\mathrm{sv}}$ from $2.50\times$ down to $[1.078,1.080]\times$).
+- **Exact global SDP, $m$-sheet attainment, shift rigidity, and fixed-start affine SDP (§3):** Reduces the global minimum backward error over all admissible frames and core-aligned observation maps at budget $\kappa\ge\|Q\|_2$ to an exact finite-dimensional SDP (Theorem 3.1). Whenever $s\ge 2$, every dark Gram block $X_i$ of a trace-minimal optimal tuple drops rank, proving that fixed $D_{\mathrm{opt}}$ on $m$ sheets already attains the global optimum $\sqrt{t_{\sqrt{m}}}$ with zero gap while $\alpha_{\mathrm{tri}}$ is attained on $k=m-1$ sheets (Corollary 3.2; attainment also holds at $s=1$ for $N\ge 2$, Remark 3.6). At fixed $D_{\mathrm{opt}}$, preserving the unilateral sheet shift $\mathcal{S}\Phi_+=\Phi_+ K$ uniquely fixes Paige and Chen's frame $\Phi_{\mathrm{opt}}$ (Proposition 3.3; sharp when $D$ varies, witnessed by a 4D family achieving $\varepsilon/\sqrt{2}<\varepsilon$ at $\kappa=\sqrt{2}$). Proposition 3.4 proves strong duality for all $\kappa\ge\|Q\|_2$ and global optimality of Proposition 2.2 for all $\kappa\ge 1$. Proposition 3.5 gives the exact affine SDP characterization ($e_1^T S_i e_1 = \|\Pi_i q_1\|_2^2$) under a fixed canonical start $\phi_1=e_1\otimes q_1$, attained on $m$ sheets when $D$ varies and on $m+1$ sheets with fixed $D$, contrasted with an explicit 3D fixed-start lift achieving $\sqrt{2-\sqrt{2}}\approx 0.765<1$ (Remark 3.6).
+- **Quantitative large-$\kappa$ convergence (§4):** Establishes explicit $O(\kappa^{-1})+O(\kappa^{-2})$ convergence to $\alpha_{\mathrm{tri}}$ for all $\kappa\ge\|Q\|_2$, sharpening to $O(\kappa^{-2})$ when $\alpha_{\mathrm{tri}}>0$ (Theorem 4.1), with explicit-constant sharpness witnesses for all terms including a sharp $3\times 3$ exact-radical zero-residual witness (Remark 4.2).
+- **Interval-certified numerical brackets and block counterexample (§5–§6):** SVD-congruence preconditioned `CLARABEL` (`CVXPY`) solves paired with 60-digit `mpmath.iv` outward ball-arithmetic certification on exact unit-normalized archived `stored_vectors` (including rank-preserving Sylvester-corrected $m$-sheet primal upper bounds) guarantee $>53.8\%$ reduction on $N=6, k=10$ and $>56.7\%$ on the 24-step benchmark, tightening the 24-step ratio over certified $\underline{\alpha}_{\mathrm{sv}}$ from $2.50\times$ down to $[1.078,1.080]\times$. Section 6 also exhibits a width-2 block counterexample ($A=\mathrm{diag}(0,2,2,2,2)$) refuting the direct $(k+1)$-sheet fixed-sum analogue for block Lanczos.
 
 ## Repository Structure
 
 ### Manuscript and Bibliography
-- `stiefel_tighter_lifts.tex` / `.pdf` — arXiv-ready SIMAX manuscript (11 pages; `final` mode active with a commented `review` line for SIMAX journal submission).
+- `stiefel_tighter_lifts.tex` / `.pdf` — arXiv-ready SIMAX manuscript (12 pages; `final` mode active with a commented `review` line for SIMAX journal submission).
 - `stiefel_tighter_lifts.bib`, `siamart250211.cls`, `siamplain.bst` — Complete BibTeX bibliography (6 entries with MathSciNet journal abbreviations, cited 1-to-1) and SIAM class/style files.
 
 ### Verification Code, Saved Certificates, and Tests
 - `verify_stiefel_tighter_lifts.py` — Self-contained Python verification driver checking:
-  - Theorem 2.1, Proposition 2.2, Proposition 3.4(ii), and Remark 3.5: analytic $2\times 2$ global optimality across $\kappa\in\{1,\sqrt{2},2,5,\infty\}$ and exact 3D fixed-start, fixed-observation tighter-lift witness ($\sqrt{2-\sqrt{2}}\approx 0.765$).
-  - Theorem 4.1 and Remark 4.2: sharp $3\times 3$ zero-residual witness across $\kappa\in\{2,5,10,\infty\}$.
-  - Section 5 (Table 1): Schatten-$20$ polar-retraction L-BFGS-B candidates and SVD-congruence preconditioned `CLARABEL` (`CVXPY`) primal–dual SDP brackets independently certified in 60-digit `mpmath.iv` outward ball arithmetic (interval Cholesky / Sylvester-inertia SPD verification on dual slacks, exact normalized weak-duality ratio without $\mathrm{tr}(Z)=1$ rounding gap, exact primal remainder absorption $W_{\mathrm{rem}}\succ 0$, and outward-rounded binary64 + 25-digit decimal string endpoints verified after JSON round-trip) on preserved `N=6, k=10` and `24-step` benchmarks plus a live `N=6, k=10` sanity check.
-- `stiefel_tighter_lifts_verification.json` — Complete machine-readable certified brackets, 25-digit outward decimal strings (`exact_outward_strings`), certificate SHA-256 hashes, NPZ provenance, and structured `blas_backend` metadata.
-- `test_stiefel_tighter_lifts.py` — 6-test `unittest` suite checking preserved local data resolution (raising `FileNotFoundError` when missing), SHA-256 manifest integrity, 6-entry bibliography consistency, 11-page vector-only PDF structure, saved interval-SDP strict inequalities and outward strings, exact 3D fixed-start witness, and fast live-suite regression.
+  - Theorem 2.1, Proposition 2.2, Proposition 3.3, Proposition 3.4(ii), Proposition 3.5, and Remark 3.6: analytic $2\times 2$ global optimality across $\kappa\in\{1,\sqrt{2},2,5,\infty\}$, 4D variable-$D$ shift-preserving tighter-lift family, exact 3D fixed-start lift and affine SDP ($\sqrt{2-\sqrt{2}}\approx 0.765$), exact dyadic boundary singular-$R_\kappa$ SDP ($\kappa=\sqrt{3/2}$, $\mathrm{rank}\,R_\kappa=1<2$), and width-2 block counterexample.
+  - Theorem 4.1 and Remark 4.2: sharp $3\times 3$ zero-residual witness (exact $F=0$ verified from exact radicals in 60-digit `mpmath.iv`) across $\kappa\in\{2,5,10,\infty\}$.
+  - Section 5 (Table 1): Schatten-$20$ polar-retraction L-BFGS-B candidates and SVD-congruence preconditioned `CLARABEL` (`CVXPY`) primal–dual SDP brackets independently certified in 60-digit `mpmath.iv` outward ball arithmetic on exact unit-normalized archived `stored_vectors` (interval-certified $\alpha_{\mathrm{opt}}$ and $\underline{\alpha}_{\mathrm{sv}}$, quantitative dual slack certification $C_i Z C_i^T - Y_{\mathrm{feas}} - s_{\mathrm{lb}} I_m \succ 0$ with $s_{\mathrm{lb}}\ge 1.0\times 10^{-18}$, exact normalized weak-duality ratio, rank-preserving Sylvester-corrected $m$-sheet primal bounds $\widetilde{F}_i = F_i S^{-1/2} R_\kappa^{1/2}$, and outward-rounded binary64 + 25-digit decimal strings verified after JSON round-trip) on preserved `N=6, k=10` and `24-step` benchmarks plus a live `N=6, k=10` sanity check.
+- `stiefel_tighter_lifts_verification.json` — Complete machine-readable certified brackets, 25-digit outward decimal strings (`exact_outward_strings`), witness SHA-256 hashes, NPZ provenance, and structured `blas_backend` metadata.
+- `test_stiefel_tighter_lifts.py` — 6-test `unittest` suite checking strict local data resolution (raising `FileNotFoundError` when missing), SHA-256 manifest integrity, 6-entry bibliography consistency, 12-page vector-only PDF structure, saved interval-SDP strict inequalities, independent directional witness replay from `data/sdp_witnesses.npz`, all analytic examples/counterexamples, and cross-BLAS live L-BFGS-B admissibility/improvement bounds.
 
-### Preserved Input Data and Metadata
-- `data/` — Both preserved binary32 benchmark trajectories read strictly from `./data/` (`n6_k10_recorded_run.npz` and `lanczos_recorded_run.npz`).
+### Preserved Input Data, Witnesses, and Metadata
+- `data/` — Strictly local archives read by `verify_stiefel_tighter_lifts.py`:
+  - `n6_k10_recorded_run.npz` and `lanczos_recorded_run.npz` — Both preserved binary32 benchmark trajectories including raw `stored_vectors`.
+  - `sdp_witnesses.npz` — Exact float64 primal–dual SDP witness matrices $(Z, Y_{\mathrm{feas}}, F_i)$ for deterministic independent replay (`--verify-saved-witnesses`).
 - `requirements.txt` — Python dependencies (`numpy`, `scipy`, `cvxpy`, `clarabel`, `mpmath`, `PyMuPDF`).
-- `SHA256SUMS.txt` — SHA-256 checksums for all files in this bundle (excluding the manifest itself), verified by `test_stiefel_tighter_lifts.py`.
+- `SHA256SUMS.txt` — SHA-256 checksums for all 14 files in this bundle (excluding the manifest itself), verified by `test_stiefel_tighter_lifts.py`.
 - `.gitignore` — Excludes Python bytecode and temporary LaTeX build files.
 
 ## Quick Reproduction
@@ -34,13 +36,16 @@ Self-contained SIMAX manuscript, 60-digit interval-Cholesky primal–dual SDP ce
 ```bash
 python -m pip install -r requirements.txt
 
-# 1. Run full self-consistency, strict data, checksum, PDF, saved-SDP, and fast live tests (~2 s)
+# 1. Run full self-consistency, strict data, checksum, PDF, witness-replay, and cross-BLAS tests (~4 s)
 python -m unittest discover -v
 
-# 2. Fast verification of 2x2 dual, 3D fixed-start lift, 3x3 zero-F witness, and Stiefel L-BFGS-B (~1.5 s)
+# 2. Fast verification of analytic witnesses/counterexamples and Stiefel L-BFGS-B (~1.5 s)
 python verify_stiefel_tighter_lifts.py --fast
 
-# 3. Full verification including CLARABEL + 60-digit mpmath.iv interval primal-dual certification (~90 s)
+# 3. Independently replay all four 60-digit mpmath.iv certificates directly from ./data/sdp_witnesses.npz (~45 s)
+python verify_stiefel_tighter_lifts.py --verify-saved-witnesses
+
+# 4. Full verification from scratch including CLARABEL + 60-digit mpmath.iv certification (~100 s)
 #    Set OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 for deterministic BLAS diagnostics
 python verify_stiefel_tighter_lifts.py
 ```
