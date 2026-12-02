@@ -1,6 +1,6 @@
 # Repeated Lanczos Eigenvectors as Reflections in Plato's Cave
 
-Reproducible manuscripts, numerical verification suites, recorded floating-point Lanczos trajectories, and exact-rational/interval certificates for the SIMAX paper **"Repeated Lanczos eigenvectors as reflections in Plato's cave"** (A. V. Knyazev), together with its companion full technical report and two-page standalone theorem summary.
+Reproducible manuscripts, numerical verification suites, recorded floating-point Lanczos trajectories, and exact-rational/interval certificates for the paper **"Repeated Lanczos eigenvectors as reflections in Plato's cave"** (A. V. Knyazev), together with its companion full technical report and two-page standalone theorem summary.
 
 ## Repository Structure
 
