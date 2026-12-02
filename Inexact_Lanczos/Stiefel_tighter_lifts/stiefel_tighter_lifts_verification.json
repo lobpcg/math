@@ -102,8 +102,12 @@
       "exact_sqrt_2_minus_sqrt2": 0.7653668647301795
     },
     "fixed_start_sdp_3d": {
-      "fixed_start_sdp_alpha_sqrt2": 0.7653668647301554,
-      "exact": 0.7653668647301795
+      "fixed_start_sdp_alpha_sqrt2": 0.7653668647301556,
+      "fixed_start_m_sheet_realized_sqrt2": 0.7653668647301415,
+      "exact": 0.7653668647301795,
+      "fixed_start_sdp_alpha_kappa2": 0.6153695283652605,
+      "fixed_start_m_sheet_realized_kappa2": 0.6153695283645143,
+      "exact_kappa2": 0.6153695283651581
     },
     "variable_D_shift_preserving_4d": {
       "eps": 0.001,
@@ -115,14 +119,37 @@
       "fixed_2sheet_min": 1.0,
       "unrestricted_kappa_sqrt2": 0.7653668647301795,
       "obs_free_1sheet_min": 1.0,
-      "obs_free_unrestricted": 0.4142135623730949
+      "obs_free_unrestricted": 0.4142135623730949,
+      "general_K5_r2_L_free": 3,
+      "general_K5_r2_L_obs": 4,
+      "general_K5_r2_obs_free_alpha": 0.4142135623730949,
+      "general_K5_r2_kappa2_alpha": 0.6153695283651586,
+      "general_K5_r2_kappa2_exact": 0.6153695283651582
     },
     "boundary_singular_R_test": {
       "kappa": 1.224744871391589,
-      "primal_regime": "singular_R_range_projected",
+      "primal_regime": "exact_kernel_singular_R",
       "alpha_L": 0.9999999999999996,
       "alpha_U": 1.0000000000003286,
       "gap_rel": 3.2907010449878826e-13
+    },
+    "adversarial_singular_budgets": {
+      "infeasible_2_minus_1e40_rejected": true,
+      "singular_2_without_kernel_unresolved": true,
+      "singular_2_with_exact_kernel_regime": "exact_kernel_singular_R",
+      "singular_2_bracket": [
+        0.9999999999999982,
+        1.00000000000042
+      ],
+      "spd_2_plus_1e40_regime": "spd_sylvester_rank_preserving",
+      "spd_2_plus_1e40_bracket_dps60": [
+        0.9999999999999982,
+        1.0127350110852569
+      ],
+      "spd_2_plus_1e40_bracket_dps100": [
+        0.9999999999999982,
+        1.00000000000042
+      ]
     },
     "witness_r2_3x3": {
       "exact_radical_F0_verified": true,
@@ -132,27 +159,39 @@
       "kappa_grid": [
         {
           "kappa": 2.0,
+          "input_convention": "exact_radical_remark42",
           "analytic_lb": 0.02964838920697277,
-          "alpha_L": 0.03521375144744051,
-          "alpha_U": 0.03521375144787964
+          "alpha_L": 0.035213751447440496,
+          "alpha_U": 0.035213751447879624,
+          "excess_over_lb_L": 0.005565362240467726,
+          "excess_over_lb_U": 0.005565362240906854
         },
         {
           "kappa": 5.0,
+          "input_convention": "exact_radical_remark42",
           "analytic_lb": 0.004790819220478637,
-          "alpha_L": 0.004908816828393091,
-          "alpha_U": 0.004908816843913968
+          "alpha_L": 0.004908816828393089,
+          "alpha_U": 0.0049088168439139655,
+          "excess_over_lb_L": 0.00011799760791445218,
+          "excess_over_lb_U": 0.00011799762343532843
         },
         {
           "kappa": 10.0,
+          "input_convention": "exact_radical_remark42",
           "analytic_lb": 0.001199424552297268,
-          "alpha_L": 0.00120663069528045,
-          "alpha_U": 0.0012066306953209063
+          "alpha_L": 0.0012066306952804495,
+          "alpha_U": 0.0012066306953209059,
+          "excess_over_lb_L": 7.206142983181554e-06,
+          "excess_over_lb_U": 7.2061430236379075e-06
         },
         {
           "kappa": "inf",
+          "input_convention": "exact_radical_remark42",
           "analytic_lb": 0.0,
           "alpha_L": 0.0,
-          "alpha_U": 1.5861126731127876e-08
+          "alpha_U": 1.5861126731127876e-08,
+          "excess_over_lb_L": 0.0,
+          "excess_over_lb_U": 1.5861126731127876e-08
         }
       ]
     },
@@ -243,7 +282,7 @@
             "input_convention": "exact_unit_norm_of_archived_stored_vectors",
             "primal_regime": "spd_sylvester_rank_preserving",
             "kappa_sq_exact": 11,
-            "dt_mp_seconds": 1.1955393999814987,
+            "dt_mp_seconds": 1.1845732999499887,
             "t_L_cert": 4.557152784247532e-12,
             "t_U_cert": 4.578394251530127e-12,
             "alpha_L_cert": 2.1347488808399763e-06,
@@ -276,7 +315,7 @@
             "shift_err_pc": 0.0,
             "shift_err_lift": 1.6267874863432608
           },
-          "elapsed_seconds": 1.7192136999219656
+          "elapsed_seconds": 1.7057067998684943
         },
         "sdp_tri": {
           "t_L": 4.299836923016667e-12,
@@ -327,7 +366,7 @@
             "input_convention": "exact_unit_norm_of_archived_stored_vectors",
             "primal_regime": "spd_sylvester_rank_preserving",
             "kappa_sq_exact": null,
-            "dt_mp_seconds": 1.3010834001470357,
+            "dt_mp_seconds": 1.170935699949041,
             "t_L_cert": 4.299836923016667e-12,
             "t_U_cert": 4.302447746545248e-12,
             "alpha_L_cert": 2.0736048136076135e-06,
@@ -358,7 +397,7 @@
             "obs_diag": 0.0,
             "sym_G_diag": 1.3122418535794987e-14
           },
-          "elapsed_seconds": 1.855387699790299
+          "elapsed_seconds": 1.7234368999488652
         },
         "alpha_stiefel_lbfgs": 2.150232915191549e-06,
         "alpha_lift_kappa": 2.1397182637770366e-06,
@@ -461,7 +500,7 @@
             "input_convention": "exact_unit_norm_of_archived_stored_vectors",
             "primal_regime": "spd_sylvester_rank_preserving",
             "kappa_sq_exact": 25,
-            "dt_mp_seconds": 20.574210199993104,
+            "dt_mp_seconds": 22.33155160001479,
             "t_L_cert": 7.612052443833721e-11,
             "t_U_cert": 7.622605244188616e-11,
             "alpha_L_cert": 8.724707699306448e-06,
@@ -494,7 +533,7 @@
             "shift_err_pc": 0.0,
             "shift_err_lift": 1.804976512657524
           },
-          "elapsed_seconds": 43.08276729984209
+          "elapsed_seconds": 45.09380350005813
         },
         "sdp_tri": {
           "t_L": 7.578154994497089e-11,
@@ -541,7 +580,7 @@
             "input_convention": "exact_unit_norm_of_archived_stored_vectors",
             "primal_regime": "spd_sylvester_rank_preserving",
             "kappa_sq_exact": null,
-            "dt_mp_seconds": 22.228043199982494,
+            "dt_mp_seconds": 21.487514599924907,
             "t_L_cert": 7.578154994497089e-11,
             "t_U_cert": 7.583467816799527e-11,
             "alpha_L_cert": 8.705259901058146e-06,
@@ -572,7 +611,7 @@
             "obs_diag": 0.0,
             "sym_G_diag": 1.8914600054975784e-13
           },
-          "elapsed_seconds": 44.52329250006005
+          "elapsed_seconds": 44.32342640007846
         },
         "alpha_stiefel_lbfgs": 8.97568151827006e-06,
         "alpha_lift_kappa": 8.730753257467198e-06,
@@ -615,5 +654,5 @@
       "npz_sha256": "513c2c5de6a5509cbeb0eb20d3da79deb9a5f6ae044789591873bd0ed9177fa5"
     }
   },
-  "elapsed_seconds": 102.99418530007824
+  "elapsed_seconds": 105.68303030007519
 }

@@ -8,6 +8,7 @@ Run with:
 import hashlib
 import json
 import re
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -95,7 +96,7 @@ class TestStiefelTighterLiftsBundle(unittest.TestCase):
         except ImportError:
             self.skipTest("PyMuPDF (fitz) not installed")
         with fitz.open(ROOT / "stiefel_tighter_lifts.pdf") as doc:
-            self.assertEqual(doc.page_count, 12)
+            self.assertEqual(doc.page_count, 14)
             for page in doc:
                 self.assertEqual(len(page.get_images(full=True)), 0)
 
@@ -117,6 +118,16 @@ class TestStiefelTighterLiftsBundle(unittest.TestCase):
             places=8,
         )
         self.assertAlmostEqual(
+            v["fixed_start_sdp_3d"]["fixed_start_m_sheet_realized_sqrt2"],
+            float(np.sqrt(2.0 - np.sqrt(2.0))),
+            places=8,
+        )
+        self.assertAlmostEqual(
+            v["fixed_start_sdp_3d"]["fixed_start_m_sheet_realized_kappa2"],
+            float(np.sqrt((5.0 - 3.0 * np.sqrt(2.0)) / 2.0)),
+            places=8,
+        )
+        self.assertAlmostEqual(
             v["variable_D_shift_preserving_4d"]["ratio"], 1.0 / np.sqrt(2.0), places=14
         )
         self.assertAlmostEqual(
@@ -129,9 +140,23 @@ class TestStiefelTighterLiftsBundle(unittest.TestCase):
             float(np.sqrt(2.0) - 1.0),
             places=15,
         )
+        self.assertEqual(v["block_counterexample"]["general_K5_r2_L_free"], 3)
+        self.assertEqual(v["block_counterexample"]["general_K5_r2_L_obs"], 4)
         self.assertEqual(
-            v["boundary_singular_R_test"]["primal_regime"], "singular_R_range_projected"
+            v["boundary_singular_R_test"]["primal_regime"], "exact_kernel_singular_R"
         )
+        self.assertTrue(v["adversarial_singular_budgets"]["infeasible_2_minus_1e40_rejected"])
+        self.assertTrue(v["adversarial_singular_budgets"]["singular_2_without_kernel_unresolved"])
+        self.assertEqual(
+            v["adversarial_singular_budgets"]["singular_2_with_exact_kernel_regime"],
+            "exact_kernel_singular_R",
+        )
+        self.assertEqual(
+            v["adversarial_singular_budgets"]["spd_2_plus_1e40_regime"],
+            "spd_sylvester_rank_preserving",
+        )
+        for row in v["witness_r2_3x3"]["kappa_grid"]:
+            self.assertEqual(row["input_convention"], "exact_radical_remark42")
 
         # Benchmark interval certificates (strict inequalities + rank-preserving m-sheet flags)
         for b in v["benchmarks"]:
@@ -195,6 +220,82 @@ class TestStiefelTighterLiftsBundle(unittest.TestCase):
             self.assertLess(st["alpha_stiefel"], upper_cap)
             self.assertGreater(st["reduction_pct"], 50.0)
         self.assertLess(live["N6_k10_live"]["alpha_stiefel"], live["N6_k10_live"]["alpha_pc"])
+
+    def test_adversarial_singular_budgets(self):
+        res = vsl._verify_adversarial_singular_budgets(dps=60)
+        self.assertTrue(res["infeasible_2_minus_1e40_rejected"])
+        self.assertTrue(res["singular_2_without_kernel_unresolved"])
+        self.assertEqual(res["singular_2_with_exact_kernel_regime"], "exact_kernel_singular_R")
+        self.assertEqual(res["spd_2_plus_1e40_regime"], "spd_sylvester_rank_preserving")
+
+    def test_dual_margin_loop_exhaustion_fault_injection(self):
+        # Reject all shifted dual-margin SPD checks after the initial Z and s=2 slack checks pass;
+        # verifier must raise AssertionError instead of returning a positive uncertified margin.
+        A2 = np.diag([0.0, 1.0])
+        lam2 = np.array([0.0, 1.0], dtype=np.float64)
+        Q2 = np.eye(2, dtype=np.float64)
+        al2 = np.array([0.0], dtype=np.float64)
+        be2 = np.array([1.0], dtype=np.float64)
+        cert = vsl.solve_certified_sdp(
+            lam2, A2, Q2, al2, be2, float(np.sqrt(2.0)),
+            tau_mults=(1.0,), mp_dps=60, build_lift=False, kappa_sq_exact=2, return_witnesses=True,
+        )
+        w = cert["_witnesses"]
+        Fs = [w["Fs"][i] for i in range(w["Fs"].shape[0])]
+
+        orig_cert = vsl._iv_certify_spd
+        call_count = {"n": 0}
+
+        def _fault_cert(M_iv, M_pt=None):
+            call_count["n"] += 1
+            # Call 1: R_kappa SPD check (Step 0b); Call 2: Z SPD check; Calls 3..4: S_0, S_1 unshifted checks;
+            # Calls 5+: shifted margin checks -> inject failure!
+            if call_count["n"] >= 5:
+                return False, -1
+            return orig_cert(M_iv, M_pt)
+
+        try:
+            vsl._iv_certify_spd = _fault_cert
+            with self.assertRaises(AssertionError):
+                vsl._mp_certify_sdp(
+                    lam2, A2, Q2, al2, be2, float(np.sqrt(2.0)),
+                    w["Z"], w["Y"], Fs, dps=60, kappa_sq_exact=2,
+                )
+        finally:
+            vsl._iv_certify_spd = orig_cert
+
+    def test_saved_witness_replay_catches_squared_endpoint_mutation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            (tmp_path / "data").mkdir(parents=True, exist_ok=True)
+            shutil.copy2(ROOT / "data" / "sdp_witnesses.npz", tmp_path / "data" / "sdp_witnesses.npz")
+            orig_json = json.loads(
+                (ROOT / "stiefel_tighter_lifts_verification.json").read_text(encoding="utf-8")
+            )
+            # First verify unmodified copy replays cleanly via out_dir
+            (tmp_path / "stiefel_tighter_lifts_verification.json").write_text(
+                json.dumps(orig_json), encoding="utf-8"
+            )
+            rep = vsl.verify_saved_witnesses(subset={"n6_k10_kappa"}, dps=60, out_dir=tmp_path)
+            self.assertIn("n6_k10_kappa", rep)
+
+            # Mutating any squared binary64 endpoint (t_L, t_U, t_L_cert, t_U_cert) must fail replay
+            for loc in ("sdp_t_L", "mc_t_L_cert", "sdp_t_U", "mc_t_U_cert"):
+                mut = json.loads(json.dumps(orig_json))
+                sdp_obj = mut["verification"]["benchmarks"][0]["sdp_kappa"]
+                if loc == "sdp_t_L":
+                    sdp_obj["t_L"] = 1.0
+                elif loc == "mc_t_L_cert":
+                    sdp_obj["mp_cert"]["t_L_cert"] = 1.0
+                elif loc == "sdp_t_U":
+                    sdp_obj["t_U"] = 0.0
+                elif loc == "mc_t_U_cert":
+                    sdp_obj["mp_cert"]["t_U_cert"] = 0.0
+                (tmp_path / "stiefel_tighter_lifts_verification.json").write_text(
+                    json.dumps(mut), encoding="utf-8"
+                )
+                with self.assertRaises(AssertionError, msg=f"Mutation {loc} unexpectedly passed replay"):
+                    vsl.verify_saved_witnesses(subset={"n6_k10_kappa"}, dps=60, out_dir=tmp_path)
 
 
 if __name__ == "__main__":
