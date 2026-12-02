@@ -32,3 +32,21 @@ bibtex stein_horizon_growth
 pdflatex stein_horizon_growth.tex
 pdflatex stein_horizon_growth.tex
 ```
+
+## How to Cite
+
+If you use this technical note, code, or preserved data, please cite the BibTeX entry below (uncomment and update the `eprint`/`doi` fields once the arXiv identifier is assigned; for the precursor lifted-reflection framework, see [arXiv:2612.00429](https://arxiv.org/abs/2612.00429)):
+
+```bibtex
+@misc{Knyazev2026SteinHorizonGrowth,
+  author        = {Andrew V. Knyazev},
+  title         = {Exact {S}tein equations, expected sheet depth, and horizon growth of lifted {L}anczos backward errors},
+  howpublished  = {Companion technical note and reproducible software bundle},
+  year          = {2026},
+  % eprint      = {XXXX.XXXXX},
+  archivePrefix = {arXiv},
+  primaryClass  = {math.NA},
+  % doi         = {10.48550/arXiv.XXXX.XXXXX},
+  url           = {https://github.com/lobpcg/math/tree/main/Inexact_Lanczos/Stein_horizon_growth}
+}
+```

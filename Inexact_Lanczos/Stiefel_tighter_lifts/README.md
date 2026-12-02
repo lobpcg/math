@@ -66,19 +66,26 @@ pdflatex stiefel_tighter_lifts.tex
 
 ## Companion Work in This Series
 
-- [`../Backward_error_improved/`](../Backward_error_improved/) — *Lifted Backward-Error Analysis of Finite-Precision Lanczos and the Geometry of Ghost Eigenvectors* (main SIMAX manuscript).
-- [`../Plato's_cave/`](../Plato%27s_cave/) — *Repeated Lanczos Eigenvectors as Reflections in Plato's Cave*.
+- [`../Backward_error_improved/`](../Backward_error_improved/) — *Two-Sided Bounds on Minimal Lifted Backward Errors and Bright–Dark Geometry of Lanczos Ghost Clusters* (main SIMAX manuscript).
+- [`../Plato's_cave/`](../Plato%27s_cave/) — *Repeated Lanczos Eigenvectors as Reflections in Plato's Cave* ([arXiv:2612.00429](https://arxiv.org/abs/2612.00429), [DOI: 10.48550/arXiv.2612.00429](https://doi.org/10.48550/arXiv.2612.00429)).
 - [`../Sheet_tail_bounds/`](../Sheet_tail_bounds/) — *A Priori Sheet-Tail and Gram-Trace Bounds for Lifted Lanczos via Tridiagonal Dual Witnesses*.
 - [`../Stein_horizon_growth/`](../Stein_horizon_growth/) — *Exact Stein Equations, Expected Sheet Depth, and Horizon Growth of Lifted Lanczos Backward Errors*.
 
-## Citation
+## How to Cite
+
+If you use this manuscript, code, or archived witnesses, please cite the BibTeX entry below (uncomment and update the `eprint`/`doi` fields once the arXiv identifier is assigned; for the precursor lifted-reflection framework, see [arXiv:2612.00429](https://arxiv.org/abs/2612.00429)):
 
 ```bibtex
 @misc{Knyazev2026StiefelTighterLifts,
-  author       = {Andrew V. Knyazev},
-  title        = {Stiefel parametrization, exact semidefinite characterization, and certified tighter lifted backward-error realizations},
-  year         = {2026},
-  howpublished = {Preprint and reproducible software bundle, \url{https://github.com/lobpcg/math/tree/main/Inexact_Lanczos/Stiefel_tighter_lifts}}
+  author        = {Andrew V. Knyazev},
+  title         = {Stiefel parametrization, exact semidefinite characterization, and certified tighter lifted backward-error realizations},
+  howpublished  = {Preprint and reproducible software bundle},
+  year          = {2026},
+  % eprint      = {XXXX.XXXXX},
+  archivePrefix = {arXiv},
+  primaryClass  = {math.NA},
+  % doi         = {10.48550/arXiv.XXXX.XXXXX},
+  url           = {https://github.com/lobpcg/math/tree/main/Inexact_Lanczos/Stiefel_tighter_lifts}
 }
 ```
 

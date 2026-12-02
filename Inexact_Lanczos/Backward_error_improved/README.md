@@ -1,6 +1,6 @@
-# Lifted Backward-Error Analysis of Finite-Precision Lanczos and the Geometry of Ghost Eigenvectors
+# Two-Sided Bounds on Minimal Lifted Backward Errors and Bright–Dark Geometry of Lanczos Ghost Clusters
 
-Self-contained SIMAX manuscript, pure-vector figures, reproducible numerical verification suites, outward-rounded ball-arithmetic and exact-rational certificates, and preserved floating-point Lanczos trajectories for **"Lifted backward-error analysis of finite-precision Lanczos and the geometry of ghost eigenvectors"** (Andrew V. Knyazev).
+Self-contained SIMAX manuscript, pure-vector figures, reproducible numerical verification suites, outward-rounded ball-arithmetic and exact-rational certificates, and preserved floating-point Lanczos trajectories for **"Two-Sided Bounds on Minimal Lifted Backward Errors and Bright–Dark Geometry of Lanczos Ghost Clusters"** (Andrew V. Knyazev).
 
 ## Overview of Main Results
 
@@ -12,8 +12,8 @@ Self-contained SIMAX manuscript, pure-vector figures, reproducible numerical ver
 ## Repository Structure
 
 ### Manuscript, Bibliography, and Vector Figures
-- `simax_backward_error_lanczos.tex` / `.pdf` — arXiv-ready SIMAX manuscript (22 pages; `final` mode active with a commented `review` line for SIMAX journal submission).
-- `references.bib`, `siamart250211.cls`, `siamplain.bst` — Complete BibTeX bibliography (16 entries with MathSciNet journal abbreviations, cited 1-to-1) and SIAM journal class/style files.
+- `simax_backward_error_lanczos.tex` / `.pdf` — arXiv-ready SIMAX manuscript (23 pages; `final` mode active with a commented `review` line for SIMAX journal submission).
+- `references.bib`, `siamart250211.cls`, `siamplain.bst` — Complete BibTeX bibliography (17 entries with MathSciNet journal abbreviations, cited 1-to-1, including the precursor preprint [arXiv:2612.00429](https://arxiv.org/abs/2612.00429)) and SIAM journal class/style files.
 - `horizon_and_spectra.pdf` — Figure 1: horizon growth on Greenbaum–Strakoš ($N=16$, $\rho=0.8$, $k\in\{16,32,64,128\}$, $\alpha_{\mathrm{opt}}/\underline{\alpha}_{\mathrm{sv}}\in[1.12,4.31]$) and normalized two-sided brackets across four challenging binary32 spectra.
 - `ghost_sheet_structure.pdf` — Figure 2: lifted ghost-eigenvector geometry (sheet-filling cascade with sheet-5 energy $<5.5\times 10^{-11}$, $r$-sheet quantization, physical norm conservation and max-norm floor on Strakoš $k=128, r=17$, and bright SVD error bounds).
 
@@ -28,7 +28,7 @@ Self-contained SIMAX manuscript, pure-vector figures, reproducible numerical ver
   - **Suite 7:** Lifted ghost-eigenvector geometry (Section 5: Lemma 5.1 sharpened quadratic trapping, Theorems 5.2–5.3 bright/dark splitting, Corollary 5.4 bright SVD bounds, Theorem 5.6 and Corollary 5.7 sheet-shift commutator and sheet-tail norm, Theorems 5.8–5.9 $r$-sheet saturation and squared-norm conservation, Corollary 5.10 no-total-cancellation floor, Theorem 5.11 signed bright/uniform overlap, Remark 5.12 right-singular-vector recovery bound, and Remark 5.13 Gram-trace multiplicity separation).
   - **Suite 8:** Width-two binary32 block Lanczos ($p=2$, Section 6: Theorem 6.1 minimal lift and exact-rational block $P_{\min}$ floor, Theorem 6.2 conditional balanced $q$-sheet saturation at $m_i=2, r=6, q=3$) plus a prescribed exact-rational variable-width identity test at deflated widths $(3,2,1,1)$.
 - `backward_error_verification.json` — Complete machine-readable results from all 8 suites, including outward-rounded binary64 and 25-digit decimal certificate strings (`exact_outward_strings`), structured `blas_backend` metadata, full-run `environment`/`elapsed_total_seconds`, and `last_partial_refresh` provenance metadata.
-- `test_backward_error_bundle.py` — 7-test `unittest` suite checking strict local data resolution (no parent-directory fallback), Suite 5 missing-reference failure, all 36 rescaled Suite 2 arrays, 70-file SHA-256 manifest integrity, 16-entry bibliography and figure consistency, 22-page PDF and pure-vector figure checks, saved JSON and outward ball-certificate invariants, live fast-suite regression, the §8 exact 3D fixed-start/fixed-observation tighter-lift example, and figure replotting.
+- `test_backward_error_bundle.py` — 7-test `unittest` suite checking strict local data resolution (no parent-directory fallback), Suite 5 missing-reference failure, all 36 rescaled Suite 2 arrays, 70-file SHA-256 manifest integrity, 17-entry bibliography and figure consistency, 23-page PDF and pure-vector figure checks, saved JSON and outward ball-certificate invariants, live fast-suite regression, the §8 exact 3D fixed-start/fixed-observation tighter-lift example, and figure replotting.
 
 ### Preserved Input Data and Metadata
 - `data/` — All 57 preserved local input files read by `verify_backward_error_lanczos.py` (`lanczos_recorded_run.npz`, `comparison_results.json`, `suite5_sparse_ref.npz`, and all 54 sweep `.npz` trajectories `{diagonal,hadamard}_n{8,16,32}_p{11,24,53}_e{0,-20,20}.npz`).
@@ -72,19 +72,26 @@ For SIMAX journal submission in review mode, toggle the `\documentclass` line at
 
 ## Companion Work in This Series
 
-- [`../Plato's_cave/`](../Plato%27s_cave/) — *Repeated Lanczos Eigenvectors as Reflections in Plato's Cave* (foundational lifted reflection framework and 54-trajectory sweep).
+- [`../Plato's_cave/`](../Plato%27s_cave/) — *Repeated Lanczos Eigenvectors as Reflections in Plato's Cave* ([arXiv:2612.00429](https://arxiv.org/abs/2612.00429), [DOI: 10.48550/arXiv.2612.00429](https://doi.org/10.48550/arXiv.2612.00429); foundational lifted reflection framework and 54-trajectory sweep).
 - [`../Sheet_tail_bounds/`](../Sheet_tail_bounds/) — *A Priori Sheet-Tail and Gram-Trace Bounds for Lifted Lanczos via Tridiagonal Dual Witnesses* (companion to §8, open problem 1).
 - [`../Stein_horizon_growth/`](../Stein_horizon_growth/) — *Exact Stein Equations, Expected Sheet Depth, and Horizon Growth of Lifted Lanczos Backward Errors* (companion to §8, open problem 2).
 - [`../Stiefel_tighter_lifts/`](../Stiefel_tighter_lifts/) — *Stiefel Parametrization, Exact Semidefinite Characterization, and Certified Tighter Lifted Backward-Error Realizations* (companion to §8, open problem 3).
 
-## Citation
+## How to Cite
+
+If you use this manuscript, code, or preserved data, please cite the BibTeX entry below (uncomment and update the `eprint`/`doi` fields once the arXiv identifier is assigned; for the precursor lifted-reflection framework and datasets, also cite [arXiv:2612.00429](https://arxiv.org/abs/2612.00429)):
 
 ```bibtex
-@misc{Knyazev2026LiftedBackwardError,
-  author       = {Andrew V. Knyazev},
-  title        = {Lifted backward-error analysis of finite-precision {L}anczos and the geometry of ghost eigenvectors},
-  year         = {2026},
-  howpublished = {Preprint and reproducible software bundle, \url{https://github.com/lobpcg/math/tree/main/Inexact_Lanczos/Backward_error_improved}}
+@misc{Knyazev2026MinimalLiftedBackwardError,
+  author        = {Andrew V. Knyazev},
+  title         = {Two-sided bounds on minimal lifted backward errors and bright--dark geometry of {L}anczos ghost clusters},
+  howpublished  = {Preprint and reproducible software bundle},
+  year          = {2026},
+  % eprint      = {XXXX.XXXXX},
+  archivePrefix = {arXiv},
+  primaryClass  = {math.NA},
+  % doi         = {10.48550/arXiv.XXXX.XXXXX},
+  url           = {https://github.com/lobpcg/math/tree/main/Inexact_Lanczos/Backward_error_improved}
 }
 ```
 

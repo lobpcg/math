@@ -64,3 +64,23 @@ for doc in simax_platos_cave_lanczos inexact_lanczos_hilbert_report platos_cave_
   pdflatex "$doc.tex"
 done
 ```
+
+## How to Cite
+
+If you use this manuscript, technical report, code, or recorded trajectories, please cite [arXiv:2612.00429](https://arxiv.org/abs/2612.00429) ([DOI: 10.48550/arXiv.2612.00429](https://doi.org/10.48550/arXiv.2612.00429)):
+
+```bibtex
+@misc{Knyazev2026PlatosCave,
+  author        = {Andrew V. Knyazev},
+  title         = {Repeated {L}anczos eigenvectors as reflections in {P}lato's cave},
+  howpublished  = {Preprint arXiv:2612.00429 [math.NA]},
+  month         = dec,
+  year          = {2026},
+  eprint        = {2612.00429},
+  archivePrefix = {arXiv},
+  primaryClass  = {math.NA},
+  doi           = {10.48550/arXiv.2612.00429},
+  url           = {https://github.com/lobpcg/math/tree/main/Inexact_Lanczos/Plato%27s_cave},
+  note          = {Preprint available at \url{https://arxiv.org/abs/2612.00429}}
+}
+```

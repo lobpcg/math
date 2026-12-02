@@ -126,7 +126,7 @@ class TestBackwardErrorBundle(unittest.TestCase):
         bib_keys = set(re.findall(r"@\w+\{([^,\s]+)\s*,", bib))
 
         self.assertEqual(cited, bib_keys)
-        self.assertEqual(len(cited), 16)
+        self.assertEqual(len(cited), 17)
 
         figs = sorted(set(re.findall(r"\\includegraphics[^{]*\{([^}]+)\}", tex)))
         self.assertEqual(figs, ["ghost_sheet_structure.pdf", "horizon_and_spectra.pdf"])
@@ -140,7 +140,7 @@ class TestBackwardErrorBundle(unittest.TestCase):
             self.skipTest("PyMuPDF (fitz) not installed")
 
         with fitz.open(ROOT / "simax_backward_error_lanczos.pdf") as doc:
-            self.assertEqual(doc.page_count, 22)
+            self.assertEqual(doc.page_count, 23)
 
         for fig in ("horizon_and_spectra.pdf", "ghost_sheet_structure.pdf"):
             with fitz.open(ROOT / fig) as doc:
