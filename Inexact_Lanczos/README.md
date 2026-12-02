@@ -26,8 +26,6 @@ python -m unittest discover -v
 
 See the `README.md` inside each subdirectory for full reproduction commands, runtime notes, and `pdflatex`/`bibtex` build instructions.
 
-Here is a concise, academic-standard **AI Disclosure** section you can paste directly at the bottom of `Inexact_Lanczos/README.md` (aligned with SIAM/arXiv transparency guidelines):
-
 ## AI Assistance Disclosure
 
 Portions of the LaTeX editing, proof auditing, figure plotting, and Python verification scripts in this repository were prepared with the assistance of AI tools under the author's direction. The author reviewed and takes full responsibility for all mathematical results, proofs, code, and reported data.
