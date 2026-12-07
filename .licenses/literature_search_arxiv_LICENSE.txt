@@ -1,0 +1,7 @@
+arXiv API & Paper License Notice (literature-search-arxiv skill)
+Timestamp: 2026-12-07T09:56:06-05:00
+
+Notification shown to user:
+Please check arXiv's API Terms of Use at https://info.arxiv.org/help/api/index.html
+and always check the license of the papers retrieved by the literature-search-arxiv
+skill for any restrictions.
