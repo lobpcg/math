@@ -64,7 +64,7 @@ class TestSteinHorizonGrowthBundle(unittest.TestCase):
         }
         bib_keys = set(re.findall(r"@\w+\{([^,\s]+)\s*,", bib))
         self.assertEqual(cited, bib_keys)
-        self.assertEqual(len(cited), 4)
+        self.assertEqual(len(cited), 5)
 
     def test_pdf_structure(self):
         try:

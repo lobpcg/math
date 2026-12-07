@@ -88,7 +88,7 @@ class TestStiefelTighterLiftsBundle(unittest.TestCase):
         }
         bib_keys = set(re.findall(r"@\w+\{([^,\s]+)\s*,", bib))
         self.assertEqual(cited, bib_keys)
-        self.assertEqual(len(cited), 6)
+        self.assertEqual(len(cited), 7)
 
     def test_pdf_structure(self):
         try:
@@ -96,7 +96,7 @@ class TestStiefelTighterLiftsBundle(unittest.TestCase):
         except ImportError:
             self.skipTest("PyMuPDF (fitz) not installed")
         with fitz.open(ROOT / "stiefel_tighter_lifts.pdf") as doc:
-            self.assertEqual(doc.page_count, 14)
+            self.assertEqual(doc.page_count, 15)
             for page in doc:
                 self.assertEqual(len(page.get_images(full=True)), 0)
 
