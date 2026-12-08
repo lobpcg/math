@@ -24,6 +24,9 @@ Reproducible manuscripts, numerical verification suites, recorded floating-point
 - `validate_updated_artifacts.py` — Performs structural PDF/SVG/vector checks (via PyMuPDF), bibliography link checks, and exact-rational certificate checks across all three manuscripts.
 - `test_lanczos_experiments.py`, `test_benchmark_figure.py`, `test_artifact_validation.py` — Unit and regression test suites (fixtures in `tests/fixtures/`).
 
+### Formal Lean 4 Certificate Suite
+- `lean_certificate/` — Self-contained, zero-`sorry`, zero-custom-axiom **Lean 4 (`v4.36.0`) + Mathlib (`v4.36.0`)** formalization of all theorems, propositions, lemmas, corollaries, remarks, and appendix results in `simax_platos_cave_lanczos.tex` (11 modules under `PlatosCave/`, including constructive Hahn–Banach smooth moment-matching density for Proposition 3.4 in `MomentDensity.lean`, signed `1/|c|` transfer in `Obstruction.lean`, single-band polynomial-growth witness in `OneBandCheck.lean`, plus transitive kernel axiom audit `checks/Audit.lean` and negative controls `checks/Negative.lean`).
+
 ### Recorded Trajectories and Certificates
 - `lanczos_recorded_run.npz`, `lanczos_validation.json`, `lanczos_geometry_certificates.json` — Preserved 24-step binary32 benchmark trajectory and its certified bounds (`> 1.5610e151` raw, `> 1.9627e151` normalized at full width `0.0000832`).
 - `comparison_data/` — All 61 preserved `.npz` sweep trajectories, JSON/CSV results, generated LaTeX tables (`*.tex`), and pure-vector figures (`*.pdf`, `*.svg`).
@@ -52,6 +55,18 @@ python construct_continuous_example.py
 python run_lanczos_comparisons.py --from-npz
 python make_lanczos_figures.py
 python run_additional_checks.py
+```
+
+### Verifying the Lean 4 Formal Certificate Suite (`lean_certificate/`)
+
+With [Elan](https://github.com/leanprover/elan) installed (toolchain pinned to `leanprover/lean4:v4.36.0`):
+
+```bash
+cd lean_certificate
+lake exe cache get
+lake build
+lake env lean checks/Audit.lean
+lake env lean checks/Negative.lean
 ```
 
 ### Rebuilding the PDFs (TeX Live with `pdflatex`, `bibtex`, `abbrvurl`)

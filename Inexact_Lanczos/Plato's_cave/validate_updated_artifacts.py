@@ -101,8 +101,8 @@ def main():
     assert out['platos_cave_theorem']['pages']==2
     assert out['simax_platos_cave_lanczos']['pages']<=22
     simax=(ROOT/'simax_platos_cave_lanczos.tex').read_text(encoding='utf-8')
-    assert ('\\documentclass[final,onefignum,onetabnum]{siamart250211}' in simax
-            and '% \\documentclass[review,onefignum,onetabnum]{siamart250211}' in simax
+    assert ('\\documentclass[final,hidelinks,onefignum,onetabnum]{siamart250211}' in simax
+            and '% \\documentclass[review,hidelinks,onefignum,onetabnum]{siamart250211}' in simax
             and '\\bibliographystyle{siamplain}' in simax
             and '\\bibliography{references}' in simax
             and '\\includegraphics[width=0.92\\textwidth]{precision_radius.pdf}' in simax

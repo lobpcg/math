@@ -1,7 +1,7 @@
 % arXiv Preprint Manuscript (SIAM article class, final mode)
 % For SIMAX journal submission, switch to:
-% \documentclass[review,onefignum,onetabnum]{siamart250211}
-\documentclass[final,onefignum,onetabnum]{siamart250211}
+% \documentclass[review,hidelinks,onefignum,onetabnum]{siamart250211}
+\documentclass[final,hidelinks,onefignum,onetabnum]{siamart250211}
 
 \usepackage{amsfonts,amssymb,mathtools,booktabs,graphicx,microtype,xurl}
 \setlength{\emergencystretch}{1.5em}
@@ -332,7 +332,7 @@ and $\tau_{i,d}(r_0):=v_i^T V t_{i,d}(r_0)$; then $\kappa\ge\max_{0\le d\le k}|\
   \kappa \ge \left(\sum_{i=1}^N \max_{0\le d\le k}|\tau_{i,d}(r)|^2\right)^{1/2}.
 \end{equation}
 \end{enumerate}
-The same lower bounds hold for $\norm{P}$ when $P=LD$ ($L^*L=I_N$) and for $1/c$ when $J^*\phi_j=cV(:,j)$ ($J^*J=I_N$, $J^*E_i=\Pi_i J^*$).
+The same lower bounds hold for $\norm{P}$ when $P=LD$ ($L^*L=I_N$) and for $1/|c|$ when $c\neq 0$ and $J^*\phi_j=cV(:,j)$ ($J^*J=I_N$, $J^*E_i=\Pi_i J^*$).
 \end{theorem}
 \begin{proof}
 Since $\phi_j=p_{j-1}(\Acal)b$, linearity gives $Dh(\Acal)b=Vz$. When $v_i^T D=v_i^T D E_i$, spectral calculus on $I_i$ \cite[Theorem~3.1, eqs.~(3.18)--(3.19)]{Teschl2009} yields
@@ -436,11 +436,11 @@ To test precision and horizon scaling across diagonal and dense matrices, put $\
 \section*{Conclusions}
 Viewing finite-precision Lanczos trajectories as linear shadows of an exact lifted Hilbert-space process reconciles exact spectral theory with the repeated Ritz vectors observed after orthogonality loss. Structurally,~this viewpoint reveals a sharp dichotomy between strict band isolation and controlled cross-band leakage.
 
-On~the idealistic side, Plato's Cave Theorem shows that one fixed scalar multiplication operator of minimal multiplicity realizes every admissible finite-horizon run---and arbitrary targets---with exact compression and zero cross-band leakage. Yet~this universality leaves physical Ritz directions unconstrained, and on floating-point runs strict zero leakage forces astronomical observation norms that amplify local round-off defects exponentially with horizon, even with infinite-dimensional eigenspaces.
+On~the idealistic side, Plato's Cave Theorem shows that one fixed scalar multiplication operator of minimal multiplicity realizes every admissible finite-horizon run---and arbitrary targets---with exact compression and zero cross-band leakage. Yet~this universality leaves physical Ritz directions unconstrained, and given nonzero polynomial defects, strict zero leakage forces astronomical observation norms amplifying local round-off exponentially with horizon, even with infinite-dimensional eigenspaces.
 
 Relaxing zero leakage at the physical perturbation-over-gap scale resolves this tension: a run-dependent finite balanced dilation restores mild observation conditioning while preserving exact compression, explaining why orthogonal lifted ghost vectors collapse onto nearly collinear physical approximations whenever residuals are small relative to spectral gaps and physical vector norms remain nondegenerate. Both~constructions operate on a complete finite recorded trajectory; they neither predict when ghosts appear nor establish causal continuation over an unbounded horizon, unifying recurrence, observation, compression, and leakage in one framework.
 
-Perhaps the most important conclusion is philosophical---our stochastic world cannot be explained by a pure Plato's Cave model. The~existence of an ideal deterministic realm casting a noisy history as a linear shadow is mathematically appealing, yet insisting on strictly isolated shadows results in exponentially unstable observation maps once even microscopic perturbations appear. Any~well-conditioned bridge between ideal dynamics and noisy reality must therefore admit controlled coupling between ideal states, breaking Plato's model. The~world's imperfection is not merely a distortion on the cave wall, but a structural constraint on how the ideal projects~onto~the~observed.
+Perhaps the most important conclusion is philosophical---our stochastic world cannot be explained by a pure Plato's Cave model. An~ideal deterministic realm casting a noisy history as a linear shadow is mathematically appealing, yet in multi-band systems strict isolation yields exponentially unstable observation maps whenever microscopic perturbations induce nonzero polynomial defects. Any~generally well-conditioned bridge between ideal dynamics and noisy reality must therefore admit controlled coupling between ideal states, breaking Plato's model. The~world's imperfection is not merely a distortion on the cave wall, but a structural constraint on how the ideal projects~onto~the~observed.
 
 \clearpage
 \appendix
