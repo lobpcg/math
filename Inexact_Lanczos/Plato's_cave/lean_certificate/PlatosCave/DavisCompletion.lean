@@ -6,10 +6,10 @@ public import Mathlib.LinearAlgebra.Matrix.Rank
 /-!
 # DavisCompletion
 
-Formalization of Proposition 3.1 (Part 2: Davis's norm-preserving symmetric
+Formalization of Proposition 3.2 (Part 2: Davis's norm-preserving symmetric
 completion `Δ_opt`, interior completion `Δ_d`, rank `≤ 2k`, exact optimality
 `min ‖Δ'‖ = ‖E‖`, and Weyl spectral containment `spec(A₀ + Δ_d) ⊆ Λ_d`) and
-Remark 3.2 (Chen's zero-block perturbation `Δ₀` with both sharp upper bounds
+Remark 3.3 (Chen's zero-block perturbation `Δ₀` with both sharp upper bounds
 and the `k = 1` sharpness witness achieving `2 / √3`) from
 *Repeated Lanczos eigenvectors as reflections in Plato's cave*.
 -/
@@ -376,7 +376,7 @@ lemma davisK_properties {n k : Type*} [Fintype n] [Fintype k] [DecidableEq n] [D
       _ ≤ 1 ^ 2 * (x ⬝ᵥ x) := h3
   exact ⟨hKQ, hUK, hKnorm⟩
 
-/-- **Proposition 3.1 (Davis norm-preserving symmetric completion)**:
+/-- **Proposition 3.2 (Davis norm-preserving symmetric completion)**:
 For any isometry `U`, residual `E` with symmetric `G = Uᵀ E`, and radius `d ≥ ‖E‖`,
 `Δ_d = davisDelta U E hG d` is real symmetric, satisfies `Δ_d * U = -E`, `‖Δ_d‖ ≤ d`,
 and `rank Δ_d ≤ 2 * |k|`. Moreover, for every matrix `Δ'` satisfying `Δ' * U = -E`,
@@ -677,7 +677,7 @@ end DavisCompletion
 
 section ZeroBlockRemark
 
-/-- Chen's zero-block symmetric perturbation `Δ₀ = -E Uᵀ - U Eᵀ + U G Uᵀ` (Remark 3.2). -/
+/-- Chen's zero-block symmetric perturbation `Δ₀ = -E Uᵀ - U Eᵀ + U G Uᵀ` (Remark 3.3). -/
 def zeroBlockDelta {n k : Type*} [Fintype n] [Fintype k]
     (U E : Matrix n k ℝ) : Matrix n n ℝ :=
   -(E * Uᵀ) - U * Eᵀ + U * (Uᵀ * E) * Uᵀ
@@ -742,7 +742,7 @@ lemma two_by_two_quad_bound {a b u v : ℝ} (ha : 0 ≤ a) :
       nonneg_of_mul_nonneg_right hge hlam_pos
     linarith
 
-/-- Disk-maximization inequality (Appendix B proof of Remark 3.2):
+/-- Disk-maximization inequality (Appendix B proof of Remark 3.3):
 for `a, b, R ≥ 0` with `a² + b² ≤ R²`,
 `(a + √(a² + 4 b²)) / 2 ≤ (2 / √3) * R`. -/
 lemma disk_max_two_div_sqrt_three {a b R : ℝ} (hR : 0 ≤ R)
@@ -774,7 +774,7 @@ lemma disk_max_two_div_sqrt_three {a b R : ℝ} (hR : 0 ≤ R)
   have hhalf : (4 / Real.sqrt 3 * R) / 2 = 2 / Real.sqrt 3 * R := by ring
   linarith
 
-/-- **Remark 3.2 (`rem:reduced-zero-block`)**:
+/-- **Remark 3.3 (`rem:reduced-zero-block`)**:
 Chen's zero-block symmetric perturbation `Δ₀ = -E Uᵀ - U Eᵀ + U G Uᵀ` satisfies both
 `‖Δ₀‖ ≤ (‖G‖ + √(‖G‖² + 4 ‖E_⊥‖²)) / 2` and `‖Δ₀‖ ≤ (2 / √3) ‖E‖`. -/
 theorem zeroBlockDelta_norm_bounds {n k : Type*} [Fintype n] [Fintype k]
@@ -948,7 +948,7 @@ theorem zeroBlockDelta_norm_bounds {n k : Type*} [Fintype n] [Fintype k]
       rw [dotProduct_self_eq_sum_sq]; exact Finset.sum_nonneg fun _ _ => sq_nonneg _
     exact hbw.trans (mul_le_mul_of_nonneg_right hmon hww_nn)
 
-/-- **Sharpness witness for Remark 3.2 at `k = 1`, `N = 2`**:
+/-- **Sharpness witness for Remark 3.3 at `k = 1`, `N = 2`**:
 there exist an isometry `U : Matrix (Fin 2) (Fin 1) ℝ` and unit-norm `E : Matrix (Fin 2) (Fin 1) ℝ`
 with `‖Δ₀‖ = 2 / √3 = (2 / √3) ‖E‖`. -/
 theorem zeroBlockDelta_sharpness_witness :

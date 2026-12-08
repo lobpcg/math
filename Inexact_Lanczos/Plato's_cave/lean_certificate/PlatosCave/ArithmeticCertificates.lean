@@ -6,7 +6,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 # ArithmeticCertificates
 
 Formalization of the Appendix B floating-point kernel-model error derivation and
-machine-precision conversion from Proposition 3.1 (`prop:finite-known`) in
+machine-precision conversion from Proposition 3.2 (`prop:finite-known`) in
 *Repeated Lanczos eigenvectors as reflections in Plato's cave*:
 1. Exact `6 g_*` normalization polynomial bounds (`0 ≤ g_* ≤ 1/99`, `0 ≤ u ≤ g_*`),
 2. Coefficient-growth induction (`β_j ≤ 4 j a`, `‖w_j‖ ≤ 5 j a`, `|α_j| ≤ 6 j a`,
@@ -285,7 +285,7 @@ theorem normalization_ratio_bound {d₁ d₂ ε : ℝ} (hd₁ : 0 < d₁) (hd₂
     exact ⟨by linarith, by linarith⟩
   exact ⟨hsqrt, hprod, hratio⟩
 
-/-- **Appendix B explicit *a priori* certificate assembly** (Proposition 3.1, lines 534–543):
+/-- **Appendix B explicit *a priori* certificate assembly** (Proposition 3.2, lines 534–543):
 combining the raw residual bound `22.05 j ε a`, local-orthogonality bound `29.15 j ε a`,
 normalization ratio `1.0076 ε`, `d_j ≥ √0.99`, and `d_j d_{j+1} ≥ 0.99` yields:
 1. Raw bounds `((12 + 10 h) j - (2 - ε) h) ε a ≤ 22.05 j ε a` and
@@ -312,7 +312,7 @@ theorem apriori_certificate_constant {k : ℕ} (hk : 1 ≤ k) {a ε f p : ℝ}
     -- (3) `μ²` bound
     4 * (k : ℝ) * p ^ 2 + 2 * (k : ℝ) * ((k : ℝ) - 1) * f ^ 2 ≤
       2048 * (k : ℝ) ^ 3 * ((k : ℝ) + 1) * ε ^ 2 * a ^ 2 ∧
-    -- (4) Explicit *a priori* certificate `δ_k` from Proposition 3.1
+    -- (4) Explicit *a priori* certificate `δ_k` from Proposition 3.2
     2 * (k : ℝ) * f + 4 * (k : ℝ) * Real.sqrt ((4 * (k : ℝ) ^ 2 + 3 * (k : ℝ) - 1) / 3) * μ ≤
       64 * (k : ℝ) ^ 2 * (1 + 4 * Real.sqrt (2 / 3) * (k : ℝ) * ((k : ℝ) + 1)) * ε * a := by
   intro h μ

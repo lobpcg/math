@@ -25,7 +25,7 @@ Reproducible manuscripts, numerical verification suites, recorded floating-point
 - `test_lanczos_experiments.py`, `test_benchmark_figure.py`, `test_artifact_validation.py` — Unit and regression test suites (fixtures in `tests/fixtures/`).
 
 ### Formal Lean 4 Certificate Suite
-- `lean_certificate/` — Self-contained, zero-`sorry`, zero-custom-axiom **Lean 4 (`v4.36.0`) + Mathlib (`v4.36.0`)** formalization of all theorems, propositions, lemmas, corollaries, remarks, and appendix results in `simax_platos_cave_lanczos.tex` (11 modules under `PlatosCave/`, including constructive Hahn–Banach smooth moment-matching density for Proposition 3.4 in `MomentDensity.lean`, signed `1/|c|` transfer in `Obstruction.lean`, single-band polynomial-growth witness in `OneBandCheck.lean`, plus transitive kernel axiom audit `checks/Audit.lean` and negative controls `checks/Negative.lean`).
+- `lean_certificate/` — Self-contained, zero-`sorry`, zero-custom-axiom **Lean 4 (`v4.36.0`) + Mathlib (`v4.36.0`)** formalization of analytical results and proof steps in `simax_platos_cave_lanczos.tex` (11 modules under `PlatosCave/`, including constructive Hahn–Banach smooth moment-matching density for Proposition 3.4 in `MomentDensity.lean`, all 12 simultaneous identities of Theorem 5.1 in `PlatoCaveCore.lean`, signed `1/|c|` transfer in `Obstruction.lean`, single-band polynomial-growth witness in `OneBandCheck.lean`, transitive kernel axiom audit `checks/Audit.lean`, negative controls `checks/Negative.lean`, and explicit scope notes in `lean_certificate/README.md`).
 
 ### Recorded Trajectories and Certificates
 - `lanczos_recorded_run.npz`, `lanczos_validation.json`, `lanczos_geometry_certificates.json` — Preserved 24-step binary32 benchmark trajectory and its certified bounds (`> 1.5610e151` raw, `> 1.9627e151` normalized at full width `0.0000832`).
@@ -63,11 +63,9 @@ With [Elan](https://github.com/leanprover/elan) installed (toolchain pinned to `
 
 ```bash
 cd lean_certificate
-lake exe cache get
-lake build
-lake env lean checks/Audit.lean
-lake env lean checks/Negative.lean
+bash verify.sh
 ```
+(Or run `lake exe cache get`, `lake build`, `lake env lean checks/Audit.lean`, and `lake env lean checks/Negative.lean` directly.)
 
 ### Rebuilding the PDFs (TeX Live with `pdflatex`, `bibtex`, `abbrvurl`)
 

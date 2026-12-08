@@ -10,8 +10,8 @@ public import Mathlib.Analysis.InnerProductSpace.Adjoint
 
 Formalization of Section 6 (Theorem 6.1 `thm:obstruction`: single-band polynomial,
 monomial, Chebyshev, and multi-band `ℓ²` Chebyshev zero-leak lower bounds;
-Theorem 6.2 `thm:leak-point`: exact local-error defect identity eq. (6.4),
-quantitative incoming-leakage relaxation eq. (6.5), and infinite-multiplicity
+Theorem 6.2 `thm:leak-point`: exact local-error defect identity eq. (6.3),
+quantitative incoming-leakage relaxation eq. (6.4), and infinite-multiplicity
 point-spectrum invariance) and Appendix A (Proposition A.2 `prop:twostep`:
 two-step zero-leak counterexample on `A = diag(-1, 1)`) from
 *Repeated Lanczos eigenvectors as reflections in Plato's cave*.
@@ -371,7 +371,7 @@ lemma SpectralBandProj.comm_aeval {A_op : H →L[ℝ] H} {lam r : ℝ}
 For any bounded observation `D : H →L[ℝ] (EuclideanSpace ℝ (Fin N))` recovering `D (φ j) = V(:,j)`
 where `φ j = p_j(A_op) b` with `‖b‖ = 1`, if band `i` is isolated (`v_iᵀ D = v_iᵀ D E_i`), then:
 1. For every polynomial `h = ∑ z_j p_j` with `|h(t)| ≤ M` on `[λ_i - r, λ_i + r]`:
-   `|v_i ⬝ᵥ (V *ᵥ z)| ≤ ‖D‖ * ‖E_i b‖ * M ≤ ‖D‖ * M` (eq. (6.2)).
+   `|v_i ⬝ᵥ (V *ᵥ z)| ≤ ‖D‖ * ‖E_i b‖ * M ≤ ‖D‖ * M` (proof of Thm. 6.1(1)).
 2. Monomial bound (`1 ≤ d ≤ k`, `a > 0`, `r > 0`):
    `|ℓ_{i,d}| * (a / r)^d ≤ ‖D‖` where `ℓ_{i,d} = v_i ⬝ᵥ (V *ᵥ z_{i,d})`.
 3. Chebyshev bound (`0 ≤ d ≤ k`, `0 < r ≤ r₀`):
@@ -387,7 +387,7 @@ theorem obstruction_single_band {N k : ℕ}
     (hObs : ∀ j : Fin (k + 1), D (Polynomial.aeval A_op (p j) b) = WithLp.toLp 2 (fun s => V s j))
     {vi : Fin N → ℝ} (hvi : ‖WithLp.toLp 2 vi‖ = 1)
     (hIso : ∀ x : H, ⟪WithLp.toLp 2 vi, D x⟫_ℝ = ⟪WithLp.toLp 2 vi, D (E.proj x)⟫_ℝ) :
-    -- (1) General polynomial bound eq. (6.2)
+    -- (1) General polynomial bound (proof of Thm. 6.1(1))
     (∀ (z : Fin (k + 1) → ℝ) (M : ℝ), 0 ≤ M →
       (∀ t ∈ Set.Icc (lam - r) (lam + r),
         |(∑ j : Fin (k + 1), z j • p j).eval t| ≤ M) →
@@ -483,7 +483,7 @@ theorem obstruction_single_band {N k : ℕ}
     simpa only [mul_one] using hPoly (chebyshevCoord α β lam r0 d) 1 zero_le_one heval
   exact ⟨hPoly, hMono, hCheb⟩
 
-/-- **Theorem 6.1(2) (`thm:obstruction`, Multi-band `ℓ²` Chebyshev lower bound eq. (6.3))**:
+/-- **Theorem 6.1(2) (`thm:obstruction`, Multi-band `ℓ²` Chebyshev lower bound eq. (6.2))**:
 when `E_1, …, E_N` are pairwise orthogonal band projections (`E_i E_j = 0` for `i ≠ j`)
 satisfying exact band isolation `v_iᵀ D = v_iᵀ D E_i`, then for ANY choice of degrees
 `d : Fin N → ℕ` with `d i ≤ k` (hence for the maximum over `0 ≤ d ≤ k` in every band):
@@ -617,7 +617,7 @@ theorem obstruction_signed_c_necessity {c τ : ℝ} (hc : c < 0) :
     1 / c < |τ| :=
   lt_of_lt_of_le (div_neg_of_pos_of_neg zero_lt_one hc) (abs_nonneg τ)
 
-/-- **Theorem 6.2(1) (`thm:leak-point`, Exact local-error defect identity eq. (6.4))**:
+/-- **Theorem 6.2(1) (`thm:leak-point`, Exact local-error defect identity eq. (6.3))**:
 For `A = Aᵀ`, `A *ᵥ v_i = λ_i • v_i`, `F_V = A * V_k - V * T_under`, and `1 ≤ d ≤ k`:
 `ℓ_{i,d} = v_i ⬝ᵥ (V *ᵥ z_{i,d}) = -(a⁻¹) * (v_i ⬝ᵥ (F_V *ᵥ (w_{i,d-1})_{1:k}))`. -/
 theorem local_error_defect_identity {N k : ℕ}
@@ -672,7 +672,7 @@ theorem local_error_defect_identity {N k : ℕ}
     hvi_ann, zero_sub]
   ring
 
-/-- **Theorem 6.2(2) (`thm:leak-point`, Quantitative incoming-leakage relaxation eq. (6.5))**:
+/-- **Theorem 6.2(2) (`thm:leak-point`, Quantitative incoming-leakage relaxation eq. (6.4))**:
 Without assuming `v_iᵀ D = v_iᵀ D E_i`, let `ε_i` bound the incoming leakage
 `|⟪v_i, D ((I - E_i) x)⟫| ≤ ε_i ‖x‖`. Then for orthonormal `φ_j = p_j(A_op) b`,
 every polynomial `h = ∑ c_j p_j` with `|h| ≤ M` on `[λ_i - r, λ_i + r]` obeys
@@ -1043,7 +1043,7 @@ theorem twostep_counterexample {τ : ℝ} (hτ : 0 < τ) :
     have hsq : ‖WithLp.toLp 2 (v i)‖ ^ 2 = 1 ^ 2 := by
       rw [norm_toLp_sq]; simp [v, dotProduct, Pi.single_apply]
     exact (sq_eq_sq₀ (norm_nonneg _) zero_le_one).mp hsq
-  -- Bound 1: `|2 τ - r²| ≤ ‖D‖ * r²` from multi-band Chebyshev bound eq. (6.3) with `d = (2, 2)`
+  -- Bound 1: `|2 τ - r²| ≤ ‖D‖ * r²` from multi-band Chebyshev bound eq. (6.2) with `d = (2, 2)`
   have hB1 : |2 * τ - r ^ 2| ≤ ‖D‖ * r ^ 2 := by
     have hmb := obstruction_multiband_chebyshev hr E hOrth hb hp0 hrec hObs hv_unit hIso
       (fun _ => 2) (fun _ => le_rfl)

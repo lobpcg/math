@@ -25,12 +25,12 @@ This module formalizes Section 5 and Appendix A (`lem:subinterval`) of
   `⟪h_i, φ_j⟫ = ⟪h_i^0, φ_j⟫`, `⟪u_i, φ_j⟫ = 0`, `⟪h_i, t h_i⟫ = ⟪u_i, t u_i⟫ = λ_i`, and
   `⟪h_i, t u_i⟫ = 0` whenever `‖h_i^0‖² ≤ 1/5`.
 * **Theorem 5.1 (`thm:plato`, `platos_cave_theorem`)**: universal scalar zero-leak realization
-  on one fixed `(H_*, A_*, {E_i})`, proving all 12 identities eqs. (5.4)–(5.7).
+  on one fixed `(H_*, A_*, {E_i})`, proving all 12 identities eqs. (5.3)–(5.6).
 * **Corollary 5.2 (`cor:plato-props`, `platos_cave_intertwining_and_ritz`)**: intertwining
   residuals `‖A_* J - J A‖ ≤ r`, `‖A_* L - L A‖ ≤ r`, `‖D A_* - A D‖ ≤ r / c`,
-  `(A D - D A_*) φ_j = f_hat_j`, band shadow collinearity, and eq. (5.9).
+  `(A D - D A_*) φ_j = f_hat_j`, band shadow collinearity, and eq. (5.8).
 * **Remark 5.3 (`rem:plato-optimality`, `platos_cave_sqrt5_optimality`)**: fixed-density
-  optimality `M ≤ ‖D‖` and attainment `‖D_s‖ = √5 M` (eq. (5.10)).
+  optimality `M ≤ ‖D‖` and attainment `‖D_s‖ = √5 M` (eq. (5.9)).
 -/
 
 @[expose] public section
@@ -1950,7 +1950,7 @@ admits:
 - unit starting vector `b` and exact orthonormal Lanczos sequence `φ_j = p_j(A_*) b`,
 - isometries `J, L : ℝ^N →L[ℝ] H_*`, scalar `c = 1 / √(5 max(1, max_i H_i)) ∈ (0, 1/√5]`,
 - observation `D = c⁻¹ • J^*` (`D L = I_N`, `‖D‖ = ‖P‖ = c⁻¹`, `P = L D`, `P² = P`),
-satisfying **all 12 identities eqs. (5.4)–(5.7)** simultaneously. -/
+satisfying **all 12 identities eqs. (5.3)–(5.6)** simultaneously. -/
 theorem platos_cave_theorem {N k : ℕ} (hN : 0 < N)
     {A : Matrix (Fin N) (Fin N) ℝ} (hA : A.IsHermitian)
     {r : ℝ} (hr : 0 < r)
@@ -1996,19 +1996,19 @@ theorem platos_cave_theorem {N k : ℕ} (hN : 0 < N)
       -- Isometries, right inverse, oblique projection, norms
       J.adjoint.comp J = 1 ∧ L.adjoint.comp L = 1 ∧
       D.comp L = 1 ∧ P.comp P = P ∧ ‖D‖ = c⁻¹ ∧ ‖P‖ = c⁻¹ ∧
-      -- Eq. (5.4): observation
+      -- Eq. (5.3): observation
       (∀ j : Fin (k + 1), J.adjoint (φ j) = c • WithLp.toLp 2 (fun s => V s j)) ∧
       (∀ j : Fin (k + 1), D (φ j) = WithLp.toLp 2 (fun s => V s j)) ∧
       (∀ j : Fin (k + 1), P (φ j) = L (WithLp.toLp 2 (fun s => V s j))) ∧
-      -- Eq. (5.5): exact compressions
+      -- Eq. (5.4): exact compressions
       J.adjoint.comp (A_star.comp J) = matCLM A ∧
       L.adjoint.comp (A_star.comp L) = matCLM A ∧
       D.comp (A_star.comp L) = matCLM A ∧
-      -- Eq. (5.6): zero-leak band intertwining
+      -- Eq. (5.5): zero-leak band intertwining
       (∀ i : Fin N, (E i).comp J = J.comp (projA i)) ∧
       (∀ i : Fin N, (E i).comp L = L.comp (projA i)) ∧
       (∀ i : Fin N, D.comp (E i) = (projA i).comp D) ∧
-      -- Eq. (5.7): projection commutation and bandwise ranges
+      -- Eq. (5.6): projection commutation and bandwise ranges
       (∀ i : Fin N, P.comp (E i) = (E i).comp P) ∧
       (∀ i : Fin N, Set.range (P.comp (E i)) = Set.range (L.comp (projA i))) ∧
       (∀ i : Fin N, Set.range ((J.comp J.adjoint).comp (E i)) = Set.range (J.comp (projA i))) := by
@@ -2226,7 +2226,7 @@ Under the structural identities of Theorem 5.1 (`E_i J = J Π_i`, `E_i L = L Π_
 2. For `φ_j` satisfying `A_* φ_j = ∑ s, T_under s j • φ_s` and `D φ_j = V(:,j)` with
    physical residual `A V_k = V T_under + F_hat`: `(A D - D A_*) φ_j = F_hat(:,j)`.
 3. Band shadow collinearity: every `z ∈ H_*` satisfies `D (E_i z) ∈ span {v_i}`.
-4. Zero-leak Ritz shadow bound **eq. (5.9)**: if `‖(A_* - θ I) ψ‖ ≤ ζ` and
+4. Zero-leak Ritz shadow bound **eq. (5.8)**: if `‖(A_* - θ I) ψ‖ ≤ ζ` and
    `s_i > 0` separates `θ` from `Λ \ I_i` (`∀ j ≠ i, ∀ t ∈ I_j, s_i ≤ |t - θ|`), then
    `‖(I - E_i) ψ‖ ≤ ζ / s_i` and (for `D ψ ≠ 0`) `sin ∠(D ψ, v_i) ≤ ζ / (c s_i ‖D ψ‖)`. -/
 theorem platos_cave_intertwining_and_ritz {N k : ℕ}
@@ -2263,7 +2263,7 @@ theorem platos_cave_intertwining_and_ritz {N k : ℕ}
         WithLp.toLp 2 (fun s => F_hat s j)) ∧
     -- (3) Band shadow collinearity
     (∀ (i : Fin N) (z : CaveSpace lam r), D (E i z) ∈ Submodule.span ℝ {v i}) ∧
-    -- (4) Zero-leak Ritz shadow bound eq. (5.9)
+    -- (4) Zero-leak Ritz shadow bound eq. (5.8)
     (∀ (i : Fin N) (ψ : CaveSpace lam r) (θ ζ si : ℝ),
       0 < si →
       ‖A_star ψ - θ • ψ‖ ≤ ζ →
@@ -2453,7 +2453,7 @@ theorem platos_cave_intertwining_and_ritz {N k : ℕ}
     intro i z
     rw [hDE i z, hPi_apply i (D z)]
     exact Submodule.smul_mem _ _ (Submodule.subset_span rfl)
-  · -- (4) Zero-leak Ritz shadow bound eq. (5.9)
+  · -- (4) Zero-leak Ritz shadow bound eq. (5.8)
     intro i ψ θ ζ si hsi hres hsep
     have hζ_nn : 0 ≤ ζ := (norm_nonneg _).trans hres
     have hOut : ‖ψ - E i ψ‖ ≤ ζ / si := by
@@ -2510,7 +2510,7 @@ theorem platos_cave_intertwining_and_ritz {N k : ℕ}
             (inv_nonneg.mpr hDψ_pos.le)
       _ = ζ / (c * si * ‖D ψ‖) := by field_simp [hc.ne', hsi.ne', hDψ_pos.ne']
 
-/-- **Remark 5.3 (`rem:plato-optimality`, Fixed-density `√5` optimality eq. (5.10))**:
+/-- **Remark 5.3 (`rem:plato-optimality`, Fixed-density `√5` optimality eq. (5.9))**:
 For fixed target `V ∈ ℝ^{N × m}` and any real Hilbert space `H` with self-adjoint idempotent
 band projections `E_1, …, E_N`, vectors `φ_1, …, φ_m ∈ H` whose bandwise Gram matrices
 `G_i(j, l) = ⟪E_i φ_j, E_i φ_l⟫` are positive definite, and `H_i = z_iᵀ G_i⁻¹ z_i`
@@ -2519,7 +2519,7 @@ band projections `E_1, …, E_N`, vectors `φ_1, …, φ_m ∈ H` whose bandwise
    `v_iᵀ D = v_iᵀ D E_i`, and admitting an isometric right inverse `L` (`D L = I_N`,
    `‖L x‖ = ‖x‖`) obeys `M ≤ ‖D‖`, where `M = max(1, max_i √H_i)`.
 2. Theorem 5.1's attained observation norm `c_s⁻¹ = √(5 max(1, max_i H_i))` satisfies
-   `c_s⁻¹ = √5 * M` (eq. (5.10)), within a universal factor `√5` of optimal. -/
+   `c_s⁻¹ = √5 * M` (eq. (5.9)), within a universal factor `√5` of optimal. -/
 theorem platos_cave_sqrt5_optimality {N m : ℕ} (hN : 0 < N)
     {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
     {v : Fin N → EuclideanSpace ℝ (Fin N)} (hv_norm : ∀ i, ‖v i‖ = 1)

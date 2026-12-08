@@ -5,7 +5,7 @@ public import PlatosCave.MatrixNormHelpers
 /-!
 # GramLift
 
-Formalization of Proposition 3.1 (Part 1: Paige's triangular Gram factorization,
+Formalization of Proposition 3.2 (Part 1: Paige's triangular Gram factorization,
 Chen's stacked lift `U_+`, exact block-sum recovery `D_sum U_+ = Q`, symmetry of
 `G = Uᵀ E`, and Appendix B's triangular commutator, exchange recursion, and
 explicit local certificate eq. (3.5)) from
