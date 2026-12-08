@@ -5,8 +5,8 @@ public import PlatosCave.MomentDensity
 /-!
 # OneBandCheck
 
-Formalization of the single-band (`N = 1`) algebraic limiting case justifying the multi-band /
-nonzero-polynomial-defect qualification in the Conclusions of
+Supplementary single-band (`N = 1`) algebraic limiting case (not printed in the manuscript)
+motivating the multi-band qualification in the Conclusions of
 *Repeated Lanczos eigenvectors as reflections in Plato's cave* (matching the external `OneBand.lean`
 audit check):
 

@@ -164,7 +164,7 @@ end StrictlyUpperTriangular
 
 section PaigeAndChenLift
 
-/-- **Paige's triangular Gram identity** (`Paige 2009`, Prop. 3.1):
+/-- **Paige's triangular Gram identity** (`Paige 2009`, Prop. 3.2):
 if `Qᵀ * Q = 1 + R + Rᵀ` with `R` strictly upper triangular, then
 `Cᵀ * Qᵀ * Q * C = 1 - Kᵀ * K`. -/
 theorem paige_gram_identity {N m : ℕ} {Q : Matrix (Fin N) (Fin m) ℝ}
@@ -284,7 +284,7 @@ theorem blockSumMap_l2_opNorm {m N : ℕ} (hm : 0 < m) (hN : 0 < N) :
   rw [blockSumMap_eq_sqrt_mul_diagIsometry hm, norm_smul, Real.norm_of_nonneg (Real.sqrt_nonneg _),
     l2_opNorm_transpose, l2_opNorm_eq_one_of_isometry (diagIsometry_isometry hm), mul_one]
 
-/-- **Exact orthonormality of Chen's stacked lift** (Prop. 3.1): `U_+ᵀ * U_+ = I_m`. -/
+/-- **Exact orthonormality of Chen's stacked lift** (Prop. 3.2): `U_+ᵀ * U_+ = I_m`. -/
 theorem stackedLift_isometry {N m : ℕ} {Q : Matrix (Fin N) (Fin m) ℝ}
     {R : Matrix (Fin m) (Fin m) ℝ} (hR : IsStrictlyUpperTriangular R)
     (hGram : Qᵀ * Q = 1 + R + Rᵀ) :
@@ -318,7 +318,7 @@ theorem stackedLift_isometry {N m : ℕ} {Q : Matrix (Fin N) (Fin m) ℝ}
   have hnil : K ^ m = 0 := gramShift_pow_dim_eq_zero hR
   simp [hnil]
 
-/-- **Exact block-sum recovery** (Prop. 3.1): `D_sum * U_+ = Q`. -/
+/-- **Exact block-sum recovery** (Prop. 3.2): `D_sum * U_+ = Q`. -/
 theorem stackedLift_blockSum_recovery {N m : ℕ} {Q : Matrix (Fin N) (Fin m) ℝ}
     {R : Matrix (Fin m) (Fin m) ℝ} (hR : IsStrictlyUpperTriangular R) :
     blockSumMap m N * stackedLift Q R = Q := by
@@ -438,7 +438,7 @@ lemma prefixInclusion_isometry (k : ℕ) :
     · simp
     · simp
 
-/-- **Symmetry of the compressed lifted residual** `G = Uᵀ E = Uᵀ A₀ U - T_k` (Prop. 3.1). -/
+/-- **Symmetry of the compressed lifted residual** `G = Uᵀ E = Uᵀ A₀ U - T_k` (Prop. 3.2). -/
 theorem compressedResidual_isHermitian {N k : ℕ}
     {A : Matrix (Fin N) (Fin N) ℝ} (hA : A.IsHermitian)
     {U_plus : Matrix (Fin (k + 1) × Fin N) (Fin (k + 1)) ℝ}

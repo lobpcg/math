@@ -536,7 +536,7 @@ theorem davisDelta_properties {n k : Type*} [Fintype n] [Fintype k] [DecidableEq
       _ = 2 * Fintype.card k := by omega
   exact ⟨hSymm, hInterp, hNorm, hRank⟩
 
-/-- Exact norm optimality of `Δ_opt = davisDelta U E hG ‖E‖` (Prop. 3.1):
+/-- Exact norm optimality of `Δ_opt = davisDelta U E hG ‖E‖` (Prop. 3.2):
 every matrix `Δ'` satisfying `Δ' * U = -E` has `‖E‖ ≤ ‖Δ'‖`, and `‖Δ_opt‖ = ‖E‖`. -/
 theorem davisDelta_optimal {n k : Type*} [Fintype n] [Fintype k] [DecidableEq n] [DecidableEq k]
     {U E : Matrix n k ℝ} (hU : Uᵀ * U = 1) (hG : (Uᵀ * E).IsHermitian) :
@@ -552,7 +552,7 @@ theorem davisDelta_optimal {n k : Type*} [Fintype n] [Fintype k] [DecidableEq n]
   have hprop := davisDelta_properties hU hG le_rfl
   exact ⟨hlow, le_antisymm hprop.2.2.1 (hlow _ hprop.2.1)⟩
 
-/-- Interior corner formula for `d > ‖E‖` (Prop. 3.1):
+/-- Interior corner formula for `d > ‖E‖` (Prop. 3.2):
 `(d² I - G²) * (Q_d† * Q_d†) = 1` and `K_d * G * K_dᵀ = E_⊥ * G * (Q_d† * Q_d†) * E_⊥ᵀ`. -/
 theorem davisDelta_interior_corner {n k : Type*} [Fintype n] [Fintype k] [DecidableEq n] [DecidableEq k]
     {U E : Matrix n k ℝ} (hU : Uᵀ * U = 1) (hG : (Uᵀ * E).IsHermitian)
@@ -657,7 +657,7 @@ lemma coreLift_eigenvalue_mem {m N : ℕ} {A : Matrix (Fin N) (Fin N) ℝ} (hA :
   simp only [Matrix.mulVec_diagonal, Pi.smul_apply, smul_eq_mul] at hj
   exact ⟨j, (mul_right_cancel₀ hcj hj).symm⟩
 
-/-- **Weyl spectral containment for `B = A₀ + Δ_d`** (Prop. 3.1):
+/-- **Weyl spectral containment for `B = A₀ + Δ_d`** (Prop. 3.2):
 every eigenvalue of `B = coreLift (k+1) A + Δ` with `‖Δ‖ ≤ d` lies within `d` of
 some eigenvalue of `A` (`spec(B) ⊆ Λ_d`). -/
 theorem coreLift_add_eigenvalue_enclosure {m N : ℕ}
