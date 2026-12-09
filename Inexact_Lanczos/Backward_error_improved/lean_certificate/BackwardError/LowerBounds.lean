@@ -1400,6 +1400,134 @@ theorem remark_greenbaum_cluster {N : ℕ}
   have := (le_div_iff₀ hpos).mp hmain
   linarith
 
+/-- **Remark 4.3 (`rem:greenbaum-cluster`, block-commuting derivation of the off-band lower bound)**:
+When `A_op = A₀ + α B` (`α ≥ 0`, `‖B‖ ≤ 1`) commutes with the core eigenprojection
+`E_i^{(0)} = sheetMap (sd.proj i)` (the block-decoupled cluster case in which `E_i(A_op) = E_i^{(0)}`
+satisfies `D ∘ E_i^{(0)} = Π_i ∘ D`), any spectral separation `γ_i ≤ |λ_j - θ|` (`j ≠ i`) with
+`α < γ_i` directly implies the off-band residual lower bound
+`(γ_i - α) ‖(1 - E_i^{(0)}) ψ‖ ≤ ‖(1 - E_i^{(0)}) ((A_op - θ I) ψ)‖`, and hence both bounds of
+`remark_greenbaum_cluster` without assuming the lower bound as an external hypothesis. -/
+theorem remark_greenbaum_cluster_block_commuting {N : ℕ}
+    {A : Matrix (Fin N) (Fin N) ℝ} (sd : SpectralData A)
+    (D : SheetSpace N →L[ℝ] EuclideanSpace ℝ (Fin N))
+    (B : SheetSpace N →L[ℝ] SheetSpace N)
+    (hB_norm : ‖B‖ ≤ 1)
+    (i : Fin sd.s)
+    (halign : D.comp (sheetMap (sd.proj i)) = (matCLM (sd.proj i)).comp D)
+    (hB_comm : B.comp (sheetMap (sd.proj i)) = (sheetMap (sd.proj i)).comp B)
+    {θ γ_i α : ℝ} (hα : 0 ≤ α) (hgap : α < γ_i)
+    (hsep : ∀ j : Fin sd.s, j ≠ i → γ_i ≤ |sd.lam j - θ|)
+    (ψ : SheetSpace N) :
+    let A_op : SheetSpace N →L[ℝ] SheetSpace N := sheetMap A + α • B
+    let P : SheetSpace N →L[ℝ] SheetSpace N := 1 - sheetMap (sd.proj i)
+    let x := D ψ
+    let ζ := ‖(A_op - θ • (1 : SheetSpace N →L[ℝ] SheetSpace N)) ψ‖
+    (γ_i - α) * ‖P ψ‖ ≤ ‖P ((A_op - θ • (1 : SheetSpace N →L[ℝ] SheetSpace N)) ψ)‖ ∧
+    ‖matCLM (1 - sd.proj i) x‖ ≤ ‖D‖ * ζ / (γ_i - α) ∧
+    (0 < ζ → (γ_i - α) * ‖matCLM (1 - sd.proj i) x‖ / ζ ≤ ‖D‖) := by
+  intro A_op P x ζ
+  have hγ_nonneg : 0 ≤ γ_i := le_of_lt (lt_of_le_of_lt hα hgap)
+  have hProj_P : ∀ (j : Fin sd.s) (w : SheetSpace N),
+      sheetMap (sd.proj j) (P w) = if j = i then 0 else sheetMap (sd.proj j) w := by
+    intro j w
+    have happ : sheetMap (sd.proj j) (P w) =
+        sheetMap (sd.proj j) w - ((sheetMap (sd.proj j)).comp (sheetMap (sd.proj i))) w := by
+      simp [P, map_sub]
+    rw [happ]
+    by_cases hji : j = i
+    · subst hji; rw [sd.coreProj_idem j, sub_self]; simp
+    · rw [sd.coreProj_orth hji, zero_apply, sub_zero]; simp [hji]
+  have hP_norm : ‖P‖ ≤ 1 := by
+    refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun w => ?_
+    rw [one_mul]
+    have hsq : ‖P w‖ ^ 2 ≤ ‖w‖ ^ 2 := by
+      rw [sd.coreProj_norm_sq_sum (P w), sd.coreProj_norm_sq_sum w]
+      refine Finset.sum_le_sum fun j _ => ?_
+      rw [hProj_P j w]
+      split_ifs
+      · simp
+      · exact le_rfl
+    nlinarith [norm_nonneg (P w), norm_nonneg w]
+  have hA_comm_Ei : (sheetMap (sd.proj i)).comp (sheetMap A) =
+      (sheetMap A).comp (sheetMap (sd.proj i)) := by
+    rw [sheetMap_comp, sheetMap_comp]
+    congr 1
+    have hL : sd.proj i * A = sd.lam i • sd.proj i := by
+      calc sd.proj i * A
+          = sd.proj i * ∑ j : Fin sd.s, sd.lam j • sd.proj j :=
+              congrArg (fun M => sd.proj i * M) sd.hA_eq
+        _ = ∑ j : Fin sd.s, sd.proj i * (sd.lam j • sd.proj j) := Matrix.mul_sum _ _ _
+        _ = sd.lam i • sd.proj i := by
+              rw [Finset.sum_eq_single i]
+              · rw [Matrix.mul_smul, sd.hproj_idem i]
+              · intro j _ hji; rw [Matrix.mul_smul, sd.hproj_orth i j hji.symm, smul_zero]
+              · simp
+    have hR : A * sd.proj i = sd.lam i • sd.proj i := by
+      calc A * sd.proj i
+          = (∑ j : Fin sd.s, sd.lam j • sd.proj j) * sd.proj i :=
+              congrArg (fun M => M * sd.proj i) sd.hA_eq
+        _ = ∑ j : Fin sd.s, (sd.lam j • sd.proj j) * sd.proj i := Matrix.sum_mul _ _ _
+        _ = sd.lam i • sd.proj i := by
+              rw [Finset.sum_eq_single i]
+              · rw [Matrix.smul_mul, sd.hproj_idem i]
+              · intro j _ hji; rw [Matrix.smul_mul, sd.hproj_orth j i hji, smul_zero]
+              · simp
+    exact hL.trans hR.symm
+  have hP_comm_Aop : P.comp (A_op - θ • (1 : SheetSpace N →L[ℝ] SheetSpace N)) =
+      (A_op - θ • (1 : SheetSpace N →L[ℝ] SheetSpace N)).comp P := by
+    ext1 w
+    have h1 : (sheetMap (sd.proj i)) (sheetMap A w) = sheetMap A (sheetMap (sd.proj i) w) :=
+      congrArg (fun f => f w) hA_comm_Ei
+    have h2 : (sheetMap (sd.proj i)) (B w) = B (sheetMap (sd.proj i) w) :=
+      (congrArg (fun f => f w) hB_comm).symm
+    simp only [P, A_op, ContinuousLinearMap.comp_apply, sub_apply, add_apply, smul_apply,
+      one_apply_eq_self, map_sub, map_add, map_smul, h1, h2, smul_sub]
+    abel
+  set z : SheetSpace N := P ψ
+  have hcore_lb : γ_i * ‖z‖ ≤ ‖(sheetMap A - θ • (1 : SheetSpace N →L[ℝ] SheetSpace N)) z‖ := by
+    have hsq : (γ_i * ‖z‖) ^ 2 ≤
+        ‖(sheetMap A - θ • (1 : SheetSpace N →L[ℝ] SheetSpace N)) z‖ ^ 2 := by
+      rw [mul_pow, sd.coreProj_norm_sq_sum z, Finset.mul_sum, sd.coreOp_sub_smul_norm_sq θ z]
+      refine Finset.sum_le_sum fun j _ => ?_
+      by_cases hji : j = i
+      · subst hji
+        have h0 : sheetMap (sd.proj j) z = 0 := by simpa [z] using hProj_P j ψ
+        simp [h0]
+      · have hle : γ_i ^ 2 ≤ (sd.lam j - θ) ^ 2 := by
+          rw [← sq_abs (sd.lam j - θ)]
+          exact pow_le_pow_left₀ hγ_nonneg (hsep j hji) 2
+        exact mul_le_mul_of_nonneg_right hle (sq_nonneg _)
+    nlinarith [mul_nonneg hγ_nonneg (norm_nonneg z),
+      norm_nonneg ((sheetMap A - θ • (1 : SheetSpace N →L[ℝ] SheetSpace N)) z)]
+  have hsplit : (sheetMap A - θ • (1 : SheetSpace N →L[ℝ] SheetSpace N)) z =
+      P ((A_op - θ • (1 : SheetSpace N →L[ℝ] SheetSpace N)) ψ) - α • B z := by
+    have hcomm : P ((A_op - θ • (1 : SheetSpace N →L[ℝ] SheetSpace N)) ψ) =
+        (A_op - θ • (1 : SheetSpace N →L[ℝ] SheetSpace N)) z :=
+      congrArg (fun f => f ψ) hP_comm_Aop
+    rw [hcomm]
+    simp only [A_op, sub_apply, add_apply, smul_apply, one_apply_eq_self]
+    abel
+  have htri : ‖(sheetMap A - θ • (1 : SheetSpace N →L[ℝ] SheetSpace N)) z‖ ≤
+      ‖P ((A_op - θ • (1 : SheetSpace N →L[ℝ] SheetSpace N)) ψ)‖ + α * ‖z‖ := by
+    calc ‖(sheetMap A - θ • (1 : SheetSpace N →L[ℝ] SheetSpace N)) z‖
+        = ‖P ((A_op - θ • (1 : SheetSpace N →L[ℝ] SheetSpace N)) ψ) - α • B z‖ := by rw [hsplit]
+      _ ≤ ‖P ((A_op - θ • (1 : SheetSpace N →L[ℝ] SheetSpace N)) ψ)‖ + ‖α • B z‖ :=
+          norm_sub_le _ _
+      _ = ‖P ((A_op - θ • (1 : SheetSpace N →L[ℝ] SheetSpace N)) ψ)‖ + α * ‖B z‖ := by
+          rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg hα]
+      _ ≤ ‖P ((A_op - θ • (1 : SheetSpace N →L[ℝ] SheetSpace N)) ψ)‖ + α * (1 * ‖z‖) := by
+          have hBz : ‖B z‖ ≤ 1 * ‖z‖ := (B.le_opNorm z).trans (mul_le_mul_of_nonneg_right hB_norm (norm_nonneg z))
+          linarith [mul_le_mul_of_nonneg_left hBz hα]
+      _ = ‖P ((A_op - θ • (1 : SheetSpace N →L[ℝ] SheetSpace N)) ψ)‖ + α * ‖z‖ := by ring
+  have hlb : (γ_i - α) * ‖P ψ‖ ≤
+      ‖P ((A_op - θ • (1 : SheetSpace N →L[ℝ] SheetSpace N)) ψ)‖ := by
+    have : γ_i * ‖z‖ ≤ ‖P ((A_op - θ • (1 : SheetSpace N →L[ℝ] SheetSpace N)) ψ)‖ + α * ‖z‖ :=
+      hcore_lb.trans htri
+    simpa [z] using (by linarith : (γ_i - α) * ‖z‖ ≤ ‖P ((A_op - θ • (1 : SheetSpace N →L[ℝ] SheetSpace N)) ψ)‖)
+  have hrem := remark_greenbaum_cluster (sd.proj i) D A_op (sheetMap (sd.proj i))
+    hP_norm halign hgap ψ hlb
+  exact ⟨hlb, hrem.1, hrem.2⟩
+
 end RemarkGreenbaumCluster
 
 end

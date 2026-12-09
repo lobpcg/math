@@ -862,6 +862,174 @@ theorem lemma_lifted_trapping {N M_j M_k M r p_next : ℕ}
     exact (Real.sqrt_le_sqrt h2).trans h3
   exact (le_div_iff₀ hγ_pos).mpr (by linarith)
 
+/-- **Lemma 5.1 (`lem:lifted-trapping`, prefix-decomposition derivation)**:
+Derives the cluster recurrence `hcluster_rec` directly from any rectangular prefix decomposition
+`T_under * prefixIncl hMj = prefixIncl (hMj.trans hM) * T_j + ι_next * B_j_ext` and Ritz
+eigenpairs `T_j * Y_C = Y_C * diag θ` (`Y_Cᵀ Y_C = I`), then yields all three bounds of
+`lemma_lifted_trapping` with `Z_C = B_j_ext * Y_C`. -/
+theorem lemma_lifted_trapping_of_prefix {N M_j M_k M r p_next : ℕ}
+    {hMj : M_j ≤ M_k} {hM : M_k ≤ M}
+    {A : Matrix (Fin N) (Fin N) ℝ} {sd : SpectralData A} (hsorted : StrictMono sd.lam)
+    {T_under : Matrix (Fin M) (Fin M_k) ℝ} {Q : Matrix (Fin N) (Fin M) ℝ} {α : ℝ}
+    (R : LiftedRealization hM sd T_under Q α)
+    {T_j : Matrix (Fin M_j) (Fin M_j) ℝ}
+    {ι_next : Matrix (Fin M) (Fin p_next) ℝ}
+    (hι_iso : ι_nextᵀ * ι_next = 1)
+    (hι_orth : (prefixIncl (hMj.trans hM))ᵀ * ι_next = 0)
+    {B_j_ext : Matrix (Fin p_next) (Fin M_j) ℝ}
+    (hT_prefix : T_under * prefixIncl hMj =
+      prefixIncl (hMj.trans hM) * T_j + ι_next * B_j_ext)
+    {Y_C : Matrix (Fin M_j) (Fin r) ℝ} (hYC : Y_Cᵀ * Y_C = 1)
+    (θ : Fin r → ℝ)
+    (hTYC : T_j * Y_C = Y_C * Matrix.diagonal θ) :
+    let Ψ_C := (R.Φ_plus.comp (matCLM (prefixIncl (hMj.trans hM)))).comp (matCLM Y_C)
+    let Z_C := B_j_ext * Y_C
+    (∀ ℓ : Fin r,
+      let ζ_ℓ := ‖matCLM Z_C (stdBasisVec ℓ)‖
+      specDist sd (θ ℓ) ≤ α + ζ_ℓ ∧
+      lamMin sd - α ≤ θ ℓ ∧ θ ℓ ≤ lamMax sd + α) ∧
+    (∀ (hs : 1 < sd.s) (hr : 0 < r) (i : Fin sd.s),
+      let η_C := (Real.sqrt (clusterSpread hr θ (sd.lam i) ^ 2 + ‖Z_C‖ ^ 2) + α) / eigGap sd hs i
+      ‖(1 - sheetMap (sd.proj i)).comp Ψ_C‖ ≤ η_C ∧
+      (0 < clusterSep sd hs hr i θ →
+        opFrobNorm ((1 - sheetMap (sd.proj i)).comp Ψ_C) ≤
+          (frobNorm Z_C + Real.sqrt r * α) / clusterSep sd hs hr i θ)) := by
+  have hcluster_rec : T_under * (prefixIncl hMj * Y_C) =
+      prefixIncl (hMj.trans hM) * (Y_C * Matrix.diagonal θ) + ι_next * (B_j_ext * Y_C) := by
+    rw [← Matrix.mul_assoc, hT_prefix, Matrix.add_mul, Matrix.mul_assoc, hTYC, Matrix.mul_assoc]
+  exact lemma_lifted_trapping hsorted R hYC θ hι_iso hι_orth hcluster_rec
+
+/-- **Lemma 5.1 (`lem:lifted-trapping`, concrete scalar Lanczos tridiagonal specialization)**:
+For any concrete scalar Lanczos tridiagonal `T_under = tridiagUnder α_diag β_sub` (`(k + 1) × k`),
+any prefix step `1 ≤ j ≤ k`, and any orthonormal Ritz eigenvector block `Y_C` of the leading
+`j × j` principal tridiagonal `T_j` (`T_j * Y_C = Y_C * diag θ`), this theorem derives the prefix
+decomposition and orthogonality identities directly and establishes eqs. (5.1)–(5.3) with the
+explicit bottom-entry residual row `ζ_ℓ = |β_j (e_jᵀ y_ℓ)|`. -/
+theorem lemma_lifted_trapping_of_tridiag {N j k r : ℕ}
+    (hj : 0 < j) (hjk : j ≤ k)
+    {A : Matrix (Fin N) (Fin N) ℝ} {sd : SpectralData A} (hsorted : StrictMono sd.lam)
+    (α_diag β_sub : Fin k → ℝ)
+    {Q : Matrix (Fin N) (Fin (k + 1)) ℝ} {α : ℝ}
+    (R : LiftedRealization (Nat.le_succ k) sd (tridiagUnder α_diag β_sub) Q α)
+    {Y_C : Matrix (Fin j) (Fin r) ℝ} (hYC : Y_Cᵀ * Y_C = 1)
+    (θ : Fin r → ℝ)
+    (hTYC : tridiagMat (fun t : Fin j => α_diag ⟨t.1, lt_of_lt_of_le t.2 hjk⟩)
+        (fun t : Fin j => β_sub ⟨t.1, lt_of_lt_of_le t.2 hjk⟩) * Y_C =
+      Y_C * Matrix.diagonal θ) :
+    let Ψ_C := (R.Φ_plus.comp (matCLM (prefixIncl (hjk.trans (Nat.le_succ k))))).comp (matCLM Y_C)
+    let Z_C : Matrix (Fin 1) (Fin r) ℝ :=
+      Matrix.of fun _ ℓ => β_sub ⟨j - 1, by omega⟩ * Y_C ⟨j - 1, by omega⟩ ℓ
+    (∀ ℓ : Fin r,
+      let ζ_ℓ := |β_sub ⟨j - 1, by omega⟩ * Y_C ⟨j - 1, by omega⟩ ℓ|
+      specDist sd (θ ℓ) ≤ α + ζ_ℓ ∧
+      lamMin sd - α ≤ θ ℓ ∧ θ ℓ ≤ lamMax sd + α) ∧
+    (∀ (hs : 1 < sd.s) (hr : 0 < r) (i : Fin sd.s),
+      let η_C := (Real.sqrt (clusterSpread hr θ (sd.lam i) ^ 2 + ‖Z_C‖ ^ 2) + α) / eigGap sd hs i
+      ‖(1 - sheetMap (sd.proj i)).comp Ψ_C‖ ≤ η_C ∧
+      (0 < clusterSep sd hs hr i θ →
+        opFrobNorm ((1 - sheetMap (sd.proj i)).comp Ψ_C) ≤
+          (frobNorm Z_C + Real.sqrt r * α) / clusterSep sd hs hr i θ)) := by
+  intro Ψ_C Z_C
+  set T_j : Matrix (Fin j) (Fin j) ℝ :=
+    tridiagMat (fun t : Fin j => α_diag ⟨t.1, lt_of_lt_of_le t.2 hjk⟩)
+      (fun t : Fin j => β_sub ⟨t.1, lt_of_lt_of_le t.2 hjk⟩)
+  set ι_next : Matrix (Fin (k + 1)) (Fin 1) ℝ :=
+    Matrix.of fun a _ => if a.1 = j then 1 else 0
+  set B_j_ext : Matrix (Fin 1) (Fin j) ℝ :=
+    Matrix.of fun _ c => if c.1 + 1 = j then β_sub ⟨j - 1, by omega⟩ else 0
+  have hι_iso : ι_nextᵀ * ι_next = 1 := by
+    ext a b
+    fin_cases a; fin_cases b
+    simp only [Matrix.mul_apply, Matrix.transpose_apply, ι_next, Matrix.of_apply, Matrix.one_apply,
+      ↓reduceIte]
+    rw [Finset.sum_eq_single ⟨j, by omega⟩]
+    · simp
+    · intro l _ hl
+      have hne : l.1 ≠ j := fun h => hl (Fin.ext h)
+      simp [hne]
+    · simp
+  have hι_orth : (prefixIncl (hjk.trans (Nat.le_succ k)))ᵀ * ι_next = 0 := by
+    ext a b
+    simp only [Matrix.mul_apply, Matrix.transpose_apply, prefixIncl, ι_next, Matrix.of_apply,
+      Matrix.zero_apply]
+    refine Finset.sum_eq_zero fun l _ => ?_
+    by_cases hl : l.1 = j
+    · have hne : l.1 ≠ a.1 := by omega
+      simp [hne]
+    · simp [hl]
+  have hT_prefix : tridiagUnder α_diag β_sub * prefixIncl hjk =
+      prefixIncl (hjk.trans (Nat.le_succ k)) * T_j + ι_next * B_j_ext := by
+    ext a c
+    simp only [Matrix.add_apply, Matrix.mul_apply, prefixIncl, ι_next, B_j_ext, Matrix.of_apply]
+    have hL : ∑ l : Fin k, tridiagUnder α_diag β_sub a l * (if l.1 = c.1 then (1 : ℝ) else 0) =
+        tridiagUnder α_diag β_sub a ⟨c.1, lt_of_lt_of_le c.2 hjk⟩ := by
+      rw [Finset.sum_eq_single ⟨c.1, lt_of_lt_of_le c.2 hjk⟩]
+      · simp
+      · intro l _ hl
+        have hne : l.1 ≠ c.1 := fun h => hl (Fin.ext h)
+        simp [hne]
+      · simp
+    rw [hL]
+    have hR2 : ∑ _x : Fin 1, (if a.1 = j then (1 : ℝ) else 0) *
+        (if c.1 + 1 = j then β_sub ⟨j - 1, by omega⟩ else 0) =
+        (if a.1 = j then (1 : ℝ) else 0) * (if c.1 + 1 = j then β_sub ⟨j - 1, by omega⟩ else 0) := by
+      simp
+    rw [hR2]
+    by_cases ha : a.1 < j
+    · have hR1 : ∑ t : Fin j, (if a.1 = t.1 then (1 : ℝ) else 0) * T_j t c =
+          T_j ⟨a.1, ha⟩ c := by
+        rw [Finset.sum_eq_single ⟨a.1, ha⟩]
+        · simp
+        · intro t _ ht
+          have hne : a.1 ≠ t.1 := fun h => ht (Fin.ext h.symm)
+          simp [hne]
+        · simp
+      have hne_j : a.1 ≠ j := by omega
+      rw [hR1]
+      simp only [hne_j, ↓reduceIte, zero_mul, add_zero, tridiagUnder, T_j, tridiagMat, Matrix.of_apply]
+    · have hR1 : ∑ t : Fin j, (if a.1 = t.1 then (1 : ℝ) else 0) * T_j t c = 0 := by
+        refine Finset.sum_eq_zero fun t _ => ?_
+        have hne : a.1 ≠ t.1 := by omega
+        simp [hne]
+      rw [hR1, zero_add]
+      by_cases haj : a.1 = j
+      · simp only [haj, ↓reduceIte, one_mul, tridiagUnder, Matrix.of_apply]
+        have h1 : j ≠ c.1 := by omega
+        have h3 : ¬ (j + 1 = c.1) := by omega
+        simp only [h1, ↓reduceIte]
+        by_cases hc : c.1 + 1 = j
+        · rw [ite_eq_left_of_eq_true _ _ (eq_true hc.symm), ite_eq_left_of_eq_true _ _ (eq_true hc)]
+          congr 1; exact Fin.ext (show c.1 = j - 1 by omega)
+        · have h2 : j ≠ c.1 + 1 := by omega
+          simp only [h2, h3, hc, ↓reduceDIte, ↓reduceIte]
+      · simp only [haj, ↓reduceIte, zero_mul, tridiagUnder, Matrix.of_apply]
+        have h1 : a.1 ≠ c.1 := by omega
+        have h2 : a.1 ≠ c.1 + 1 := by omega
+        have h3 : ¬ (a.1 + 1 = c.1) := by omega
+        simp only [h1, h2, h3, ↓reduceIte, ↓reduceDIte]
+  have hZ_eq : B_j_ext * Y_C = Z_C := by
+    ext a ℓ
+    simp only [Matrix.mul_apply, B_j_ext, Z_C, Matrix.of_apply]
+    rw [Finset.sum_eq_single ⟨j - 1, by omega⟩]
+    · have hjm : j - 1 + 1 = j := by omega
+      simp [hjm]
+    · intro c _ hc
+      have hne : c.1 + 1 ≠ j := fun h => hc (Fin.ext (show c.1 = j - 1 by omega))
+      simp [hne]
+    · simp
+  have hζ_norm : ∀ ℓ : Fin r,
+      ‖matCLM Z_C (stdBasisVec ℓ)‖ = |β_sub ⟨j - 1, by omega⟩ * Y_C ⟨j - 1, by omega⟩ ℓ| := by
+    intro ℓ
+    have hsq : ‖matCLM Z_C (stdBasisVec ℓ)‖ ^ 2 =
+        |β_sub ⟨j - 1, by omega⟩ * Y_C ⟨j - 1, by omega⟩ ℓ| ^ 2 := by
+      rw [sq_abs, norm_sq_eq_dotProduct]
+      simp [matCLM_apply, stdBasisVec, Z_C, dotProduct, sq]
+    exact (sq_eq_sq₀ (norm_nonneg _) (abs_nonneg _)).mp hsq
+  have h := lemma_lifted_trapping_of_prefix hsorted R hι_iso hι_orth hT_prefix hYC θ hTYC
+  rw [hZ_eq] at h
+  refine ⟨fun ℓ => ?_, h.2⟩
+  simpa only [hζ_norm ℓ] using h.1 ℓ
+
 /-- **Theorem 5.2 (`thm:rank-collapse`, eqs. (5.4)–(5.5)) & Theorem 6.1(iii) transfer**:
 Simultaneous cluster rank-`m_i` collapse:
 1. Exact orthogonal splitting `X_C = X_core + ΔX_C` (`X_coreᵀ * ΔX_C = 0`),
@@ -1501,7 +1669,12 @@ with `‖E_i_A‖ ≤ 1` (e.g., the spectral projection of `R.op` onto `[λ_i - 
 satisfying `∀ ψ, ‖(R.op - λ_i I) (E_i_A ψ)‖ ≤ α * ‖E_i_A ψ‖`, whenever `s ≥ 2` (`hs : 1 < sd.s`):
 1. `∀ ψ, ‖(A₀ - λ_i I) (E_i_A ψ)‖ ≤ 2 α ‖E_i_A ψ‖`,
 2. `‖(1 - E_i^{(0)}) ∘ E_i_A‖ ≤ 2 α / g_i`,
-3. `‖(1 - Π_i) ∘ D ∘ E_i_A‖ ≤ 2 α ‖D‖ / g_i`. -/
+3. `‖(1 - Π_i) ∘ D ∘ E_i_A‖ ≤ 2 α ‖D‖ / g_i`.
+
+*(Record note — see `BackwardError.lean`, "Remaining Formalization Gaps in Lean (Not Paper Errors)":
+constructing the concrete separated-band Borel/CFC spectral projection
+`E_i(A) = 1_{[λ_i - α, λ_i + α]}(A)` on `SheetSpace N` and formalizing the perturbed Taylor
+expansion `E_i(A) p(A) φ_1` are left for future Mathlib/Lean work.)* -/
 theorem remark_ghost_birth {N M_k M : ℕ} {hM : M_k ≤ M}
     {A : Matrix (Fin N) (Fin N) ℝ} {sd : SpectralData A} (hs : 1 < sd.s) (i : Fin sd.s)
     {T_under : Matrix (Fin M) (Fin M_k) ℝ} {Q : Matrix (Fin N) (Fin M) ℝ} {α : ℝ}

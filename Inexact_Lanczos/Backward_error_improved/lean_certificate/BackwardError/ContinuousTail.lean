@@ -28,6 +28,14 @@ Clusters* on the genuine infinite-dimensional Hilbert space `SheetSpace N = ℓ�
   `N_αᵀ N_α ⪯ (α_opt² / α²) I` yields `c_α = 1 - α_opt² / α² > 0` and restores admissible
   coupling for any unit vector `χ_fin ∈ H_rem` (including `φ_m` in the scalar case and any
   unit `φ_end ∈ ran(Φ_{opt,[m]})` in the variable-block case).
+
+*(Record note — see `BackwardError.lean`, "Remaining Formalization Gaps in Lean (Not Paper Errors)":
+linking arbitrary prescribed tail probability measures `{μ_i}` to a concrete `L²(Λ_tail, w(t) dt)`
+Jacobi realization with `C_eff = ∑ ξ_i² C_{μ_i}`, complexifying the upper-half-plane resolvent of
+`A_coup`, proving Weyl's essential-spectrum invariance `σ_ess(A_coup) = ⋃ (λ_i + α_tail supp μ_i)`
+for coupled finite-rank perturbations, establishing a.e. non-tangential Stieltjes boundary limits
+for the same-operator Borel spectral measure of `φ_1`, and deducing `φ_1 ∉ H_pp(A_coup)` and
+exact scalar/block Lanczos nontermination remain for future Mathlib/Lean spectral-measure work.)*
 -/
 
 @[expose] public section
