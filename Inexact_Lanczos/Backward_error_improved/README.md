@@ -28,12 +28,15 @@ Self-contained SIMAX manuscript, pure-vector figures, reproducible numerical ver
   - **Suite 7:** Lifted ghost-eigenvector geometry (Section 5: Lemma 5.1 sharpened quadratic trapping, Theorems 5.2–5.3 bright/dark splitting, Corollary 5.4 bright SVD bounds, Theorem 5.6 and Corollary 5.7 sheet-shift commutator and sheet-tail norm, Theorems 5.8–5.9 $r$-sheet saturation and squared-norm conservation, Corollary 5.10 no-total-cancellation floor, Theorem 5.11 signed bright/uniform overlap, Remark 5.12 right-singular-vector recovery bound, and Remark 5.13 Gram-trace multiplicity separation).
   - **Suite 8:** Width-two binary32 block Lanczos ($p=2$, Section 6: Theorem 6.1 minimal lift and exact-rational block $P_{\min}$ floor, Theorem 6.2 conditional balanced $q$-sheet saturation at $m_i=2, r=6, q=3$) plus a prescribed exact-rational variable-width identity test at deflated widths $(3,2,1,1)$.
 - `backward_error_verification.json` — Complete machine-readable results from all 8 suites, including outward-rounded binary64 and 25-digit decimal certificate strings (`exact_outward_strings`), structured `blas_backend` metadata, full-run `environment`/`elapsed_total_seconds`, and `last_partial_refresh` provenance metadata.
-- `test_backward_error_bundle.py` — 7-test `unittest` suite checking strict local data resolution (no parent-directory fallback), Suite 5 missing-reference failure, all 36 rescaled Suite 2 arrays, 70-file SHA-256 manifest integrity, 17-entry bibliography and figure consistency, 23-page PDF and pure-vector figure checks, saved JSON and outward ball-certificate invariants, live fast-suite regression, the §8 exact 3D fixed-start/fixed-observation tighter-lift example, and figure replotting.
+- `test_backward_error_bundle.py` — 7-test `unittest` suite checking strict local data resolution (no parent-directory fallback), Suite 5 missing-reference failure, all 36 rescaled Suite 2 arrays, 89-file SHA-256 manifest integrity (including all 19 Lean 4 certificate files), 17-entry bibliography and figure consistency, 23-page PDF and pure-vector figure checks, saved JSON and outward ball-certificate invariants, live fast-suite regression, the §8 exact 3D fixed-start/fixed-observation tighter-lift example, and figure replotting.
+
+### Formal Lean 4 Certificate Suite
+- `lean_certificate/` — Self-contained, zero-`sorry`, zero-custom-axiom **Lean 4 (`v4.36.0`) + Mathlib (`v4.36.0`)** formalization of the analytical theorems, lemmas, corollaries, remarks, and exact counterexamples in `simax_backward_error_lanczos.tex` (9 library modules under `BackwardError/` plus root `BackwardError.lean`, certifying 1,094 declarations / 960 theorem declarations and all 52 headline results across §§2–6, §8, and Appendix A, transitive kernel axiom audit `checks/Audit.lean`, 6 sharpness/non-vacuity controls `checks/Negative.lean`, verification scripts `verify.sh`/`verify.ps1`, and explicit scope notes in `lean_certificate/README.md`).
 
 ### Preserved Input Data and Metadata
 - `data/` — All 57 preserved local input files read by `verify_backward_error_lanczos.py` (`lanczos_recorded_run.npz`, `comparison_results.json`, `suite5_sparse_ref.npz`, and all 54 sweep `.npz` trajectories `{diagonal,hadamard}_n{8,16,32}_p{11,24,53}_e{0,-20,20}.npz`).
 - `requirements.txt` — Python package requirements (`numpy`, `scipy`, `mpmath`, `matplotlib`, `PyMuPDF`).
-- `SHA256SUMS.txt` — SHA-256 checksums for all 70 files in this bundle (excluding the manifest itself), verified by `test_backward_error_bundle.py`.
+- `SHA256SUMS.txt` — SHA-256 checksums for all 89 files in this bundle (excluding the manifest itself), verified by `test_backward_error_bundle.py`.
 - `.gitignore` — Excludes Python bytecode and temporary LaTeX build files.
 
 ## Quick Reproduction
@@ -58,6 +61,16 @@ python verify_backward_error_lanczos.py --refresh-fast-json
 #    Set OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 for deterministic BLAS diagnostics
 python verify_backward_error_lanczos.py
 ```
+
+### Verifying the Lean 4 Formal Certificate Suite (`lean_certificate/`)
+
+With [Elan](https://github.com/leanprover/elan) installed (toolchain pinned to `leanprover/lean4:v4.36.0`):
+
+```bash
+cd lean_certificate
+bash verify.sh
+```
+(Or on Windows PowerShell run `.\verify.ps1`, or run `lake exe cache get`, `lake build`, `lake env lean checks/Audit.lean`, and `lake env lean checks/Negative.lean` directly.)
 
 ### Rebuilding the Manuscript PDF (TeX Live with `pdflatex` and `bibtex`)
 

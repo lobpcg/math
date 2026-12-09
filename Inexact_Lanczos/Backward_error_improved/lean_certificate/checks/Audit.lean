@@ -1,0 +1,98 @@
+import BackwardError
+import Lean.Util.CollectAxioms
+import Lean.Elab.Command
+
+open Lean Elab Command
+
+/-!
+Transitive kernel axiom audit for every declaration defined under `BackwardError.*`
+(including private auxiliary lemmas and generated definitions), plus explicit verification
+that every headline manuscript theorem/lemma/corollary/remark/counterexample is present
+in the environment.
+Fails immediately if any custom `axiom`, `sorryAx`, non-standard axiom, or missing
+headline declaration is detected.
+-/
+run_cmd do
+  let env ← getEnv
+  let required : Array Name := #[
+    `BackwardError.weyl_sorted_eigenvalues,
+    `BackwardError.weyl_sorted_singVal,
+    `BackwardError.singVal_le_l2_opNorm_of_rank_le,
+    `BackwardError.core_alignment_iff_intertwine,
+    `BackwardError.lemma_core_identities,
+    `BackwardError.paige_gram_identity,
+    `BackwardError.stackedLift_isometry,
+    `BackwardError.stackedLift_blockSum_recovery,
+    `BackwardError.compressedResidual_isHermitian,
+    `BackwardError.davisDelta_properties,
+    `BackwardError.davisDelta_optimal,
+    `BackwardError.davis_slack_quad,
+    `BackwardError.coreMatrix_add_sorted_weyl,
+    `BackwardError.theorem_minimal_Q,
+    `BackwardError.zeroBlockDelta_norm_bounds,
+    `BackwardError.zeroBlockDelta_sharpness_witness,
+    `BackwardError.corollary_cont_spec_uncoupled,
+    `BackwardError.corollary_cont_spec_necessity,
+    `BackwardError.corollary_cont_spec_coupled,
+    `BackwardError.coupled_resolvent_identity,
+    `BackwardError.stieltjes_ac_density_pos,
+    `BackwardError.corollary_cont_spec_strict_alpha,
+    `BackwardError.theorem_necessary_alpha,
+    `BackwardError.selfAdj_poly_opNorm_le,
+    `BackwardError.theorem_minpoly_lb_general,
+    `BackwardError.theorem_minpoly_lb,
+    `BackwardError.remark_greenbaum_cluster,
+    `BackwardError.lemma_lifted_trapping,
+    `BackwardError.theorem_rank_collapse,
+    `BackwardError.theorem_bright_dark,
+    `BackwardError.corollary_svd_extract_general,
+    `BackwardError.corollary_svd_extract_simple,
+    `BackwardError.remark_ghost_birth,
+    `BackwardError.sheet_shift_rigidity,
+    `BackwardError.theorem_sheet_shift,
+    `BackwardError.corollary_off_cluster,
+    `BackwardError.theorem_sheet_saturation,
+    `BackwardError.theorem_energy_conservation_and_no_cancel,
+    `BackwardError.theorem_bright_dark_sheets,
+    `BackwardError.remark_right_sv_alignment,
+    `BackwardError.remark_gram_trace_identity,
+    `BackwardError.remark_excited_rank_detection,
+    `BackwardError.strictBlockUpper_pow_eq_zero,
+    `BackwardError.blockGramSplit,
+    `BackwardError.theorem_block_lift_krylov_reach,
+    `BackwardError.theorem_block_minpoly_lb,
+    `BackwardError.theorem_block_saturation,
+    `BackwardError.example_sec3_nonminimality,
+    `BackwardError.example_cor33_saturation_sharp,
+    `BackwardError.example_sec8_tail_obstruction,
+    `BackwardError.example_sec8_fixed_start_tighter,
+    `BackwardError.example_sec8_hidden_start_tighter
+  ]
+  for r in required do
+    unless env.contains r do
+      throwError "Required headline theorem missing from environment: {r}"
+  let mut names : Array Name := #[]
+  let mut theoremCount : Nat := 0
+  let mut modules : NameSet := {}
+  for (n, ci) in env.constants.toList do
+    let some idx := env.getModuleIdxFor? n | continue
+    let mod := env.header.moduleNames[idx.toNat]!
+    unless (`BackwardError).isPrefixOf mod do continue
+    modules := modules.insert mod
+    match ci with
+    | .axiomInfo _ => throwError "Forbidden project axiom detected: {n}"
+    | .thmInfo _ => theoremCount := theoremCount + 1
+    | _ => pure ()
+    names := names.push n
+  unless theoremCount > 0 do
+    throwError "No certificate theorems were found in BackwardError.*"
+  let whitelist : Array Name := #[`propext, `Classical.choice, `Quot.sound]
+  let mut seenAxioms : NameSet := {}
+  for n in names do
+    let axs ← Lean.collectAxioms n
+    for a in axs do
+      unless whitelist.contains a do
+        throwError "Unexpected transitive axiom in {n}: {a}"
+      seenAxioms := seenAxioms.insert a
+  let axList := seenAxioms.toArray.qsort Name.lt |>.toList
+  logInfo m!"AUDIT PASS. {names.size} declarations in {modules.toList.length} modules; {theoremCount} theorem declarations (including auxiliary lemmas); all {required.size} headline theorems verified. Transitive axioms: {axList}."

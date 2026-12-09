@@ -1,0 +1,995 @@
+module
+
+public import BackwardError.BlockLanczos
+
+/-!
+# Counterexamples (Section 3, Corollary 3.3(ii), and Section 8 Open Problems 1 & 3)
+
+Exact algebraic proofs of every counterexample and sharpness witness in the manuscript:
+
+1. **Section 3 fixed-frame non-minimality (`example_sec3_nonminimality`, p. 5)**:
+   `A = diag(-1, 1)`, `k = 1`, `T_1 = [0]`, `β_1 = 1`, `q_1 = (√3/2, 1/2)`, `q_2 = A q_1`:
+   - `α_opt = ‖E‖ = 1 / √2 > 0`,
+   - yet under the exact same observation map `D_opt`, there exists an admissible realization
+     with `α = 0` (`α_* = 0 < α_opt`).
+2. **Corollary 3.3(ii) saturation sharpness (`example_cor33_saturation_sharp`, p. 5 & App. A p. 19)**:
+   `A = diag(0, 1)`, `Q = I_2`, `T_1 = [0]`, `β_1 = 1`:
+   - `α_opt = 1`, `K_0 ⊆ S_sat` (`Ω_sat *ᵥ (B_opt^ℓ *ᵥ φ_1) = 0` for all `ℓ`),
+   - every norm-`1` completion on `Φ_opt` leaves `(A_0 + Δ)^ℓ φ_1 = B_opt^ℓ φ_1` trapped in `span{φ_1, φ_2}`.
+3. **Section 8 Open Problem 1 `q = 1` tail obstruction (`example_sec8_tail_obstruction`, p. 18)**:
+   `A = diag(1, 1, 3, 3, 3)`, `k = j = 3`, `V_1 = V_3 = [e_1, e_3]`, `V_2 = V_4 = [e_4, e_5]`,
+   `T_{aa} = V_aᵀ A V_a`, `B_a = h I_2` (`0 < h < 1/4`):
+   - `α_opt = ‖E‖ = h * (1 + √5) / 2`,
+   - the antisymmetric unit Ritz vector `y = (e_0 - e_4) / √2` obeys `T_3 y = 1 • y`,
+     `Q_3 y = 0` (zero physical image), and `‖K_3 y‖ = 1 / √2` (forcing `τ_1 ≥ 1 / √2`
+     as `α_opt / γ_C → 0`).
+4. **Section 8 Open Problem 3(a) fixed-start/fixed-observation tighter lift (`example_sec8_fixed_start_tighter`, p. 18)**:
+   `A = [[0, 1, 1], [1, 0, 0], [1, 0, 0]]`, `q_1 = e_1`, `q_2 = e_2`, `T_1 = [0]`, `β_1 = 1`:
+   - `α_opt = 1`, while keeping both `φ_1 = (e_1, 0)` and `D_opt` fixed and taking
+     `w = (e_2 + e_3)/√2`, `φ_2 = ((e_2 + w)/2, (e_2 - w)/2)` gives an admissible realization
+     with `α = √(2 - √2) < 1`.
+5. **Section 8 Open Problem 3(b) hidden-start tighter lift (`example_sec8_hidden_start_tighter`, p. 18)**:
+   `A = diag(0, 1)`, `Q = I_2`, `T_1 = [0]`, `β_1 = 1`:
+   - `α_opt = 1`, while varying the hidden component of `φ_1` at fixed `D_opt` yields an
+     admissible realization with `α = √((5 - √5) / 4) < 1`.
+-/
+
+@[expose] public section
+
+open scoped Matrix Matrix.Norms.L2Operator InnerProductSpace BigOperators ENNReal
+
+namespace BackwardError
+
+noncomputable section
+
+section Helpers
+
+/-- Helper: exact `ℓ²` operator norm of a 1-column matrix `E : Matrix ι (Fin 1) ℝ` equals the
+Euclidean norm of its unique column. -/
+lemma l2_opNorm_col_one {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (E : Matrix ι (Fin 1) ℝ) :
+    ‖E‖ = Real.sqrt (∑ i : ι, (E i 0) ^ 2) := by
+  have hcol : ∀ x : Fin 1 → ℝ, (E *ᵥ x) ⬝ᵥ (E *ᵥ x) = (∑ i : ι, (E i 0) ^ 2) * (x ⬝ᵥ x) := fun x => by
+    simp only [dotProduct, Matrix.mulVec, Fin.sum_univ_one]
+    rw [Finset.sum_mul]
+    refine Finset.sum_congr rfl fun i _ => by ring
+  apply le_antisymm
+  · rw [l2_opNorm_le_iff_dotProduct (Real.sqrt_nonneg _),
+      Real.sq_sqrt (Finset.sum_nonneg fun _ _ => sq_nonneg _)]
+    intro x; rw [hcol x]
+  · have hle := (l2_opNorm_le_iff_dotProduct (norm_nonneg E)).mp le_rfl (fun _ => 1)
+    rw [hcol] at hle
+    have h1 : (fun _ : Fin 1 => (1 : ℝ)) ⬝ᵥ (fun _ : Fin 1 => (1 : ℝ)) = 1 := by simp [dotProduct]
+    rw [h1, mul_one, mul_one] at hle
+    exact Real.sqrt_le_iff.mpr ⟨norm_nonneg E, hle⟩
+
+/-- Helper: explicit formula for `stackedLift m Q 0` (when `R = 0`, all columns sit on sheet `0`). -/
+private lemma stackedLift_zero_R {m N M : ℕ} (hm : 0 < m) (Q : Matrix (Fin N) (Fin M) ℝ) :
+    stackedLift m Q (0 : Matrix (Fin M) (Fin M) ℝ) =
+      Matrix.of fun (p : Fin m × Fin N) j => if p.1.1 = 0 then Q p.2 j else 0 := by
+  have hG : paigeGamma m (0 : Matrix (Fin M) (Fin M) ℝ) = 1 := by
+    unfold paigeGamma
+    rw [Finset.sum_eq_single ⟨0, hm⟩]
+    · simp
+    · intro j _ hj
+      have hne : j.1 ≠ 0 := fun h => hj (Fin.ext h)
+      simp [zero_pow hne]
+    · simp
+  have hK : paigeK m (0 : Matrix (Fin M) (Fin M) ℝ) = 0 := by
+    unfold paigeK; rw [hG, sub_self]
+  ext ⟨b, a⟩ j
+  simp only [stackedLift, hG, hK, Matrix.mul_one, Matrix.of_apply]
+  by_cases hb : b.1 = 0
+  · simp [hb]
+  · simp [hb, zero_pow hb]
+
+/-- Helper: `davisM hG 1 = 1` whenever `G = 0`. -/
+private lemma davisM_eq_one_of_zero {k : Type*} [Fintype k] [DecidableEq k]
+    {G : Matrix k k ℝ} (hG : G.IsHermitian) (hG0 : G = 0) {d : ℝ} (hd : d = 1) :
+    davisM hG d = 1 := by
+  have hev0 : ∀ i : k, hG.eigenvalues i = 0 := fun i => by
+    have h := abs_eigenvalue_le_l2_opNorm hG i
+    have h0 : ‖G‖ = 0 := by rw [hG0, norm_zero]
+    rw [h0] at h
+    exact abs_nonpos_iff.mp h
+  rw [davisM, hd]
+  have hdiag : Matrix.diagonal (fun i : k => Real.sqrt ((1 : ℝ) ^ 2 - (hG.eigenvalues i) ^ 2)) = 1 := by
+    ext i j; simp [Matrix.diagonal_apply, Matrix.one_apply, hev0]
+  rw [hdiag, Matrix.mul_one]
+  have hU := Unitary.mul_star_self_of_mem hG.eigenvectorUnitary.2
+  simpa [Matrix.star_eq_conjTranspose, conjTranspose_eq_transpose_real] using hU
+
+/-- Helper: transport a `LiftedRealization` along an equality `α₁ = α₂` preserving `Φ_plus` and `D`. -/
+private lemma liftedRealization_cast {N M_k M : ℕ} {hM : M_k ≤ M}
+    {A : Matrix (Fin N) (Fin N) ℝ} {sd : SpectralData A}
+    {T_under : Matrix (Fin M) (Fin M_k) ℝ} {Q : Matrix (Fin N) (Fin M) ℝ}
+    {α₁ α₂ : ℝ} (hα : α₁ = α₂) (R : LiftedRealization hM sd T_under Q α₁) :
+    ∃ R' : LiftedRealization hM sd T_under Q α₂, R'.Φ_plus = R.Φ_plus ∧ R'.D = R.D := by
+  subst hα; exact ⟨R, rfl, rfl⟩
+
+/-- Helper: construct a `LiftedRealization` on `m` sheets with fixed `D_opt` and arbitrary
+isometric frame `U_plus : Matrix (Fin m × Fin N) (Fin M) ℝ` obeying `D_sum * U_plus = Q`,
+attaining perturbation norm `α = ‖coreMatrix m A * U - U_plus * T_under‖` via Davis completion! -/
+lemma liftedRealization_of_frame {m N M_k M : ℕ} (hm : 0 < m) (hM : M_k ≤ M)
+    {A : Matrix (Fin N) (Fin N) ℝ} (sd : SpectralData A)
+    {T_under : Matrix (Fin M) (Fin M_k) ℝ}
+    (hTk : ((prefixIncl hM)ᵀ * T_under).IsHermitian)
+    {Q : Matrix (Fin N) (Fin M) ℝ}
+    (U_plus : Matrix (Fin m × Fin N) (Fin M) ℝ)
+    (hU_plus : U_plusᵀ * U_plus = 1)
+    (hrecov : blockSumMap m N * U_plus = Q) :
+    let U := U_plus * prefixIncl hM
+    let E := coreMatrix m A * U - U_plus * T_under
+    ∃ R : LiftedRealization hM sd T_under Q ‖E‖,
+      R.Φ_plus = (sheetEmbed m N).comp (matCLM U_plus) ∧
+      R.D = Real.sqrt m • ((sheetEmbed m N).comp (matCLM (diagIsometry m N))).adjoint := by
+  intro U E
+  have hG : (Uᵀ * E).IsHermitian :=
+    compressedResidual_isHermitian hM sd.isHermitian hU_plus hTk
+  have hU_iso : Uᵀ * U = 1 := by
+    dsimp only [U]
+    rw [Matrix.transpose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc U_plusᵀ, hU_plus, Matrix.one_mul,
+      prefixIncl_transpose_mul hM]
+  set α := ‖E‖
+  set Δ_opt := davisDelta U E hG α
+  obtain ⟨hΔ_herm, hΔ_interp, hΔ_norm_le, _⟩ := davisDelta_properties hU_iso hG (le_rfl : ‖E‖ ≤ α)
+  set Φ_clm : EuclideanSpace ℝ (Fin M) →L[ℝ] SheetSpace N := (sheetEmbed m N).comp (matCLM U_plus)
+  set J_clm : EuclideanSpace ℝ (Fin N) →L[ℝ] SheetSpace N := (sheetEmbed m N).comp (matCLM (diagIsometry m N))
+  set D_clm : SheetSpace N →L[ℝ] EuclideanSpace ℝ (Fin N) := Real.sqrt m • J_clm.adjoint
+  set B_clm : SheetSpace N →L[ℝ] SheetSpace N := if α = 0 then 0 else α⁻¹ • sheetPadOp Δ_opt
+  have hαB : α • B_clm = sheetPadOp Δ_opt := by
+    dsimp only [B_clm]
+    by_cases h0 : α = 0
+    · simp only [h0, ↓reduceIte]
+      have hΔ0 : Δ_opt = 0 := by
+        have hle : ‖Δ_opt‖ ≤ 0 := by rw [← h0]; exact hΔ_norm_le
+        exact norm_eq_zero.mp (le_antisymm hle (norm_nonneg _))
+      rw [hΔ0]; ext1 x; simp [sheetPadOp_apply, matCLM_zero]
+    · simp only [h0, ↓reduceIte, smul_smul, mul_inv_cancel₀ h0, one_smul]
+  have hB_sa : ∀ x y, ⟪B_clm x, y⟫_ℝ = ⟪x, B_clm y⟫_ℝ := by
+    intro x y; dsimp only [B_clm]; split_ifs with h0
+    · simp
+    · change ⟪α⁻¹ • sheetPadOp Δ_opt x, y⟫_ℝ = ⟪x, α⁻¹ • sheetPadOp Δ_opt y⟫_ℝ
+      rw [inner_smul_left, inner_smul_right, RCLike.conj_to_real, sheetPadOp_selfAdj hΔ_herm]
+  have hB_norm : ‖B_clm‖ ≤ 1 := by
+    dsimp only [B_clm]; split_ifs with h0
+    · simp
+    · have hα_pos : 0 < α := lt_of_le_of_ne (norm_nonneg E) (Ne.symm h0)
+      rw [norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hα_pos), sheetPadOp_norm]
+      calc α⁻¹ * ‖Δ_opt‖ ≤ α⁻¹ * α := mul_le_mul_of_nonneg_left hΔ_norm_le (inv_pos.mpr hα_pos).le
+        _ = 1 := inv_mul_cancel₀ h0
+  have hΦ_iso : Φ_clm.adjoint.comp Φ_clm = 1 := by
+    dsimp only [Φ_clm]
+    rw [ContinuousLinearMap.adjoint_comp, ContinuousLinearMap.comp_assoc,
+      ← ContinuousLinearMap.comp_assoc (sheetEmbed m N).adjoint, sheetEmbed_isometry, clm_one_comp,
+      matCLM_adjoint, matCLM_comp, hU_plus, matCLM_one]
+  have hrec : (sheetMap A + α • B_clm).comp (Φ_clm.comp (matCLM (prefixIncl hM))) =
+      Φ_clm.comp (matCLM T_under) := by
+    rw [hαB, ContinuousLinearMap.add_comp]
+    dsimp only [Φ_clm]
+    rw [ContinuousLinearMap.comp_assoc (sheetEmbed m N), ← ContinuousLinearMap.comp_assoc (sheetMap A),
+      sheetMap_comp_sheetEmbed, ← ContinuousLinearMap.comp_assoc (sheetPadOp Δ_opt),
+      sheetPadOp_comp_sheetEmbed, ContinuousLinearMap.comp_assoc, ContinuousLinearMap.comp_assoc,
+      ContinuousLinearMap.comp_assoc, ← ContinuousLinearMap.comp_add, matCLM_comp, matCLM_comp,
+      matCLM_comp, matCLM_comp, ← matCLM_add]
+    congr 2
+    change coreMatrix m A * U + Δ_opt * U = U_plus * T_under
+    rw [hΔ_interp]; dsimp only [E]; abel
+  have hD_recov : D_clm.comp Φ_clm = matCLM Q := by
+    dsimp only [D_clm, J_clm, Φ_clm]
+    rw [ContinuousLinearMap.smul_comp, ContinuousLinearMap.adjoint_comp,
+      ContinuousLinearMap.comp_assoc, ← ContinuousLinearMap.comp_assoc (sheetEmbed m N).adjoint,
+      sheetEmbed_isometry, clm_one_comp, matCLM_adjoint, matCLM_comp, ← matCLM_smul]
+    congr 1
+    have hsm : Real.sqrt m • ((diagIsometry m N)ᵀ * U_plus) = blockSumMap m N * U_plus := by
+      rw [← Matrix.smul_mul]
+      congr 1
+      ext a ⟨b, j⟩
+      simp only [Matrix.smul_apply, Matrix.transpose_apply, diagIsometry, blockSumMap,
+        Matrix.of_apply, smul_eq_mul]
+      have hm_pos : (0 : ℝ) < m := Nat.cast_pos.mpr hm
+      by_cases haj : a = j
+      · subst haj; simp only [↓reduceIte]; field_simp [(Real.sqrt_pos.mpr hm_pos).ne']
+      · have hne : j ≠ a := Ne.symm haj; simp [hne]
+    rw [hsm, hrecov]
+  have hD_align : ∀ i : Fin sd.s, D_clm.comp (sheetMap (sd.proj i)) = (matCLM (sd.proj i)).comp D_clm := by
+    intro i
+    dsimp only [D_clm]
+    rw [ContinuousLinearMap.smul_comp, ContinuousLinearMap.comp_smul]
+    congr 1
+    have h1 : (sheetMap (sd.proj i)).comp J_clm = J_clm.comp (matCLM (sd.proj i)) := by
+      dsimp only [J_clm]
+      rw [← ContinuousLinearMap.comp_assoc, sheetMap_comp_sheetEmbed, ContinuousLinearMap.comp_assoc,
+        ContinuousLinearMap.comp_assoc, matCLM_comp, matCLM_comp]
+      congr 2
+      ext ⟨b, a⟩ j
+      simp only [Matrix.mul_apply, coreMatrix, diagIsometry, Matrix.of_apply, Fintype.sum_prod_type]
+      rw [Finset.sum_eq_single b]
+      · simp only [↓reduceIte]
+        rw [Finset.sum_eq_single j]
+        · simp [mul_comm]
+        · intro k _ hk; simp [hk]
+        · simp
+      · intro b' _ hb'; refine Finset.sum_eq_zero fun k _ => by simp [Ne.symm hb']
+      · simp
+    have h2 := congrArg ContinuousLinearMap.adjoint h1
+    rw [ContinuousLinearMap.adjoint_comp (sheetMap (sd.proj i)) J_clm,
+      ContinuousLinearMap.adjoint_comp J_clm (matCLM (sd.proj i)), sheetMap_adjoint,
+      matCLM_adjoint, sd.hproj_symm i] at h2
+    exact h2
+  exact ⟨⟨norm_nonneg E, B_clm, hB_sa, hB_norm, Φ_clm, hΦ_iso, hrec, D_clm, hD_recov, hD_align⟩,
+    rfl, rfl⟩
+
+end Helpers
+
+section ExampleSec3NonMinimality
+
+/-- **Section 3 fixed-frame non-minimality example (p. 5)**:
+`A = diag(-1, 1)`, `k = 1`, `T_1 = [0]`, `β_1 = 1`, `q_1 = (√3/2, 1/2)`, `q_2 = A q_1 = (-√3/2, 1/2)`:
+1. The fixed stacked lift `Φ_opt` has exact minimal norm **`α_opt = ‖E‖ = 1 / √2 > 0`**,
+2. Yet there exists an admissible `LiftedRealization` on `SheetSpace 2` with the **exact same
+   observation map `D_opt`** attaining **`α = 0`** (`α_* = 0 < α_opt`). -/
+theorem example_sec3_nonminimality :
+    let A : Matrix (Fin 2) (Fin 2) ℝ := Matrix.diagonal ![-1, 1]
+    let T_under : Matrix (Fin 2) (Fin 1) ℝ := tridiagUnder (fun _ => 0) (fun _ => 1)
+    let Q : Matrix (Fin 2) (Fin 2) ℝ :=
+      !![Real.sqrt 3 / 2, -(Real.sqrt 3 / 2); 1 / 2, 1 / 2]
+    let R_mat : Matrix (Fin 2) (Fin 2) ℝ := !![0, -1 / 2; 0, 0]
+    let U_plus := stackedLift 2 Q R_mat
+    let U := U_plus * prefixIncl (Nat.le_succ 1)
+    let E := coreMatrix 2 A * U - U_plus * T_under
+    Qᵀ * Q = 1 + R_mat + R_matᵀ ∧
+    R_mat ^ 2 = 0 ∧
+    ‖E‖ = 1 / Real.sqrt 2 ∧
+    0 < ‖E‖ ∧
+    ∃ (sd : SpectralData A) (real0 : LiftedRealization (Nat.le_succ 1) sd T_under Q 0),
+      real0.D = Real.sqrt 2 • ((sheetEmbed 2 2).comp (matCLM (diagIsometry 2 2))).adjoint := by
+  intro A T_under Q R_mat U_plus U E
+  have hsq3 : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
+  have hGram : Qᵀ * Q = 1 + R_mat + R_matᵀ := by
+    ext i j; fin_cases i <;> fin_cases j <;>
+      simp [Q, R_mat, Matrix.mul_apply, Fin.sum_univ_two] <;> nlinarith [hsq3]
+  have hR2 : R_mat ^ 2 = 0 := by
+    rw [sq]; ext i j; fin_cases i <;> fin_cases j <;>
+      simp [R_mat, Matrix.mul_apply, Fin.sum_univ_two]
+  -- Compute `E` explicitly: `Γ = [[1, 1/2], [0, 1]]`, `K = [[0, -1/2], [0, 0]]`
+  have hEnorm : ‖E‖ = 1 / Real.sqrt 2 := by
+    rw [l2_opNorm_col_one E]
+    have hsum : ∑ p : Fin 2 × Fin 2, (E p 0) ^ 2 = 1 / 2 := by
+      rw [Fintype.sum_prod_type]
+      simp only [Fin.sum_univ_two, E, U, U_plus, stackedLift, paigeGamma, paigeK, coreMatrix,
+        prefixIncl, T_under, tridiagUnder, A, Q, R_mat, Matrix.sub_apply, Matrix.mul_apply,
+        Matrix.of_apply, Matrix.diagonal_apply, Fintype.sum_prod_type]
+      norm_num [pow_zero, pow_one, Matrix.one_apply, Matrix.mul_apply, Fin.sum_univ_two]
+      nlinarith [hsq3]
+    rw [hsum, Real.sqrt_div zero_le_one, Real.sqrt_one]
+  have hEpos : 0 < ‖E‖ := by rw [hEnorm]; positivity
+  -- Construct exact `α = 0` realization with `h = (1/2, √3/2)` on same `D_opt`!
+  have hA_herm : A.IsHermitian := by
+    rw [Matrix.IsHermitian, conjTranspose_eq_transpose_real]; ext i j; fin_cases i <;> fin_cases j <;> simp [A]
+  set sd : SpectralData A := SpectralData.ofHermitian (by norm_num : 0 < 2) hA_herm
+  set U_alt : Matrix (Fin 2 × Fin 2) (Fin 2) ℝ :=
+    Matrix.of fun p j =>
+      match p.1.1, p.2.1, j.1 with
+      | 0, 0, 0 => (Real.sqrt 3 / 2 + 1 / 2) / 2
+      | 0, 1, 0 => (1 / 2 + Real.sqrt 3 / 2) / 2
+      | 1, 0, 0 => (Real.sqrt 3 / 2 - 1 / 2) / 2
+      | 1, 1, 0 => (1 / 2 - Real.sqrt 3 / 2) / 2
+      | 0, 0, 1 => (-(Real.sqrt 3 / 2) - 1 / 2) / 2
+      | 0, 1, 1 => (1 / 2 + Real.sqrt 3 / 2) / 2
+      | 1, 0, 1 => (-(Real.sqrt 3 / 2) + 1 / 2) / 2
+      | 1, 1, 1 => (1 / 2 - Real.sqrt 3 / 2) / 2
+      | _, _, _ => 0
+  have hU_alt_iso : U_altᵀ * U_alt = 1 := by
+    ext i j; fin_cases i <;> fin_cases j <;>
+      simp [U_alt, Matrix.mul_apply, Function.swap, Fintype.sum_prod_type, Fin.sum_univ_two] <;>
+      nlinarith [hsq3]
+  have hU_alt_recov : blockSumMap 2 2 * U_alt = Q := by
+    ext i j; fin_cases i <;> fin_cases j <;>
+      simp [U_alt, blockSumMap, Q, Matrix.mul_apply, Fintype.sum_prod_type, Fin.sum_univ_two] <;>
+      ring
+  have hE_alt_zero : coreMatrix 2 A * (U_alt * prefixIncl (Nat.le_succ 1)) - U_alt * T_under = 0 := by
+    ext ⟨b, a⟩ j; fin_cases b <;> fin_cases a <;> fin_cases j <;>
+      simp [U_alt, coreMatrix, A, prefixIncl, T_under, tridiagUnder, Matrix.mul_apply,
+        Fintype.sum_prod_type, Fin.sum_univ_two] <;>
+      ring
+  have hTk : ((prefixIncl (Nat.le_succ 1))ᵀ * T_under).IsHermitian := by
+    rw [Matrix.IsHermitian, conjTranspose_eq_transpose_real]; ext i j; fin_cases i; fin_cases j; rfl
+  obtain ⟨real_alt, _, hD_alt⟩ :=
+    liftedRealization_of_frame (by norm_num : 0 < 2) (Nat.le_succ 1) sd hTk U_alt hU_alt_iso hU_alt_recov
+  have hnorm0 : ‖coreMatrix 2 A * (U_alt * prefixIncl (Nat.le_succ 1)) - U_alt * T_under‖ = 0 := by
+    rw [hE_alt_zero, norm_zero]
+  obtain ⟨real0, _, hD0⟩ := liftedRealization_cast hnorm0 real_alt
+  refine ⟨hGram, hR2, hEnorm, hEpos, sd, real0, ?_⟩
+  rw [hD0, hD_alt]; norm_num
+
+end ExampleSec3NonMinimality
+
+section ExampleCor33Sharpness
+
+/-- **Corollary 3.3(ii) saturation sharpness (p. 5 & App. A p. 19)**:
+`A = diag(0, 1)`, `Q = I_2`, `T_1 = [0]`, `β_1 = 1`:
+- `α_opt = ‖E‖ = 1`,
+- `B_opt φ_1 = φ_2 ∈ S_sat` and `B_opt φ_2 = φ_1 + φ_2 ∈ S_sat`, so `K_0 ⊆ S_sat`
+  (`Ω_sat *ᵥ (B_opt^ℓ *ᵥ φ_1) = 0` for EVERY `ℓ : ℕ`),
+- Consequently, by `corollary_cont_spec_necessity`, EVERY self-adjoint completion `Δ` of norm `≤ 1`
+  on `Φ_opt` obeys `(A_0 + Δ)^ℓ φ_1 = B_opt^ℓ φ_1` for all `ℓ`! -/
+theorem example_cor33_saturation_sharp :
+    let A : Matrix (Fin 2) (Fin 2) ℝ := Matrix.diagonal ![0, 1]
+    let T_under : Matrix (Fin 2) (Fin 1) ℝ := tridiagUnder (fun _ => 0) (fun _ => 1)
+    let Q : Matrix (Fin 2) (Fin 2) ℝ := 1
+    let R_mat : Matrix (Fin 2) (Fin 2) ℝ := 0
+    let U_plus := stackedLift 2 Q R_mat
+    let U := U_plus * prefixIncl (Nat.le_succ 1)
+    let E := coreMatrix 2 A * U - U_plus * T_under
+    have hGram : Qᵀ * Q = 1 + R_mat + R_matᵀ := by simp [Q, R_mat]
+    have hR2 : R_mat ^ 2 = 0 := by simp [R_mat]
+    have hA_herm : A.IsHermitian := by
+      rw [Matrix.IsHermitian, conjTranspose_eq_transpose_real]
+      ext i j; fin_cases i <;> fin_cases j <;> simp [A]
+    have hTk : ((prefixIncl (Nat.le_succ 1))ᵀ * T_under).IsHermitian := by
+      rw [Matrix.IsHermitian, conjTranspose_eq_transpose_real]; ext i j; fin_cases i; fin_cases j; rfl
+    have hG : (Uᵀ * E).IsHermitian :=
+      compressedResidual_isHermitian (Nat.le_succ 1) hA_herm
+        (stackedLift_isometry (by norm_num : 0 < 2) hGram hR2) hTk
+    let N_0 := davisN U E hG ‖E‖
+    let Ω_sat := 1 - U * Uᵀ - N_0 * N_0ᵀ
+    let B_opt := coreMatrix 2 A + davisDelta U E hG ‖E‖
+    let φ₁ : Fin 2 × Fin 2 → ℝ := fun p => U_plus p 0
+    ‖E‖ = 1 ∧
+    (∀ ℓ : ℕ, Ω_sat *ᵥ ((B_opt ^ ℓ) *ᵥ φ₁) = 0) := by
+  intro A T_under Q R_mat U_plus U E hGram hR2 hA_herm hTk hG N_0 Ω_sat B_opt φ₁
+  have hUp_eq : U_plus = Matrix.of fun (p : Fin 2 × Fin 2) j => if p.1.1 = 0 then Q p.2 j else 0 :=
+    stackedLift_zero_R (by norm_num : 0 < 2) Q
+  have hE_val : ∀ p : Fin 2 × Fin 2, E p 0 = if p = (0, 1) then -1 else 0 := by
+    intro ⟨b, a⟩; fin_cases b <;> fin_cases a <;>
+      simp [E, U, hUp_eq, coreMatrix, prefixIncl, T_under, tridiagUnder, A, Q,
+        Matrix.sub_apply, Matrix.mul_apply, Matrix.of_apply, Matrix.one_apply,
+        Matrix.diagonal_apply, Fin.sum_univ_two, Fintype.sum_prod_type]
+  have hEnorm : ‖E‖ = 1 := by
+    rw [l2_opNorm_col_one E]
+    have hsum : ∑ p : Fin 2 × Fin 2, (E p 0) ^ 2 = 1 := by
+      rw [Fintype.sum_prod_type]
+      simp only [Fin.sum_univ_two, hE_val]
+      norm_num
+    rw [hsum, Real.sqrt_one]
+  have hU_val : ∀ p : Fin 2 × Fin 2, U p 0 = if p = (0, 0) then 1 else 0 := by
+    intro ⟨b, a⟩; fin_cases b <;> fin_cases a <;>
+      simp [U, hUp_eq, prefixIncl, Q, Matrix.mul_apply, Matrix.of_apply, Matrix.one_apply]
+  have hG0 : Uᵀ * E = 0 := by
+    ext i j
+    have hi : i = 0 := Subsingleton.elim _ _
+    have hj : j = 0 := Subsingleton.elim _ _
+    subst hi; subst hj
+    simp only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.zero_apply, Fintype.sum_prod_type,
+      Fin.sum_univ_two]
+    rw [hU_val, hU_val, hU_val, hU_val, hE_val, hE_val, hE_val, hE_val]
+    norm_num
+  -- `davisM hG 1 = 1` and `N_0 = E`, `Δ_opt = -E Uᵀ - U Eᵀ`
+  have hU_iso : Uᵀ * U = 1 := by
+    ext i j
+    have hi : i = 0 := Subsingleton.elim _ _
+    have hj : j = 0 := Subsingleton.elim _ _
+    subst hi; subst hj
+    simp only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.one_apply_eq, Fintype.sum_prod_type,
+      Fin.sum_univ_two]
+    rw [hU_val, hU_val, hU_val, hU_val]
+    norm_num
+  obtain ⟨hNM, hUN, _⟩ := davisN_properties hU_iso hG (le_rfl : ‖E‖ ≤ ‖E‖)
+  have hM_eq : davisM hG ‖E‖ = 1 := davisM_eq_one_of_zero hG hG0 hEnorm
+  have hN0_eq : N_0 = E := by
+    dsimp only [N_0]
+    have h1 := hNM
+    rw [hM_eq, Matrix.mul_one, hG0, Matrix.mul_zero, sub_zero] at h1
+    exact h1
+  have hΔ_eq : davisDelta U E hG ‖E‖ = -(E * Uᵀ) - U * Eᵀ := by
+    unfold davisDelta
+    rw [hG0, Matrix.mul_zero, Matrix.zero_mul, neg_zero, zero_sub, Matrix.mul_zero, sub_zero,
+      Matrix.zero_mul, add_zero]
+  -- Explicit vectors: `φ₁ = e_{(0,0)}`, `φ₂ = e_{(0,1)}`, and `Ω_sat` vanishes on `span {φ₁, φ₂}`!
+  have hΩ_span : ∀ (a b : ℝ), Ω_sat *ᵥ (fun p : Fin 2 × Fin 2 =>
+      if p = (0, 0) then a else if p = (0, 1) then b else 0) = 0 := by
+    intro a b
+    ext ⟨r, s⟩; fin_cases r <;> fin_cases s <;>
+      simp [Ω_sat, hN0_eq, Matrix.mulVec, dotProduct, Matrix.sub_apply, Matrix.one_apply,
+        Matrix.mul_apply, Matrix.transpose_apply, Fintype.sum_prod_type, Fin.sum_univ_two,
+        hU_val, hE_val]
+  have hB_span : ∀ (a b : ℝ),
+      B_opt *ᵥ (fun p : Fin 2 × Fin 2 => if p = (0, 0) then a else if p = (0, 1) then b else 0) =
+      (fun p : Fin 2 × Fin 2 => if p = (0, 0) then b else if p = (0, 1) then a + b else 0) := by
+    intro a b
+    ext ⟨r, s⟩; fin_cases r <;> fin_cases s <;>
+      simp [B_opt, hΔ_eq, coreMatrix, A, Matrix.mulVec, dotProduct, Matrix.add_apply,
+        Matrix.sub_apply, Matrix.neg_apply, Matrix.mul_apply, Matrix.transpose_apply,
+        Matrix.of_apply, Matrix.diagonal_apply, Fintype.sum_prod_type, Fin.sum_univ_two,
+        hU_val, hE_val]
+  have hpow_span : ∀ ℓ : ℕ, ∃ a b : ℝ,
+      (B_opt ^ ℓ) *ᵥ φ₁ = fun p : Fin 2 × Fin 2 => if p = (0, 0) then a else if p = (0, 1) then b else 0 := by
+    intro ℓ; induction ℓ with
+    | zero =>
+      refine ⟨1, 0, ?_⟩
+      rw [pow_zero, Matrix.one_mulVec]
+      ext ⟨r, s⟩; fin_cases r <;> fin_cases s <;>
+        simp [φ₁, hUp_eq, Q, Matrix.of_apply, Matrix.one_apply]
+    | succ ℓ ih =>
+      obtain ⟨a, b, hab⟩ := ih
+      refine ⟨b, a + b, ?_⟩
+      rw [pow_succ', ← Matrix.mulVec_mulVec, hab, hB_span]
+  refine ⟨hEnorm, fun ℓ => ?_⟩
+  obtain ⟨a, b, hab⟩ := hpow_span ℓ
+  rw [hab]; exact hΩ_span a b
+
+end ExampleCor33Sharpness
+
+section ExampleSec8TailObstruction
+
+private lemma example_sec8_tail_ETE (h : ℝ) :
+    let A : Matrix (Fin 5) (Fin 5) ℝ := Matrix.diagonal ![1, 1, 3, 3, 3]
+    let colIdx : Fin 8 → Fin 5 := ![0, 2, 3, 4, 0, 2, 3, 4]
+    let Q : Matrix (Fin 5) (Fin 8) ℝ := Matrix.of fun a c => if a = colIdx c then 1 else 0
+    let R_mat : Matrix (Fin 8) (Fin 8) ℝ := Matrix.of fun r c => if r.1 + 4 = c.1 then 1 else 0
+    let T_under : Matrix (Fin 8) (Fin 6) ℝ :=
+      Matrix.of fun r c =>
+        if r.1 = c.1 then A (colIdx ⟨c.1, by omega⟩) (colIdx ⟨c.1, by omega⟩)
+        else if r.1 = c.1 + 2 then h
+        else if c.1 = r.1 + 2 then h
+        else 0
+    let U_plus := stackedLift 4 Q R_mat
+    let U := U_plus * prefixIncl (by omega : 6 ≤ 8)
+    let E := coreMatrix 4 A * U - U_plus * T_under
+    Eᵀ * E = Matrix.of fun i j : Fin 6 =>
+      if (i.1 = 0 ∧ j.1 = 0) ∨ (i.1 = 1 ∧ j.1 = 1) then h ^ 2
+      else if (i.1 = 0 ∧ j.1 = 4) ∨ (i.1 = 4 ∧ j.1 = 0) ∨
+              (i.1 = 1 ∧ j.1 = 5) ∨ (i.1 = 5 ∧ j.1 = 1) then h ^ 2
+      else if (i.1 = 2 ∧ j.1 = 2) ∨ (i.1 = 3 ∧ j.1 = 3) ∨
+              (i.1 = 4 ∧ j.1 = 4) ∨ (i.1 = 5 ∧ j.1 = 5) then 2 * h ^ 2
+      else 0 := by
+  intro A colIdx Q R_mat T_under U_plus U E
+  have hR2 : R_mat ^ 2 = 0 := by
+    rw [sq]; ext i j; fin_cases i <;> fin_cases j <;>
+      simp [R_mat, Matrix.mul_apply, Fin.sum_univ_eight]
+  have hR3 : R_mat ^ 3 = 0 := by
+    rw [show (3 : ℕ) = 2 + 1 by rfl, pow_add, hR2, Matrix.zero_mul]
+  have hG : paigeGamma 4 R_mat = 1 - R_mat := by
+    unfold paigeGamma
+    rw [Fin.sum_univ_four]
+    have hneg2 : (-R_mat) ^ 2 = 0 := by rw [← neg_one_smul ℝ R_mat, smul_pow, hR2, smul_zero]
+    have hneg3 : (-R_mat) ^ 3 = 0 := by
+      rw [show (3 : ℕ) = 2 + 1 by rfl, pow_add, hneg2, Matrix.zero_mul]
+    have hv3 : ((3 : Fin 4) : ℕ) = 3 := rfl
+    simp only [Fin.isValue, Fin.val_zero, Fin.val_one, Fin.val_two, hv3, pow_zero, pow_one,
+      hneg2, hneg3, add_zero]
+    abel
+  have hK_eq : paigeK 4 R_mat = R_mat := by
+    unfold paigeK; rw [hG]; abel
+  have hQR_entry : ∀ (a : Fin 5) (c : Fin 8),
+      (Q * R_mat) a c = if 4 ≤ c.1 ∧ a = colIdx c then 1 else 0 := by
+    intro a c
+    have hcol4 : ∀ k : Fin 8, k.1 + 4 = c.1 → colIdx k = colIdx c := by
+      intro k hk; fin_cases k <;> fin_cases c <;> simp_all [colIdx]
+    simp only [Matrix.mul_apply, Q, R_mat, Matrix.of_apply]
+    by_cases hc : 4 ≤ c.1
+    · set k0 : Fin 8 := ⟨c.1 - 4, by omega⟩
+      rw [Finset.sum_eq_single k0]
+      · have hk0 : k0.1 + 4 = c.1 := by dsimp only [k0]; omega
+        simp [hk0, hcol4 k0 hk0, hc]
+      · intro k _ hk
+        have hne : k.1 + 4 ≠ c.1 := fun e => hk (Fin.ext (by dsimp only [k0]; omega))
+        simp [hne]
+      · simp
+    · simp only [hc, false_and, ↓reduceIte]
+      refine Finset.sum_eq_zero fun k _ => ?_
+      have hne : k.1 + 4 ≠ c.1 := by omega
+      simp [hne]
+  have hU_plus_entry : ∀ (b : Fin 4) (a : Fin 5) (c : Fin 8),
+      U_plus (b, a) c =
+        if b.1 = 0 then (if c.1 < 4 ∧ a = colIdx c then 1 else 0)
+        else if b.1 = 1 then (if 4 ≤ c.1 ∧ a = colIdx c then 1 else 0)
+        else 0 := by
+    intro b a c
+    have hUp : U_plus (b, a) c = ((Q * (1 - R_mat) * R_mat ^ b.1 : Matrix (Fin 5) (Fin 8) ℝ) a c) := by
+      simp [U_plus, stackedLift, hG, hK_eq]
+    rw [hUp]
+    fin_cases b
+    · simp only [pow_zero, Matrix.mul_one, Matrix.mul_sub, Matrix.sub_apply, hQR_entry, ↓reduceIte]
+      simp only [Q, Matrix.of_apply]
+      by_cases hc : c.1 < 4
+      · have hnot : ¬ (4 ≤ c.1) := by omega
+        simp [hc, hnot]
+      · have hge : 4 ≤ c.1 := by omega
+        simp [hc, hge]
+    · have h1 : Q * (1 - R_mat) * R_mat ^ 1 = Q * R_mat := by
+        rw [pow_one, Matrix.mul_sub, Matrix.mul_one, Matrix.sub_mul, Matrix.mul_assoc,
+          ← sq, hR2, Matrix.mul_zero, sub_zero]
+      rw [h1, hQR_entry]; simp
+    · change ((Q * (1 - R_mat) * R_mat ^ 2 : Matrix (Fin 5) (Fin 8) ℝ) a c) = _
+      rw [hR2, Matrix.mul_zero]; rfl
+    · change ((Q * (1 - R_mat) * R_mat ^ 3 : Matrix (Fin 5) (Fin 8) ℝ) a c) = _
+      rw [hR3, Matrix.mul_zero]; rfl
+  have hE_col : ∀ (c : Fin 6) (b : Fin 4) (a : Fin 5),
+      E (b, a) c =
+        match c.1 with
+        | 0 => if b.1 = 0 ∧ a.1 = 3 then -h else 0
+        | 1 => if b.1 = 0 ∧ a.1 = 4 then -h else 0
+        | 2 => if (b.1 = 0 ∨ b.1 = 1) ∧ a.1 = 0 then -h else 0
+        | 3 => if (b.1 = 0 ∨ b.1 = 1) ∧ a.1 = 2 then -h else 0
+        | 4 => if (b.1 = 0 ∨ b.1 = 1) ∧ a.1 = 3 then -h else 0
+        | _ => if (b.1 = 0 ∨ b.1 = 1) ∧ a.1 = 4 then -h else 0 := by
+    intro c b a
+    have hAU : (coreMatrix 4 A * U) (b, a) c =
+        A a a * U_plus (b, a) ⟨c.1, by omega⟩ := by
+      simp only [Matrix.mul_apply, coreMatrix, U, prefixIncl, Matrix.of_apply, Fintype.sum_prod_type]
+      rw [Finset.sum_eq_single b]
+      · simp only [↓reduceIte]
+        rw [Finset.sum_eq_single a]
+        · congr 1
+          rw [Finset.sum_eq_single (⟨c.1, by omega⟩ : Fin 8)]
+          · simp
+          · intro r _ hr
+            have hne : r.1 ≠ c.1 := fun e => hr (Fin.ext e)
+            simp [hne]
+          · simp
+        · intro a' _ ha'
+          have h0 : A a a' = 0 := by
+            dsimp only [A]; rw [Matrix.diagonal_apply_ne _ (Ne.symm ha')]
+          simp [h0]
+        · simp
+      · intro b' _ hb'
+        refine Finset.sum_eq_zero fun a' _ => by simp [Ne.symm hb']
+      · simp
+    have hE_simp : E (b, a) c =
+        A a a * U_plus (b, a) ⟨c.1, by omega⟩ - ∑ r : Fin 8, U_plus (b, a) r * T_under r c := by
+      dsimp only [E]; rw [Matrix.sub_apply, hAU, Matrix.mul_apply]
+    have hdiag_cancel : A a a * U_plus (b, a) ⟨c.1, by omega⟩ =
+        U_plus (b, a) ⟨c.1, by omega⟩ * A (colIdx ⟨c.1, by omega⟩) (colIdx ⟨c.1, by omega⟩) := by
+      rw [hU_plus_entry]
+      by_cases ha : a = colIdx ⟨c.1, by omega⟩
+      · rw [ha]; ring
+      · simp [ha]
+    have hsum_T : ∑ r : Fin 8, U_plus (b, a) r * T_under r c =
+        U_plus (b, a) ⟨c.1, by omega⟩ * A (colIdx ⟨c.1, by omega⟩) (colIdx ⟨c.1, by omega⟩) +
+        U_plus (b, a) ⟨c.1 + 2, by omega⟩ * h +
+        if hc2 : 2 ≤ c.1 then U_plus (b, a) ⟨c.1 - 2, by omega⟩ * h else 0 := by
+      have hT_split : ∀ r : Fin 8,
+          U_plus (b, a) r * T_under r c =
+            (if r.1 = c.1 then U_plus (b, a) r * A (colIdx ⟨c.1, by omega⟩) (colIdx ⟨c.1, by omega⟩) else 0) +
+            (if r.1 = c.1 + 2 then U_plus (b, a) r * h else 0) +
+            (if c.1 = r.1 + 2 then U_plus (b, a) r * h else 0) := fun r => by
+        dsimp only [T_under]; rw [Matrix.of_apply]
+        split_ifs <;> first | omega | ring
+      simp_rw [hT_split, Finset.sum_add_distrib]
+      have s1 : ∑ r : Fin 8,
+          (if r.1 = c.1 then U_plus (b, a) r * A (colIdx ⟨c.1, by omega⟩) (colIdx ⟨c.1, by omega⟩) else 0) =
+          U_plus (b, a) ⟨c.1, by omega⟩ * A (colIdx ⟨c.1, by omega⟩) (colIdx ⟨c.1, by omega⟩) := by
+        rw [Finset.sum_eq_single ⟨c.1, by omega⟩]
+        · simp
+        · intro r _ hr
+          have hne : r.1 ≠ c.1 := fun e => hr (Fin.ext e)
+          simp only [hne, ↓reduceIte]
+        · simp
+      have s2 : ∑ r : Fin 8, (if r.1 = c.1 + 2 then U_plus (b, a) r * h else 0) =
+          U_plus (b, a) ⟨c.1 + 2, by omega⟩ * h := by
+        rw [Finset.sum_eq_single ⟨c.1 + 2, by omega⟩]
+        · simp
+        · intro r _ hr
+          have hne : r.1 ≠ c.1 + 2 := fun e => hr (Fin.ext e)
+          simp only [hne, ↓reduceIte]
+        · simp
+      have s3 : ∑ r : Fin 8, (if c.1 = r.1 + 2 then U_plus (b, a) r * h else 0) =
+          if hc2 : 2 ≤ c.1 then U_plus (b, a) ⟨c.1 - 2, by omega⟩ * h else 0 := by
+        by_cases hc2 : 2 ≤ c.1
+        · simp only [hc2, ↓reduceDIte]
+          rw [Finset.sum_eq_single ⟨c.1 - 2, by omega⟩]
+          · split_ifs
+            · rfl
+            · dsimp at *; omega
+          · intro r _ hr
+            have hne : c.1 ≠ r.1 + 2 := fun e => hr (Fin.ext (show r.1 = c.1 - 2 by omega))
+            simp only [hne, ↓reduceIte]
+          · simp
+        · simp only [hc2, ↓reduceDIte]
+          refine Finset.sum_eq_zero fun r _ => ?_
+          have hne : c.1 ≠ r.1 + 2 := by omega
+          simp only [hne, ↓reduceIte]
+      rw [s1, s2, s3]
+    rw [hE_simp, hdiag_cancel, hsum_T]
+    have hE_clean : U_plus (b, a) ⟨c.1, by omega⟩ * A (colIdx ⟨c.1, by omega⟩) (colIdx ⟨c.1, by omega⟩) -
+        (U_plus (b, a) ⟨c.1, by omega⟩ * A (colIdx ⟨c.1, by omega⟩) (colIdx ⟨c.1, by omega⟩) +
+          U_plus (b, a) ⟨c.1 + 2, by omega⟩ * h +
+          if hc2 : 2 ≤ c.1 then U_plus (b, a) ⟨c.1 - 2, by omega⟩ * h else 0) =
+        -(U_plus (b, a) ⟨c.1 + 2, by omega⟩ * h) -
+        (if hc2 : 2 ≤ c.1 then U_plus (b, a) ⟨c.1 - 2, by omega⟩ * h else 0) := by ring
+    rw [hE_clean]
+    fin_cases b
+    · fin_cases c <;> simp [hU_plus_entry, colIdx] <;> fin_cases a <;> simp
+    · fin_cases c <;> simp [hU_plus_entry, colIdx] <;> fin_cases a <;> simp
+    · fin_cases c <;> simp [hU_plus_entry]
+    · fin_cases c <;> simp [hU_plus_entry]
+  ext i j
+  rw [Matrix.mul_apply, Fintype.sum_prod_type]
+  simp only [Matrix.transpose_apply, Matrix.of_apply, hE_col]
+  fin_cases i <;> fin_cases j <;>
+    simp [Fin.sum_univ_four, Fin.sum_univ_five] <;> ring
+
+/-- **Section 8 Open Problem 1 — `q = 1` tail obstruction (p. 18)**:
+For `A = diag(1, 1, 3, 3, 3)`, `k = j = 3`, block widths `(2, 2, 2, 2)` (`M = 8`, `M_k = 6`),
+`V_1 = V_3 = [e_1, e_3]`, `V_2 = V_4 = [e_4, e_5]`, `T_{aa} = V_aᵀ A V_a`, `B_a = h I_2` (`h > 0`):
+1. `Qᵀ Q = 1 + R + Rᵀ` with `R^2 = 0` (`K = R`),
+2. `‖E‖ = h * (1 + √5) / 2` (exact `α_opt`),
+3. The antisymmetric unit vector `y = (e_0 - e_4) / √2 ∈ ℝ^6` is an EXACT Ritz eigenvector
+   of `T_3` with eigenvalue `1` (`T_3 *ᵥ y = 1 • y`), has **zero physical image** (`Q_3 *ᵥ y = 0`),
+   and obeys **`‖K_3 *ᵥ y‖ = 1 / √2`** (forcing `τ_1 ≥ 1 / √2` while `α_opt = h (1 + √5) / 2 → 0`). -/
+theorem example_sec8_tail_obstruction (h : ℝ) (hh : 0 < h) :
+    let A : Matrix (Fin 5) (Fin 5) ℝ := Matrix.diagonal ![1, 1, 3, 3, 3]
+    let colIdx : Fin 8 → Fin 5 := ![0, 2, 3, 4, 0, 2, 3, 4]
+    let Q : Matrix (Fin 5) (Fin 8) ℝ := Matrix.of fun a c => if a = colIdx c then 1 else 0
+    let R_mat : Matrix (Fin 8) (Fin 8) ℝ := Matrix.of fun r c => if r.1 + 4 = c.1 then 1 else 0
+    let T_under : Matrix (Fin 8) (Fin 6) ℝ :=
+      Matrix.of fun r c =>
+        if r.1 = c.1 then A (colIdx ⟨c.1, by omega⟩) (colIdx ⟨c.1, by omega⟩)
+        else if r.1 = c.1 + 2 then h
+        else if c.1 = r.1 + 2 then h
+        else 0
+    let U_plus := stackedLift 4 Q R_mat
+    let U := U_plus * prefixIncl (by omega : 6 ≤ 8)
+    let E := coreMatrix 4 A * U - U_plus * T_under
+    let T_3 : Matrix (Fin 6) (Fin 6) ℝ := (prefixIncl (by omega : 6 ≤ 8))ᵀ * T_under
+    let Q_3 : Matrix (Fin 5) (Fin 6) ℝ := Q * prefixIncl (by omega : 6 ≤ 8)
+    let K_3 : Matrix (Fin 6) (Fin 6) ℝ :=
+      (prefixIncl (by omega : 6 ≤ 8))ᵀ * paigeK 4 R_mat * prefixIncl (by omega : 6 ≤ 8)
+    let y : Fin 6 → ℝ := fun i =>
+      if i.1 = 0 then 1 / Real.sqrt 2 else if i.1 = 4 then -(1 / Real.sqrt 2) else 0
+    Qᵀ * Q = 1 + R_mat + R_matᵀ ∧
+    R_mat ^ 4 = 0 ∧
+    y ⬝ᵥ y = 1 ∧
+    T_3 *ᵥ y = (1 : ℝ) • y ∧
+    Q_3 *ᵥ y = 0 ∧
+    ‖WithLp.toLp 2 (K_3 *ᵥ y)‖ = 1 / Real.sqrt 2 ∧
+    ‖E‖ = h * (1 + Real.sqrt 5) / 2 := by
+  intro A colIdx Q R_mat T_under U_plus U E T_3 Q_3 K_3 y
+  have hsq2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+  have hsq5 : Real.sqrt 5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
+  have hGram : Qᵀ * Q = 1 + R_mat + R_matᵀ := by
+    ext i j; fin_cases i <;> fin_cases j <;>
+      simp [Q, colIdx, R_mat, Matrix.mul_apply]
+  have hR2 : R_mat ^ 2 = 0 := by
+    rw [sq]; ext i j; fin_cases i <;> fin_cases j <;>
+      simp [R_mat, Matrix.mul_apply, Fin.sum_univ_eight]
+  have hR3 : R_mat ^ 3 = 0 := by
+    rw [show (3 : ℕ) = 2 + 1 by rfl, pow_add, hR2, Matrix.zero_mul]
+  have hR4 : R_mat ^ 4 = 0 := by
+    rw [show (4 : ℕ) = 2 + 2 by rfl, pow_add, hR2, Matrix.zero_mul]
+  have hG : paigeGamma 4 R_mat = 1 - R_mat := by
+    unfold paigeGamma
+    rw [Fin.sum_univ_four]
+    have hneg2 : (-R_mat) ^ 2 = 0 := by rw [← neg_one_smul ℝ R_mat, smul_pow, hR2, smul_zero]
+    have hneg3 : (-R_mat) ^ 3 = 0 := by
+      rw [show (3 : ℕ) = 2 + 1 by rfl, pow_add, hneg2, Matrix.zero_mul]
+    have hv3 : ((3 : Fin 4) : ℕ) = 3 := rfl
+    simp only [Fin.isValue, Fin.val_zero, Fin.val_one, Fin.val_two, hv3, pow_zero, pow_one,
+      hneg2, hneg3, add_zero]
+    abel
+  have hK_eq : paigeK 4 R_mat = R_mat := by
+    unfold paigeK; rw [hG]; abel
+  have hy1 : y ⬝ᵥ y = 1 := by
+    simp only [dotProduct, y, Fin.sum_univ_six]; norm_num; field_simp; linarith [hsq2]
+  have hTy : T_3 *ᵥ y = (1 : ℝ) • y := by
+    ext i; fin_cases i <;>
+      simp [T_3, T_under, prefixIncl, A, colIdx, y, Matrix.mulVec, dotProduct, Matrix.mul_apply,
+        Fin.sum_univ_six, Fin.sum_univ_eight]
+  have hQy : Q_3 *ᵥ y = 0 := by
+    ext a; fin_cases a <;>
+      simp [Q_3, Q, prefixIncl, colIdx, y, Matrix.mulVec, dotProduct, Matrix.mul_apply,
+        Fin.sum_univ_six, Fin.sum_univ_eight]
+  have hKy_norm : ‖WithLp.toLp 2 (K_3 *ᵥ y)‖ = 1 / Real.sqrt 2 := by
+    have hvec : ∀ i : Fin 6, (K_3 *ᵥ y) i = if i.1 = 0 then -(1 / Real.sqrt 2) else 0 := by
+      intro i; fin_cases i <;>
+        simp [K_3, hK_eq, R_mat, prefixIncl, y, Matrix.mulVec, dotProduct, Matrix.mul_apply,
+          Fin.sum_univ_six, Fin.sum_univ_eight]
+    have hsq : ‖WithLp.toLp 2 (K_3 *ᵥ y)‖ ^ 2 = (1 / Real.sqrt 2) ^ 2 := by
+      rw [norm_toLp_sq, dotProduct_self_eq_sum_sq, Fin.sum_univ_six]
+      simp [hvec]
+    exact (sq_eq_sq₀ (norm_nonneg _) (by positivity)).mp hsq
+  -- Compute `Eᵀ * E = h² * [[1,0,0,0,1,0],[0,1,0,0,0,1],[0,0,2,0,0,0],[0,0,0,2,0,0],[1,0,0,0,2,0],[0,1,0,0,0,2]]`
+  have hETE : Eᵀ * E = Matrix.of fun i j : Fin 6 =>
+      if (i.1 = 0 ∧ j.1 = 0) ∨ (i.1 = 1 ∧ j.1 = 1) then h ^ 2
+      else if (i.1 = 0 ∧ j.1 = 4) ∨ (i.1 = 4 ∧ j.1 = 0) ∨
+              (i.1 = 1 ∧ j.1 = 5) ∨ (i.1 = 5 ∧ j.1 = 1) then h ^ 2
+      else if (i.1 = 2 ∧ j.1 = 2) ∨ (i.1 = 3 ∧ j.1 = 3) ∨
+              (i.1 = 4 ∧ j.1 = 4) ∨ (i.1 = 5 ∧ j.1 = 5) then 2 * h ^ 2
+      else 0 := example_sec8_tail_ETE h
+  set φ_val : ℝ := (1 + Real.sqrt 5) / 2
+  have hφ_pos : 0 < φ_val := by dsimp only [φ_val]; positivity
+  have hφ_sq : φ_val ^ 2 = (3 + Real.sqrt 5) / 2 := by
+    dsimp only [φ_val]; nlinarith [hsq5]
+  have hEnorm : ‖E‖ = h * (1 + Real.sqrt 5) / 2 := by
+    have hphi_eq : h * (1 + Real.sqrt 5) / 2 = h * φ_val := by dsimp only [φ_val]; ring
+    rw [hphi_eq]
+    have hphi_id : φ_val ^ 2 = φ_val + 1 := by dsimp only [φ_val]; nlinarith [hsq5]
+    have hphi_inv : φ_val * (φ_val - 1) = 1 := by nlinarith [hphi_id]
+    have hquad2 : ∀ u v : ℝ, u ^ 2 + 2 * u * v + 2 * v ^ 2 ≤ φ_val ^ 2 * (u ^ 2 + v ^ 2) := by
+      intro u v
+      have hmul : φ_val * (φ_val ^ 2 * (u ^ 2 + v ^ 2) - (u ^ 2 + 2 * u * v + 2 * v ^ 2)) =
+          (φ_val * u - v) ^ 2 := by
+        calc φ_val * (φ_val ^ 2 * (u ^ 2 + v ^ 2) - (u ^ 2 + 2 * u * v + 2 * v ^ 2))
+            = φ_val * ((φ_val ^ 2 - 1) * u ^ 2 - 2 * u * v + (φ_val ^ 2 - 2) * v ^ 2) := by ring
+          _ = φ_val * (φ_val * u ^ 2 - 2 * u * v + (φ_val - 1) * v ^ 2) := by
+              rw [hphi_id]; ring
+          _ = φ_val ^ 2 * u ^ 2 - 2 * φ_val * u * v + (φ_val * (φ_val - 1)) * v ^ 2 := by ring
+          _ = (φ_val * u - v) ^ 2 := by rw [hphi_inv]; ring
+      have hnn : 0 ≤ φ_val * (φ_val ^ 2 * (u ^ 2 + v ^ 2) - (u ^ 2 + 2 * u * v + 2 * v ^ 2)) := by
+        rw [hmul]; exact sq_nonneg _
+      nlinarith [hφ_pos]
+    have hETE_quad : ∀ x : Fin 6 → ℝ, x ⬝ᵥ ((Eᵀ * E) *ᵥ x) =
+        h ^ 2 * (((x 0) ^ 2 + 2 * (x 0) * (x 4) + 2 * (x 4) ^ 2) +
+          ((x 1) ^ 2 + 2 * (x 1) * (x 5) + 2 * (x 5) ^ 2) + 2 * (x 2) ^ 2 + 2 * (x 3) ^ 2) := by
+      intro x; rw [hETE]; simp [dotProduct, Matrix.mulVec, Fin.sum_univ_six]; ring
+    apply le_antisymm
+    · rw [l2_opNorm_le_iff_dotProduct (mul_nonneg hh.le hφ_pos.le)]
+      intro x
+      rw [dotProduct_mulVec_self, hETE_quad x]
+      have h04 := hquad2 (x 0) (x 4)
+      have h15 := hquad2 (x 1) (x 5)
+      have h2_le : 2 ≤ φ_val ^ 2 := by
+        have hgt : (2 : ℝ) < Real.sqrt 5 := by
+          have : (2 : ℝ) ^ 2 < Real.sqrt 5 ^ 2 := by rw [hsq5]; norm_num
+          nlinarith [Real.sqrt_nonneg 5]
+        dsimp only [φ_val]; nlinarith [hsq5]
+      have h22 : 2 * (x 2) ^ 2 ≤ φ_val ^ 2 * (x 2) ^ 2 := mul_le_mul_of_nonneg_right h2_le (sq_nonneg _)
+      have h33 : 2 * (x 3) ^ 2 ≤ φ_val ^ 2 * (x 3) ^ 2 := mul_le_mul_of_nonneg_right h2_le (sq_nonneg _)
+      have htot : ((x 0) ^ 2 + 2 * (x 0) * (x 4) + 2 * (x 4) ^ 2) +
+          ((x 1) ^ 2 + 2 * (x 1) * (x 5) + 2 * (x 5) ^ 2) + 2 * (x 2) ^ 2 + 2 * (x 3) ^ 2 ≤
+          φ_val ^ 2 * ((x 0) ^ 2 + (x 1) ^ 2 + (x 2) ^ 2 + (x 3) ^ 2 + (x 4) ^ 2 + (x 5) ^ 2) := by
+        linarith
+      have hmul_h := mul_le_mul_of_nonneg_left htot (sq_nonneg h)
+      have hxdot : x ⬝ᵥ x = (x 0) ^ 2 + (x 1) ^ 2 + (x 2) ^ 2 + (x 3) ^ 2 + (x 4) ^ 2 + (x 5) ^ 2 := by
+        simp only [dotProduct, Fin.sum_univ_six]; ring
+      rw [hxdot]
+      calc h ^ 2 * (((x 0) ^ 2 + 2 * (x 0) * (x 4) + 2 * (x 4) ^ 2) +
+              ((x 1) ^ 2 + 2 * (x 1) * (x 5) + 2 * (x 5) ^ 2) + 2 * (x 2) ^ 2 + 2 * (x 3) ^ 2)
+          ≤ h ^ 2 * (φ_val ^ 2 * ((x 0) ^ 2 + (x 1) ^ 2 + (x 2) ^ 2 + (x 3) ^ 2 + (x 4) ^ 2 + (x 5) ^ 2)) := hmul_h
+        _ = (h * φ_val) ^ 2 * ((x 0) ^ 2 + (x 1) ^ 2 + (x 2) ^ 2 + (x 3) ^ 2 + (x 4) ^ 2 + (x 5) ^ 2) := by ring
+    · -- Lower bound achieved at `x = (1, 0, 0, 0, φ_val, 0)`!
+      set w : Fin 6 → ℝ := ![1, 0, 0, 0, φ_val, 0]
+      have hle := (l2_opNorm_le_iff_dotProduct (norm_nonneg E)).mp le_rfl w
+      rw [dotProduct_mulVec_self, hETE_quad w] at hle
+      have hw_dot : w ⬝ᵥ w = 1 + φ_val ^ 2 := by
+        simp only [dotProduct, Fin.sum_univ_six, w, Matrix.cons_val_zero, Matrix.cons_val_one,
+          Matrix.cons_val]; ring
+      have hw_lhs : h ^ 2 * (((w 0) ^ 2 + 2 * (w 0) * (w 4) + 2 * (w 4) ^ 2) +
+            ((w 1) ^ 2 + 2 * (w 1) * (w 5) + 2 * (w 5) ^ 2) + 2 * (w 2) ^ 2 + 2 * (w 3) ^ 2) =
+          (h * φ_val) ^ 2 * (1 + φ_val ^ 2) := by
+        simp only [w, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+        linear_combination -(h ^ 2 * (φ_val ^ 2 + φ_val + 1)) * hphi_id
+      rw [hw_lhs, hw_dot] at hle
+      have hpos : 0 < 1 + φ_val ^ 2 := by positivity
+      have hsq : (h * φ_val) ^ 2 ≤ ‖E‖ ^ 2 := le_of_mul_le_mul_right hle hpos
+      exact le_of_sq_le_sq hsq (norm_nonneg E)
+  exact ⟨hGram, hR4, hy1, hTy, hQy, hKy_norm, hEnorm⟩
+
+end ExampleSec8TailObstruction
+
+section ExampleSec8TighterLifts
+
+/-- **Section 8 Open Problem 3(a) — Fixed-start & fixed-observation tighter lift (p. 18)**:
+For `A = [[0, 1, 1], [1, 0, 0], [1, 0, 0]]`, `q_1 = e_0`, `q_2 = e_1`, `T_1 = [0]`, `β_1 = 1`:
+1. The fixed stacked lift `Φ_opt` has **`α_opt = ‖E‖ = 1`**,
+2. Keeping BOTH `φ_1 = (e_0, 0)` and `D_opt` fixed and setting `w = (e_1 + e_2) / √2`,
+   `φ_2 = ((e_1 + w)/2, (e_1 - w)/2)` produces an admissible `LiftedRealization` attaining
+   **`α = √(2 - √2) < 1 = α_opt`**! -/
+theorem example_sec8_fixed_start_tighter :
+    let A : Matrix (Fin 3) (Fin 3) ℝ := !![0, 1, 1; 1, 0, 0; 1, 0, 0]
+    let T_under : Matrix (Fin 2) (Fin 1) ℝ := tridiagUnder (fun _ => 0) (fun _ => 1)
+    let Q : Matrix (Fin 3) (Fin 2) ℝ := !![1, 0; 0, 1; 0, 0]
+    let R_mat : Matrix (Fin 2) (Fin 2) ℝ := 0
+    let U_plus := stackedLift 2 Q R_mat
+    let U := U_plus * prefixIncl (Nat.le_succ 1)
+    let E := coreMatrix 2 A * U - U_plus * T_under
+    ‖E‖ = 1 ∧
+    Real.sqrt (2 - Real.sqrt 2) < 1 ∧
+    ∃ (sd : SpectralData A)
+      (real_alt : LiftedRealization (Nat.le_succ 1) sd T_under Q (Real.sqrt (2 - Real.sqrt 2))),
+      real_alt.D = Real.sqrt 2 • ((sheetEmbed 2 3).comp (matCLM (diagIsometry 2 3))).adjoint ∧
+      real_alt.Φ_plus (stdBasisVec 0) = (sheetEmbed 2 3).comp (matCLM U_plus) (stdBasisVec 0) := by
+  intro A T_under Q R_mat U_plus U E
+  have hsq2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+  have hUp_eq : U_plus = Matrix.of fun (p : Fin 2 × Fin 3) j => if p.1.1 = 0 then Q p.2 j else 0 :=
+    stackedLift_zero_R (by norm_num : 0 < 2) Q
+  have hEnorm : ‖E‖ = 1 := by
+    rw [l2_opNorm_col_one E]
+    have hsum : ∑ p : Fin 2 × Fin 3, (E p 0) ^ 2 = 1 := by
+      rw [Fintype.sum_prod_type]
+      simp [Fintype.sum_prod_type, Fin.sum_univ_two, Fin.sum_univ_three, E, U, hUp_eq, coreMatrix,
+        prefixIncl, T_under, tridiagUnder, A, Q, Matrix.mul_apply]
+    rw [hsum, Real.sqrt_one]
+  have hlt1 : Real.sqrt (2 - Real.sqrt 2) < 1 := by
+    have hgt1 : (1 : ℝ) < Real.sqrt 2 := by
+      have : (1 : ℝ) ^ 2 < Real.sqrt 2 ^ 2 := by rw [hsq2]; norm_num
+      nlinarith [Real.sqrt_nonneg 2]
+    have hlt2 : Real.sqrt 2 < 2 := by
+      have : Real.sqrt 2 ^ 2 < (2 : ℝ) ^ 2 := by rw [hsq2]; norm_num
+      nlinarith [Real.sqrt_nonneg 2]
+    have hlt : 2 - Real.sqrt 2 < 1 ^ 2 := by linarith
+    calc Real.sqrt (2 - Real.sqrt 2) < Real.sqrt (1 ^ 2) := Real.sqrt_lt_sqrt (by linarith) hlt
+      _ = 1 := by simp
+  have hA_herm : A.IsHermitian := by
+    rw [Matrix.IsHermitian, conjTranspose_eq_transpose_real]
+    ext i j; fin_cases i <;> fin_cases j <;> simp [A]
+  set sd : SpectralData A := SpectralData.ofHermitian (by norm_num : 0 < 3) hA_herm
+  set s := 1 / Real.sqrt 2
+  have hs_sq : s ^ 2 = 1 / 2 := by dsimp only [s]; rw [div_pow, one_pow, hsq2]
+  set U_alt : Matrix (Fin 2 × Fin 3) (Fin 2) ℝ :=
+    Matrix.of fun p j =>
+      match p.1.1, p.2.1, j.1 with
+      | 0, 0, 0 => 1
+      | 0, 1, 1 => (1 + s) / 2
+      | 0, 2, 1 => s / 2
+      | 1, 1, 1 => (1 - s) / 2
+      | 1, 2, 1 => -(s / 2)
+      | _, _, _ => 0
+  have hU_alt_iso : U_altᵀ * U_alt = 1 := by
+    ext i j; fin_cases i <;> fin_cases j <;>
+      simp [U_alt, Matrix.mul_apply, Function.swap, Fintype.sum_prod_type, Fin.sum_univ_two,
+        Fin.sum_univ_three]
+    nlinarith [hs_sq]
+  have hU_alt_recov : blockSumMap 2 3 * U_alt = Q := by
+    ext i j; fin_cases i <;> fin_cases j <;>
+      simp [U_alt, blockSumMap, Q, Matrix.mul_apply, Fintype.sum_prod_type, Fin.sum_univ_two]
+    ring
+  have hE_alt_norm : ‖coreMatrix 2 A * (U_alt * prefixIncl (Nat.le_succ 1)) - U_alt * T_under‖ =
+      Real.sqrt (2 - Real.sqrt 2) := by
+    rw [l2_opNorm_col_one]
+    congr 1
+    rw [Fintype.sum_prod_type]
+    simp only [Fin.sum_univ_two, Fin.sum_univ_three, coreMatrix, A, U_alt, prefixIncl, T_under,
+      tridiagUnder, Matrix.sub_apply, Matrix.mul_apply, Matrix.of_apply, Fintype.sum_prod_type]
+    have hs2 : 2 * s = Real.sqrt 2 := by
+      dsimp only [s]; field_simp [(Real.sqrt_pos.mpr (by norm_num : (0 : ℝ) < 2)).ne']; linarith [hsq2]
+    norm_num; nlinarith [hs_sq, hs2]
+  have hTk : ((prefixIncl (Nat.le_succ 1))ᵀ * T_under).IsHermitian := by
+    rw [Matrix.IsHermitian, conjTranspose_eq_transpose_real]; ext i j; fin_cases i; fin_cases j; rfl
+  obtain ⟨real_alt, hΦ_alt, hD_alt⟩ :=
+    liftedRealization_of_frame (by norm_num : 0 < 2) (Nat.le_succ 1) sd hTk U_alt hU_alt_iso hU_alt_recov
+  have hstart : (sheetEmbed 2 3).comp (matCLM U_alt) (stdBasisVec 0) =
+      (sheetEmbed 2 3).comp (matCLM U_plus) (stdBasisVec 0) := by
+    change sheetEmbed 2 3 (matCLM U_alt (stdBasisVec 0)) =
+      sheetEmbed 2 3 (matCLM U_plus (stdBasisVec 0))
+    congr 1
+    ext p
+    rcases p with ⟨b, a⟩
+    fin_cases b <;> fin_cases a <;>
+      simp [matCLM_apply, stdBasisVec, U_alt, hUp_eq, Q, Function.swap]
+  obtain ⟨real_c, hΦ_c, hD_c⟩ := liftedRealization_cast hE_alt_norm real_alt
+  refine ⟨hEnorm, hlt1, sd, real_c, ?_, ?_⟩
+  · rw [hD_c, hD_alt]; norm_num
+  · rw [hΦ_c, hΦ_alt, hstart]
+
+private def hiddenAltFrame (p_a p_b : ℝ) : Matrix (Fin 2 × Fin 2) (Fin 2) ℝ :=
+  Matrix.of fun p j =>
+    match p.1.1, p.2.1, j.1 with
+    | 0, 0, 0 => 1 / 2 + p_a
+    | 0, 1, 0 => p_b
+    | 1, 0, 0 => 1 / 2 - p_a
+    | 1, 1, 0 => -p_b
+    | 0, 0, 1 => -p_b
+    | 0, 1, 1 => 1 / 2 + p_a
+    | 1, 0, 1 => p_b
+    | 1, 1, 1 => 1 / 2 - p_a
+    | _, _, _ => 0
+
+private lemma hiddenAltFrame_props (p_a p_b : ℝ) (hsum_sq : p_a ^ 2 + p_b ^ 2 = 1 / 4) :
+    let A : Matrix (Fin 2) (Fin 2) ℝ := Matrix.diagonal ![0, 1]
+    let T_under : Matrix (Fin 2) (Fin 1) ℝ := tridiagUnder (fun _ => 0) (fun _ => 1)
+    let U_alt := hiddenAltFrame p_a p_b
+    U_altᵀ * U_alt = 1 ∧
+    blockSumMap 2 2 * U_alt = (1 : Matrix (Fin 2) (Fin 2) ℝ) ∧
+    ∑ p : Fin 2 × Fin 2,
+      ((coreMatrix 2 A * (U_alt * prefixIncl (Nat.le_succ 1)) - U_alt * T_under) p 0) ^ 2 =
+      4 * p_b ^ 2 + 2 * p_a ^ 2 + 1 / 2 - 4 * (p_a * p_b) := by
+  intro A T_under U_alt
+  refine ⟨?_, ?_, ?_⟩
+  · ext i j; fin_cases i <;> fin_cases j <;>
+      simp [U_alt, hiddenAltFrame, Matrix.mul_apply, Function.swap, Fintype.sum_prod_type,
+        Fin.sum_univ_two] <;> nlinarith [hsum_sq]
+  · ext i j; fin_cases i <;> fin_cases j <;>
+      simp [U_alt, hiddenAltFrame, blockSumMap, Matrix.mul_apply, Fintype.sum_prod_type,
+        Fin.sum_univ_two] <;> ring
+  · rw [Fintype.sum_prod_type]
+    simp [Fin.sum_univ_two, Fintype.sum_prod_type, coreMatrix, A, U_alt, hiddenAltFrame,
+      prefixIncl, T_under, tridiagUnder, Matrix.mul_apply]
+    ring
+
+/-- **Section 8 Open Problem 3(b) — `N = 2` hidden-start tighter lift (p. 18)**:
+For `A = diag(0, 1)`, `Q = I_2`, `T_1 = [0]`, `β_1 = 1`:
+1. The fixed stacked lift `Φ_opt` has **`α_opt = ‖E‖ = 1`**,
+2. Varying the hidden antisymmetric component of `φ_1` at fixed `D_opt` produces an admissible
+   `LiftedRealization` attaining **`α = √((5 - √5) / 4) < 1 = α_opt`**! -/
+theorem example_sec8_hidden_start_tighter :
+    let A : Matrix (Fin 2) (Fin 2) ℝ := Matrix.diagonal ![0, 1]
+    let T_under : Matrix (Fin 2) (Fin 1) ℝ := tridiagUnder (fun _ => 0) (fun _ => 1)
+    let Q : Matrix (Fin 2) (Fin 2) ℝ := 1
+    let R_mat : Matrix (Fin 2) (Fin 2) ℝ := 0
+    let U_plus := stackedLift 2 Q R_mat
+    let U := U_plus * prefixIncl (Nat.le_succ 1)
+    let E := coreMatrix 2 A * U - U_plus * T_under
+    ‖E‖ = 1 ∧
+    Real.sqrt ((5 - Real.sqrt 5) / 4) < 1 ∧
+    ∃ (sd : SpectralData A)
+      (real_alt : LiftedRealization (Nat.le_succ 1) sd T_under Q (Real.sqrt ((5 - Real.sqrt 5) / 4))),
+      real_alt.D = Real.sqrt 2 • ((sheetEmbed 2 2).comp (matCLM (diagIsometry 2 2))).adjoint := by
+  intro A T_under Q R_mat U_plus U E
+  have hsq5 : Real.sqrt 5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
+  have hsq2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+  have hUp_eq : U_plus = Matrix.of fun (p : Fin 2 × Fin 2) j => if p.1.1 = 0 then Q p.2 j else 0 :=
+    stackedLift_zero_R (by norm_num : 0 < 2) Q
+  have hEnorm : ‖E‖ = 1 := by
+    rw [l2_opNorm_col_one E]
+    have hsum : ∑ p : Fin 2 × Fin 2, (E p 0) ^ 2 = 1 := by
+      rw [Fintype.sum_prod_type]
+      simp [Fintype.sum_prod_type, Fin.sum_univ_two, E, U, hUp_eq, coreMatrix, prefixIncl, T_under,
+        tridiagUnder, A, Q, Matrix.mul_apply, Matrix.one_apply]
+    rw [hsum, Real.sqrt_one]
+  have hgt1 : (1 : ℝ) < Real.sqrt 5 := by
+    have : (1 : ℝ) ^ 2 < Real.sqrt 5 ^ 2 := by rw [hsq5]; norm_num
+    nlinarith [Real.sqrt_nonneg 5]
+  have hlt3 : Real.sqrt 5 < 3 := by
+    have : Real.sqrt 5 ^ 2 < (3 : ℝ) ^ 2 := by rw [hsq5]; norm_num
+    nlinarith [Real.sqrt_nonneg 5]
+  have hlt1 : Real.sqrt ((5 - Real.sqrt 5) / 4) < 1 := by
+    calc Real.sqrt ((5 - Real.sqrt 5) / 4) < Real.sqrt (1 ^ 2) :=
+          Real.sqrt_lt_sqrt (by linarith) (by linarith)
+      _ = 1 := by simp
+  have hA_herm : A.IsHermitian := by
+    rw [Matrix.IsHermitian, conjTranspose_eq_transpose_real]
+    ext i j; fin_cases i <;> fin_cases j <;> simp [A]
+  set sd : SpectralData A := SpectralData.ofHermitian (by norm_num : 0 < 2) hA_herm
+  -- In standard sheets `z_0 = (u + v)/√2, z_1 = (u - v)/√2`:
+  -- `u_1 = e_0/√2, v_1 = (a_v, b_v)` with `a_v = √((1 + 1/√5)/4), b_v = √((1 - 1/√5)/4)`,
+  -- `u_2 = e_1/√2, v_2 = (-b_v, a_v)`!
+  -- So in sheet coordinates, `p_a := a_v / √2`, `p_b := b_v / √2`:
+  -- `φ_1 = ((1/2 + p_a, p_b), (1/2 - p_a, -p_b))`
+  -- `φ_2 = ((-p_b, 1/2 + p_a), (p_b, 1/2 - p_a))`!
+  set p_a : ℝ := Real.sqrt ((1 + 1 / Real.sqrt 5) / 8)
+  set p_b : ℝ := Real.sqrt ((1 - 1 / Real.sqrt 5) / 8)
+  have hpa_sq : p_a ^ 2 = (1 + 1 / Real.sqrt 5) / 8 := Real.sq_sqrt (by positivity)
+  have hpb_sq : p_b ^ 2 = (1 - 1 / Real.sqrt 5) / 8 :=
+    Real.sq_sqrt (by
+      have : 1 / Real.sqrt 5 ≤ 1 := by rw [div_le_one (by linarith)]; linarith
+      linarith)
+  have hpab : p_a * p_b = 1 / (4 * Real.sqrt 5) := by
+    have hsq : (p_a * p_b) ^ 2 = (1 / (4 * Real.sqrt 5)) ^ 2 := by
+      rw [mul_pow, hpa_sq, hpb_sq, div_pow, one_pow, mul_pow, hsq5]
+      have h5 : (1 / Real.sqrt 5) ^ 2 = 1 / 5 := by rw [div_pow, one_pow, hsq5]
+      calc (1 + 1 / Real.sqrt 5) / 8 * ((1 - 1 / Real.sqrt 5) / 8)
+          = (1 - (1 / Real.sqrt 5) ^ 2) / 64 := by ring
+        _ = (1 - 1 / 5) / 64 := by rw [h5]
+        _ = 1 / (4 ^ 2 * 5) := by norm_num
+    exact (sq_eq_sq₀ (mul_nonneg (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)) (by positivity)).mp hsq
+  set U_alt : Matrix (Fin 2 × Fin 2) (Fin 2) ℝ := hiddenAltFrame p_a p_b
+  obtain ⟨hU_alt_iso, hU_alt_recov, hE_alt_sum⟩ :=
+    hiddenAltFrame_props p_a p_b (by linarith [hpa_sq, hpb_sq])
+  have hE_alt_norm : ‖coreMatrix 2 A * (U_alt * prefixIncl (Nat.le_succ 1)) - U_alt * T_under‖ =
+      Real.sqrt ((5 - Real.sqrt 5) / 4) := by
+    rw [l2_opNorm_col_one, hE_alt_sum]
+    congr 1
+    have hinv5 : 5 / Real.sqrt 5 = Real.sqrt 5 := by
+      field_simp [(Real.sqrt_pos.mpr (by norm_num : (0 : ℝ) < 5)).ne']; exact hsq5.symm
+    rw [hpa_sq, hpb_sq, hpab]
+    have h1 : 4 * ((1 - 1 / Real.sqrt 5) / 8) + 2 * ((1 + 1 / Real.sqrt 5) / 8) + 1 / 2 -
+        4 * (1 / (4 * Real.sqrt 5)) = 5 / 4 - (5 / Real.sqrt 5) / 4 := by
+      field_simp [(Real.sqrt_pos.mpr (by norm_num : (0 : ℝ) < 5)).ne']; ring
+    rw [h1, hinv5]; ring
+  have hTk : ((prefixIncl (Nat.le_succ 1))ᵀ * T_under).IsHermitian := by
+    rw [Matrix.IsHermitian, conjTranspose_eq_transpose_real]; ext i j; fin_cases i; fin_cases j; rfl
+  obtain ⟨real_alt, _, hD_alt⟩ :=
+    liftedRealization_of_frame (by norm_num : 0 < 2) (Nat.le_succ 1) sd hTk U_alt hU_alt_iso hU_alt_recov
+  obtain ⟨real_c, _, hD_c⟩ := liftedRealization_cast hE_alt_norm real_alt
+  refine ⟨hEnorm, hlt1, sd, real_c, ?_⟩
+  rw [hD_c, hD_alt]; norm_num
+
+end ExampleSec8TighterLifts
+
+end
+
+end BackwardError
+
