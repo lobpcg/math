@@ -108,6 +108,7 @@ class TestBackwardErrorBundle(unittest.TestCase):
             if p.is_file()
             and p.name != "SHA256SUMS.txt"
             and "__pycache__" not in p.parts
+            and ".lake" not in p.parts
             and not p.name.endswith((".pyc", ".pyo", ".aux", ".bbl", ".blg", ".log", ".out", ".thm"))
         )
         self.assertEqual(sorted(recorded.keys()), actual_files)

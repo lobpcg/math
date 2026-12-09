@@ -46,6 +46,17 @@ Exact algebraic proofs of every counterexample and sharpness witness in the manu
    - `‖c_C‖ = √2 > 0`, `ε_C = 0`, `τ_1 = 1/√2`, `δ_sheet = 1/2 < 1`,
    - `ρ_cons = 3/2 > 1 = √1` fails Theorem 6.2(iii)'s `ρ_cons < √r` hypothesis even while
      Theorem 5.11's signed bright–uniform overlap bound holds (`⟪ψ_unif, ψ_bright⟫ = 1/√2`).
+9. **Remark 3.2 positive-radius equality & separate-norms control (`example_rem32_separate_norms_control`, pp. 2, 5)**:
+   `A = [[d, 1, 0], [1, 0, 1 + d], [0, 1 + d, 0]]` (`d > 0`), `k = 2`, `Q = I_3`, diagonal `(0, 0)`,
+   subdiagonals `(1, 1)`:
+   - `‖E‖ = ‖G‖ = ‖E_⊥‖ = ‖Δ_0‖ = d > 0` (certifying positive-radius equality `α_opt = ‖Δ_0‖`),
+   - `(‖G‖ + √(‖G‖² + 4‖E_⊥‖²))/2 = ((1 + √5)/2) d > (2 / √3) ‖E‖`, showing separate operator
+     norms break the pointwise `2 / √3` bound.
+10. **Section 8 Open Problem 1 cluster spectrum and gap limit (`example_sec8_tail_obstruction_cluster_gap`, p. 18)**:
+    Exact `6 × 6` orthogonal eigendecomposition of `T_3` for `0 < h < 1 / 4`, yielding cluster
+    `C = {1, 2 - √(1 + 2h²)}`, complement `{3 - √2 h, 3, 2 + √(1 + 2h²), 3 + √2 h}`, exact gap
+    `γ_C = 2 - √2 h`, cluster Frobenius tail lower bound `1 / √2 ≤ ‖K_3 Y_C‖_F`, and
+    `α_opt / γ_C ≤ (4 / 3) h → 0`.
 -/
 
 @[expose] public section
@@ -781,6 +792,294 @@ theorem example_sec8_tail_obstruction (h : ℝ) (hh : 0 < h) :
       exact le_of_sq_le_sq hsq (norm_nonneg E)
   exact ⟨hGram, hR4, hy1, hTy, hQy, hKy_norm, hEnorm⟩
 
+private lemma example_sec8_T3_eigendecomp (h : ℝ) (hh0 : 0 < h) :
+    let T_3 : Matrix (Fin 6) (Fin 6) ℝ :=
+      Matrix.of fun r c =>
+        if r.1 = c.1 then (if r.1 = 0 ∨ r.1 = 4 then 1 else 3)
+        else if r.1 = c.1 + 2 ∨ c.1 = r.1 + 2 then h else 0
+    let s : ℝ := Real.sqrt (1 + 2 * h ^ 2)
+    let θ : Fin 2 → ℝ := ![1, 2 - s]
+    let θ' : Fin 4 → ℝ := ![3 - Real.sqrt 2 * h, 3, 2 + s, 3 + Real.sqrt 2 * h]
+    ∃ (Y_C : Matrix (Fin 6) (Fin 2) ℝ) (Y_perp : Matrix (Fin 6) (Fin 4) ℝ),
+      (∀ r : Fin 6, Y_C r 0 = (![1 / Real.sqrt 2, 0, 0, 0, -(1 / Real.sqrt 2), 0] : Fin 6 → ℝ) r) ∧
+      Y_Cᵀ * Y_C = 1 ∧
+      Y_perpᵀ * Y_perp = 1 ∧
+      Y_C * Y_Cᵀ + Y_perp * Y_perpᵀ = 1 ∧
+      T_3 * Y_C = Y_C * Matrix.diagonal θ ∧
+      T_3 * Y_perp = Y_perp * Matrix.diagonal θ' := by
+  intro T_3 s θ θ'
+  have hsq2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+  have hs2_pos : (0 : ℝ) < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num)
+  have hs_sq : s ^ 2 = 1 + 2 * h ^ 2 := Real.sq_sqrt (by positivity)
+  have hn1_pos : 0 < 2 * h ^ 2 + (1 - s) ^ 2 := by positivity
+  have hm2_pos : 0 < 2 * h ^ 2 + (1 + s) ^ 2 := by positivity
+  set n1 : ℝ := Real.sqrt (2 * h ^ 2 + (1 - s) ^ 2)
+  set m2 : ℝ := Real.sqrt (2 * h ^ 2 + (1 + s) ^ 2)
+  have hn1_sq : n1 ^ 2 = 2 * h ^ 2 + (1 - s) ^ 2 := Real.sq_sqrt hn1_pos.le
+  have hm2_sq : m2 ^ 2 = 2 * h ^ 2 + (1 + s) ^ 2 := Real.sq_sqrt hm2_pos.le
+  have hn1_ne : n1 ≠ 0 := (Real.sqrt_pos.mpr hn1_pos).ne'
+  have hm2_ne : m2 ≠ 0 := (Real.sqrt_pos.mpr hm2_pos).ne'
+  set u0 : Fin 6 → ℝ := ![1 / Real.sqrt 2, 0, 0, 0, -(1 / Real.sqrt 2), 0]
+  set u1 : Fin 6 → ℝ := ![h / n1, 0, (1 - s) / n1, 0, h / n1, 0]
+  set w0 : Fin 6 → ℝ := ![0, 1 / 2, 0, -(Real.sqrt 2 / 2), 0, 1 / 2]
+  set w1 : Fin 6 → ℝ := ![0, 1 / Real.sqrt 2, 0, 0, 0, -(1 / Real.sqrt 2)]
+  set w2 : Fin 6 → ℝ := ![h / m2, 0, (1 + s) / m2, 0, h / m2, 0]
+  set w3 : Fin 6 → ℝ := ![0, 1 / 2, 0, Real.sqrt 2 / 2, 0, 1 / 2]
+  have hu0_u0 : u0 ⬝ᵥ u0 = 1 := by
+    simp [u0, dotProduct, Fin.sum_univ_six]; field_simp [hs2_pos.ne']; linarith [hsq2]
+  have hu1_u1 : u1 ⬝ᵥ u1 = 1 := by
+    simp [u1, dotProduct, Fin.sum_univ_six]; field_simp [hn1_ne]; linear_combination -hn1_sq
+  have hw0_w0 : w0 ⬝ᵥ w0 = 1 := by
+    simp [w0, dotProduct, Fin.sum_univ_six]; linear_combination (1 / 4 : ℝ) * hsq2
+  have hw1_w1 : w1 ⬝ᵥ w1 = 1 := by
+    simp [w1, dotProduct, Fin.sum_univ_six]; field_simp [hs2_pos.ne']; linarith [hsq2]
+  have hw2_w2 : w2 ⬝ᵥ w2 = 1 := by
+    simp [w2, dotProduct, Fin.sum_univ_six]; field_simp [hm2_ne]; linear_combination -hm2_sq
+  have hw3_w3 : w3 ⬝ᵥ w3 = 1 := by
+    simp [w3, dotProduct, Fin.sum_univ_six]; linear_combination (1 / 4 : ℝ) * hsq2
+  have hu0_u1 : u0 ⬝ᵥ u1 = 0 := by simp [u0, u1, dotProduct, Fin.sum_univ_six]
+  have hu0_w2 : u0 ⬝ᵥ w2 = 0 := by simp [u0, w2, dotProduct, Fin.sum_univ_six]
+  have hu1_w2 : u1 ⬝ᵥ w2 = 0 := by
+    simp [u1, w2, dotProduct, Fin.sum_univ_six]; field_simp [hn1_ne, hm2_ne]; linear_combination -hs_sq
+  have hw0_w1 : w0 ⬝ᵥ w1 = 0 := by simp [w0, w1, dotProduct, Fin.sum_univ_six]
+  have hw0_w3 : w0 ⬝ᵥ w3 = 0 := by
+    simp [w0, w3, dotProduct, Fin.sum_univ_six]; linear_combination -(1 / 4 : ℝ) * hsq2
+  have hw1_w3 : w1 ⬝ᵥ w3 = 0 := by simp [w1, w3, dotProduct, Fin.sum_univ_six]
+  have hev_odd : ∀ (a b : Fin 6 → ℝ),
+      (a 1 = 0 ∧ a 3 = 0 ∧ a 5 = 0) → (b 0 = 0 ∧ b 2 = 0 ∧ b 4 = 0) → a ⬝ᵥ b = 0 := by
+    intro a b ha hb
+    simp [dotProduct, Fin.sum_univ_six, ha.1, ha.2.1, ha.2.2, hb.1, hb.2.1, hb.2.2]
+  have he_u0 : u0 1 = 0 ∧ u0 3 = 0 ∧ u0 5 = 0 := by simp [u0]
+  have he_u1 : u1 1 = 0 ∧ u1 3 = 0 ∧ u1 5 = 0 := by simp [u1]
+  have he_w2 : w2 1 = 0 ∧ w2 3 = 0 ∧ w2 5 = 0 := by simp [w2]
+  have ho_w0 : w0 0 = 0 ∧ w0 2 = 0 ∧ w0 4 = 0 := by simp [w0]
+  have ho_w1 : w1 0 = 0 ∧ w1 2 = 0 ∧ w1 4 = 0 := by simp [w1]
+  have ho_w3 : w3 0 = 0 ∧ w3 2 = 0 ∧ w3 4 = 0 := by simp [w3]
+  set Y_C : Matrix (Fin 6) (Fin 2) ℝ := Matrix.of fun r c => if c.1 = 0 then u0 r else u1 r
+  set Y_perp : Matrix (Fin 6) (Fin 4) ℝ := Matrix.of fun r c =>
+    match c.1 with | 0 => w0 r | 1 => w1 r | 2 => w2 r | _ => w3 r
+  set V : Matrix (Fin 6) (Fin 6) ℝ := Matrix.of fun r c =>
+    match c.1 with | 0 => u0 r | 1 => u1 r | 2 => w0 r | 3 => w1 r | 4 => w2 r | _ => w3 r
+  have hVtV : Vᵀ * V = 1 := by
+    ext i j
+    change (fun r => V r i) ⬝ᵥ (fun r => V r j) = (1 : Matrix (Fin 6) (Fin 6) ℝ) i j
+    fin_cases i
+    · fin_cases j
+      · exact hu0_u0
+      · exact hu0_u1
+      · exact hev_odd _ _ he_u0 ho_w0
+      · exact hev_odd _ _ he_u0 ho_w1
+      · exact hu0_w2
+      · exact hev_odd _ _ he_u0 ho_w3
+    · fin_cases j
+      · rw [dotProduct_comm]; exact hu0_u1
+      · exact hu1_u1
+      · exact hev_odd _ _ he_u1 ho_w0
+      · exact hev_odd _ _ he_u1 ho_w1
+      · exact hu1_w2
+      · exact hev_odd _ _ he_u1 ho_w3
+    · fin_cases j
+      · rw [dotProduct_comm]; exact hev_odd _ _ he_u0 ho_w0
+      · rw [dotProduct_comm]; exact hev_odd _ _ he_u1 ho_w0
+      · exact hw0_w0
+      · exact hw0_w1
+      · rw [dotProduct_comm]; exact hev_odd _ _ he_w2 ho_w0
+      · exact hw0_w3
+    · fin_cases j
+      · rw [dotProduct_comm]; exact hev_odd _ _ he_u0 ho_w1
+      · rw [dotProduct_comm]; exact hev_odd _ _ he_u1 ho_w1
+      · rw [dotProduct_comm]; exact hw0_w1
+      · exact hw1_w1
+      · rw [dotProduct_comm]; exact hev_odd _ _ he_w2 ho_w1
+      · exact hw1_w3
+    · fin_cases j
+      · rw [dotProduct_comm]; exact hu0_w2
+      · rw [dotProduct_comm]; exact hu1_w2
+      · exact hev_odd _ _ he_w2 ho_w0
+      · exact hev_odd _ _ he_w2 ho_w1
+      · exact hw2_w2
+      · exact hev_odd _ _ he_w2 ho_w3
+    · fin_cases j
+      · rw [dotProduct_comm]; exact hev_odd _ _ he_u0 ho_w3
+      · rw [dotProduct_comm]; exact hev_odd _ _ he_u1 ho_w3
+      · rw [dotProduct_comm]; exact hw0_w3
+      · rw [dotProduct_comm]; exact hw1_w3
+      · rw [dotProduct_comm]; exact hev_odd _ _ he_w2 ho_w3
+      · exact hw3_w3
+  have hVVt : V * Vᵀ = 1 := mul_eq_one_comm.mp hVtV
+  have hYC_iso : Y_Cᵀ * Y_C = 1 := by
+    ext i j
+    have h := congrFun (congrFun hVtV ⟨i.1, by omega⟩) ⟨j.1, by omega⟩
+    fin_cases i <;> fin_cases j <;> simpa [Y_C, V, Matrix.mul_apply, Matrix.one_apply, Function.swap] using h
+  have hYp_iso : Y_perpᵀ * Y_perp = 1 := by
+    ext i j
+    have h := congrFun (congrFun hVtV ⟨i.1 + 2, by omega⟩) ⟨j.1 + 2, by omega⟩
+    fin_cases i <;> fin_cases j <;> simpa [Y_perp, V, Matrix.mul_apply, Matrix.one_apply, Function.swap] using h
+  have hcomp : Y_C * Y_Cᵀ + Y_perp * Y_perpᵀ = 1 := by
+    rw [← hVVt]; ext r c
+    simp only [Matrix.add_apply, Matrix.mul_apply, Matrix.transpose_apply, Y_C, Y_perp, V,
+      Matrix.of_apply, Fin.sum_univ_two, Fin.sum_univ_four, Fin.sum_univ_six]
+    simp; ring
+  have hTu0 : T_3 *ᵥ u0 = (1 : ℝ) • u0 := by
+    ext r; fin_cases r <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_six, T_3, u0]
+  have hTu1 : T_3 *ᵥ u1 = (2 - s) • u1 := by
+    ext r; fin_cases r <;>
+      simp [Matrix.mulVec, dotProduct, Fin.sum_univ_six, T_3, u1]
+    · field_simp [hn1_ne]; ring
+    · field_simp [hn1_ne]; linear_combination -hs_sq
+    · field_simp [hn1_ne]; ring
+  have hTw0 : T_3 *ᵥ w0 = (3 - Real.sqrt 2 * h) • w0 := by
+    ext r; fin_cases r <;>
+      simp [Matrix.mulVec, dotProduct, Fin.sum_univ_six, T_3, w0]
+    · ring
+    · linear_combination -(h / 2) * hsq2
+    · ring
+  have hTw1 : T_3 *ᵥ w1 = (3 : ℝ) • w1 := by
+    ext r; fin_cases r <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_six, T_3, w1]
+  have hTw2 : T_3 *ᵥ w2 = (2 + s) • w2 := by
+    ext r; fin_cases r <;>
+      simp [Matrix.mulVec, dotProduct, Fin.sum_univ_six, T_3, w2]
+    · field_simp [hm2_ne]; ring
+    · field_simp [hm2_ne]; linear_combination -hs_sq
+    · field_simp [hm2_ne]; ring
+  have hTw3 : T_3 *ᵥ w3 = (3 + Real.sqrt 2 * h) • w3 := by
+    ext r; fin_cases r <;>
+      simp [Matrix.mulVec, dotProduct, Fin.sum_univ_six, T_3, w3]
+    · ring
+    · linear_combination -(h / 2) * hsq2
+    · ring
+  have hTYC : T_3 * Y_C = Y_C * Matrix.diagonal θ := by
+    ext r c
+    rw [Matrix.mul_diagonal]
+    change (T_3 *ᵥ (fun k => Y_C k c)) r = Y_C r c * θ c
+    fin_cases c
+    · simpa [Y_C, θ, mul_comm] using congrFun hTu0 r
+    · simpa [Y_C, θ, mul_comm] using congrFun hTu1 r
+  have hTYp : T_3 * Y_perp = Y_perp * Matrix.diagonal θ' := by
+    ext r c
+    rw [Matrix.mul_diagonal]
+    change (T_3 *ᵥ (fun k => Y_perp k c)) r = Y_perp r c * θ' c
+    fin_cases c
+    · simpa [Y_perp, θ', mul_comm] using congrFun hTw0 r
+    · simpa [Y_perp, θ', mul_comm] using congrFun hTw1 r
+    · simpa [Y_perp, θ', mul_comm] using congrFun hTw2 r
+    · simpa [Y_perp, θ', mul_comm] using congrFun hTw3 r
+  exact ⟨Y_C, Y_perp, fun _ => rfl, hYC_iso, hYp_iso, hcomp, hTYC, hTYp⟩
+
+/-- **Section 8 Open Problem 1 — exact cluster spectrum, gap `γ_C = 2 - √2 h`, and `α_opt / γ_C → 0` (p. 18)**:
+On the same `k = j = 3` family (`A = diag(1, 1, 3, 3, 3)`, `0 < h < 1 / 4`), `T_3` has exact
+orthonormal cluster eigenvectors `Y_C ∈ ℝ^{6 × 2}` for `θ = (1, 2 - √(1 + 2h²))` and complementary
+orthonormal eigenvectors `Y_perp ∈ ℝ^{6 × 4}` for `θ' = (3 - √2 h, 3, 2 + √(1 + 2h²), 3 + √2 h)`
+such that:
+1. `Y_Cᵀ Y_C = 1`, `Y_perpᵀ Y_perp = 1`, `Y_C Y_Cᵀ + Y_perp Y_perpᵀ = 1`,
+2. `T_3 Y_C = Y_C diag(θ)` and `T_3 Y_perp = Y_perp diag(θ')`,
+3. the exact cluster gap is `γ_C = 2 - √2 h > 0` (`∀ ℓ' ℓ, γ_C ≤ |θ' ℓ' - θ ℓ|`, attained at `(0, 0)`),
+4. `1 / √2 ≤ frobNorm (K_3 * Y_C)`, and
+5. `‖E‖ / γ_C ≤ (4 / 3) * h` (hence `∀ ε > 0, ∃ h ∈ (0, 1/4), ‖E‖ / γ_C < ε`). -/
+theorem example_sec8_tail_obstruction_cluster_gap (h : ℝ) (hh0 : 0 < h) (hh4 : h < 1 / 4) :
+    let A : Matrix (Fin 5) (Fin 5) ℝ := Matrix.diagonal ![1, 1, 3, 3, 3]
+    let colIdx : Fin 8 → Fin 5 := ![0, 2, 3, 4, 0, 2, 3, 4]
+    let Q : Matrix (Fin 5) (Fin 8) ℝ := Matrix.of fun a c => if a = colIdx c then 1 else 0
+    let R_mat : Matrix (Fin 8) (Fin 8) ℝ := Matrix.of fun r c => if r.1 + 4 = c.1 then 1 else 0
+    let T_under : Matrix (Fin 8) (Fin 6) ℝ :=
+      Matrix.of fun r c =>
+        if r.1 = c.1 then A (colIdx ⟨c.1, by omega⟩) (colIdx ⟨c.1, by omega⟩)
+        else if r.1 = c.1 + 2 then h
+        else if c.1 = r.1 + 2 then h
+        else 0
+    let U_plus := stackedLift 4 Q R_mat
+    let U := U_plus * prefixIncl (by omega : 6 ≤ 8)
+    let E := coreMatrix 4 A * U - U_plus * T_under
+    let T_3 : Matrix (Fin 6) (Fin 6) ℝ := (prefixIncl (by omega : 6 ≤ 8))ᵀ * T_under
+    let K_3 : Matrix (Fin 6) (Fin 6) ℝ :=
+      (prefixIncl (by omega : 6 ≤ 8))ᵀ * paigeK 4 R_mat * prefixIncl (by omega : 6 ≤ 8)
+    let s : ℝ := Real.sqrt (1 + 2 * h ^ 2)
+    let θ : Fin 2 → ℝ := ![1, 2 - s]
+    let θ' : Fin 4 → ℝ := ![3 - Real.sqrt 2 * h, 3, 2 + s, 3 + Real.sqrt 2 * h]
+    let γ_C : ℝ := 2 - Real.sqrt 2 * h
+    0 < γ_C ∧
+    (∀ (ℓ' : Fin 4) (ℓ : Fin 2), γ_C ≤ |θ' ℓ' - θ ℓ|) ∧
+    |θ' 0 - θ 0| = γ_C ∧
+    ‖E‖ / γ_C ≤ (4 / 3 : ℝ) * h ∧
+    ∃ (Y_C : Matrix (Fin 6) (Fin 2) ℝ) (Y_perp : Matrix (Fin 6) (Fin 4) ℝ),
+      Y_Cᵀ * Y_C = 1 ∧
+      Y_perpᵀ * Y_perp = 1 ∧
+      Y_C * Y_Cᵀ + Y_perp * Y_perpᵀ = 1 ∧
+      T_3 * Y_C = Y_C * Matrix.diagonal θ ∧
+      T_3 * Y_perp = Y_perp * Matrix.diagonal θ' ∧
+      1 / Real.sqrt 2 ≤ frobNorm (K_3 * Y_C) := by
+  intro A colIdx Q R_mat T_under U_plus U E T_3 K_3 s θ θ' γ_C
+  have hsq2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+  have hs2_pos : (0 : ℝ) < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num)
+  have hs2_lt2 : Real.sqrt 2 < 2 := by
+    have : Real.sqrt 2 ^ 2 < (2 : ℝ) ^ 2 := by rw [hsq2]; norm_num
+    nlinarith [Real.sqrt_nonneg 2]
+  have hs_sq : s ^ 2 = 1 + 2 * h ^ 2 := Real.sq_sqrt (by positivity)
+  have hs_gt1 : 1 < s := by
+    have : (1 : ℝ) ^ 2 < s ^ 2 := by rw [hs_sq]; nlinarith [sq_pos_of_pos hh0]
+    nlinarith [Real.sqrt_nonneg (1 + 2 * h ^ 2)]
+  have hs_lt : s < 1 + Real.sqrt 2 * h := by
+    have : s ^ 2 < (1 + Real.sqrt 2 * h) ^ 2 := by
+      rw [hs_sq]
+      have h2 : (Real.sqrt 2 * h) ^ 2 = 2 * h ^ 2 := by rw [mul_pow, hsq2]
+      nlinarith [mul_pos hs2_pos hh0, h2]
+    nlinarith [Real.sqrt_nonneg (1 + 2 * h ^ 2), mul_pos hs2_pos hh0]
+  have hγ_gt : (3 / 2 : ℝ) < γ_C := by dsimp only [γ_C]; nlinarith
+  have hγ_pos : 0 < γ_C := by linarith
+  have hsep : ∀ (ℓ' : Fin 4) (ℓ : Fin 2), γ_C ≤ |θ' ℓ' - θ ℓ| := by
+    intro ℓ' ℓ
+    have hdiff_ge : γ_C ≤ θ' ℓ' - θ ℓ := by
+      fin_cases ℓ' <;> fin_cases ℓ <;>
+        simp [θ', θ, γ_C] <;>
+        nlinarith [hs_gt1, hs_lt, mul_pos hs2_pos hh0]
+    exact hdiff_ge.trans (le_abs_self _)
+  have hsep_att : |θ' 0 - θ 0| = γ_C := by
+    simp only [θ', θ, Matrix.cons_val_zero]
+    rw [show 3 - Real.sqrt 2 * h - 1 = γ_C by dsimp only [γ_C]; ring, abs_of_pos hγ_pos]
+  have hEnorm : ‖E‖ = h * (1 + Real.sqrt 5) / 2 := (example_sec8_tail_obstruction h hh0).2.2.2.2.2.2
+  have hratio : ‖E‖ / γ_C ≤ (4 / 3 : ℝ) * h := by
+    rw [hEnorm, div_le_iff₀ hγ_pos]
+    have hsq5 : Real.sqrt 5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
+    have hs5_lt3 : Real.sqrt 5 < 3 := by nlinarith [Real.sqrt_nonneg 5]
+    nlinarith
+  have hT3_eq : T_3 = Matrix.of fun (r c : Fin 6) =>
+      if r.1 = c.1 then (if r.1 = 0 ∨ r.1 = 4 then 1 else 3)
+      else if r.1 = c.1 + 2 ∨ c.1 = r.1 + 2 then h else 0 := by
+    ext r c; fin_cases r <;> fin_cases c <;>
+      simp [T_3, T_under, prefixIncl, A, colIdx, Matrix.mul_apply, Fin.sum_univ_eight]
+  have hR2 : R_mat ^ 2 = 0 := by
+    rw [sq]; ext i j; fin_cases i <;> fin_cases j <;>
+      simp [R_mat, Matrix.mul_apply, Fin.sum_univ_eight]
+  have hG : paigeGamma 4 R_mat = 1 - R_mat := by
+    unfold paigeGamma; rw [Fin.sum_univ_four]
+    have hneg2 : (-R_mat) ^ 2 = 0 := by rw [← neg_one_smul ℝ R_mat, smul_pow, hR2, smul_zero]
+    have hneg3 : (-R_mat) ^ 3 = 0 := by
+      rw [show (3 : ℕ) = 2 + 1 by rfl, pow_add, hneg2, Matrix.zero_mul]
+    have hv3 : ((3 : Fin 4) : ℕ) = 3 := rfl
+    simp only [Fin.isValue, Fin.val_zero, Fin.val_one, Fin.val_two, hv3, pow_zero, pow_one,
+      hneg2, hneg3, add_zero]
+    abel
+  have hK_eq : paigeK 4 R_mat = R_mat := by unfold paigeK; rw [hG]; abel
+  obtain ⟨Y_C, Y_perp, hYC_col0, hYC_iso, hYp_iso, hcomp, hTYC, hTYp⟩ :=
+    example_sec8_T3_eigendecomp h hh0
+  rw [← hT3_eq] at hTYC hTYp
+  have hK3_col0 : (K_3 * Y_C) 0 0 = -(1 / Real.sqrt 2) := by
+    simp [K_3, hK_eq, R_mat, prefixIncl, Matrix.mul_apply, Fin.sum_univ_six, Fin.sum_univ_eight,
+      hYC_col0]
+  have htail_lb : 1 / Real.sqrt 2 ≤ frobNorm (K_3 * Y_C) := by
+    have hsq_le : (1 / Real.sqrt 2) ^ 2 ≤ frobNormSq (K_3 * Y_C) := by
+      unfold frobNormSq
+      have hterm : ((K_3 * Y_C) 0 0) ^ 2 ≤ ∑ c : Fin 2, ((K_3 * Y_C) 0 c) ^ 2 :=
+        Finset.single_le_sum (fun _ _ => sq_nonneg _) (Finset.mem_univ (0 : Fin 2))
+      have hrow : ∑ c : Fin 2, ((K_3 * Y_C) 0 c) ^ 2 ≤
+          ∑ r : Fin 6, ∑ c : Fin 2, ((K_3 * Y_C) r c) ^ 2 :=
+        Finset.single_le_sum (fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _)
+          (Finset.mem_univ (0 : Fin 6))
+      rw [hK3_col0, neg_sq] at hterm
+      exact hterm.trans hrow
+    exact le_of_sq_le_sq (by rw [frobNorm_sq]; exact hsq_le) (frobNorm_nonneg _)
+  exact ⟨hγ_pos, hsep, hsep_att, hratio, Y_C, Y_perp, hYC_iso, hYp_iso, hcomp, hTYC, hTYp, htail_lb⟩
+
 end ExampleSec8TailObstruction
 
 section ExampleSec8TighterLifts
@@ -1346,6 +1645,137 @@ theorem example_thm62_specialization_control :
   have hAv1 : A *ᵥ v_1 = (1 : ℝ) • v_1 := by
     ext i; fin_cases i <;> simp [A, v_1, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
   exact ⟨hGram, hR3, hy1, hTy, hc_norm, hε0, hτ1, hδ_eq, hδ_lt, hρ_eq, hρ_gt, hoverlap, hbound, hAv1⟩
+
+/-- **Remark 3.2 positive-radius equality & separate-norms qualification control (pp. 2, 5)**:
+For any `d > 0`, taking `N = 3`, `k = 2`, `Q = I_3`, diagonal `(0, 0)`, subdiagonals `(1, 1)`, and
+`A = [[d, 1, 0], [1, 0, 1 + d], [0, 1 + d, 0]]`:
+1. `A.IsHermitian`, `U_plusᵀ U_plus = 1`, `Uᵀ U = 1`, `G.IsHermitian`, `Uᵀ E_perp = 0`,
+2. `‖E‖ = d`, `‖G‖ = d`, `‖E_perp‖ = d`, and `‖Δ_0‖ = d` (hence `α_opt = ‖E‖ = ‖Δ_0‖ = d > 0`,
+   showing equality with Chen's zero-block completion occurs even at positive radius),
+3. `(‖G‖ + √(‖G‖² + 4 ‖E_perp‖²)) / 2 = ((1 + √5) / 2) * d > (2 / √3) * ‖E‖`, showing that
+   replacing pointwise `(g, e)` on a single vector with separate operator norms `(‖G‖, ‖E_perp‖)`
+   violates the `(2 / √3) ‖E‖` bound because `G` and `E_perp` attain their norms on orthogonal
+   directions. -/
+theorem example_rem32_separate_norms_control (d : ℝ) (hd : 0 < d) :
+    let A : Matrix (Fin 3) (Fin 3) ℝ := !![d, 1, 0; 1, 0, 1 + d; 0, 1 + d, 0]
+    let T_under : Matrix (Fin 3) (Fin 2) ℝ := tridiagUnder (fun _ => 0) (fun _ => 1)
+    let Q : Matrix (Fin 3) (Fin 3) ℝ := 1
+    let R_mat : Matrix (Fin 3) (Fin 3) ℝ := 0
+    let U_plus := stackedLift 3 Q R_mat
+    let U := U_plus * prefixIncl (Nat.le_succ 2)
+    let E := coreMatrix 3 A * U - U_plus * T_under
+    let G := Uᵀ * E
+    let E_perp := E - U * G
+    let Δ_0 := zeroBlockDelta U E
+    A.IsHermitian ∧
+    U_plusᵀ * U_plus = 1 ∧
+    Uᵀ * U = 1 ∧
+    G.IsHermitian ∧
+    Uᵀ * E_perp = 0 ∧
+    ‖E‖ = d ∧
+    ‖G‖ = d ∧
+    ‖E_perp‖ = d ∧
+    ‖Δ_0‖ = d ∧
+    (2 / Real.sqrt 3) * ‖E‖ < (‖G‖ + Real.sqrt (‖G‖ ^ 2 + 4 * ‖E_perp‖ ^ 2)) / 2 := by
+  intro A T_under Q R_mat U_plus U E G E_perp Δ_0
+  have hA_herm : A.IsHermitian := by
+    rw [Matrix.IsHermitian, conjTranspose_eq_transpose_real]
+    ext i j; fin_cases i <;> fin_cases j <;> simp [A]
+  have hUp_eq : U_plus = Matrix.of fun (p : Fin 3 × Fin 3) j => if p.1.1 = 0 then Q p.2 j else 0 :=
+    stackedLift_zero_R (by norm_num : 0 < 3) Q
+  have hU_plus_iso : U_plusᵀ * U_plus = 1 := by
+    ext i j; fin_cases i <;> fin_cases j <;>
+      simp [hUp_eq, Q, Matrix.mul_apply, Fintype.sum_prod_type, Fin.sum_univ_three]
+  have hU_iso : Uᵀ * U = 1 := by
+    dsimp only [U]
+    rw [Matrix.transpose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc U_plusᵀ, hU_plus_iso,
+      Matrix.one_mul, prefixIncl_transpose_mul]
+  have hU_val : ∀ (b : Fin 3) (a : Fin 3) (j : Fin 2),
+      U (b, a) j = if b.1 = 0 ∧ a.1 = j.1 then 1 else 0 := by
+    intro b a j; fin_cases b <;> fin_cases a <;> fin_cases j <;>
+      simp [U, hUp_eq, prefixIncl, Q, Matrix.mul_apply, Fin.sum_univ_three]
+  have hE_val : ∀ (b : Fin 3) (a : Fin 3) (j : Fin 2),
+      E (b, a) j = if b.1 = 0 ∧ ((a.1 = 0 ∧ j.1 = 0) ∨ (a.1 = 2 ∧ j.1 = 1)) then d else 0 := by
+    intro b a j; fin_cases b <;> fin_cases a <;> fin_cases j <;>
+      simp [E, U, hUp_eq, coreMatrix, prefixIncl, T_under, tridiagUnder, A, Q,
+        Matrix.mul_apply, Fintype.sum_prod_type, Fin.sum_univ_three]
+  have hG_val : ∀ (i j : Fin 2), G i j = if i.1 = 0 ∧ j.1 = 0 then d else 0 := by
+    intro i j; fin_cases i <;> fin_cases j <;>
+      simp [G, Matrix.mul_apply, Fintype.sum_prod_type, Fin.sum_univ_three, hU_val, hE_val]
+  have hG_herm : G.IsHermitian := by
+    rw [Matrix.IsHermitian, conjTranspose_eq_transpose_real]
+    ext i j; fin_cases i <;> fin_cases j <;> simp [hG_val]
+  have hEp_val : ∀ (b : Fin 3) (a : Fin 3) (j : Fin 2),
+      E_perp (b, a) j = if b.1 = 0 ∧ a.1 = 2 ∧ j.1 = 1 then d else 0 := by
+    intro b a j; fin_cases b <;> fin_cases a <;> fin_cases j <;>
+      simp [E_perp, Matrix.mul_apply, hE_val, hU_val, hG_val]
+  have hU_Ep : Uᵀ * E_perp = 0 := by
+    ext i j; fin_cases i <;> fin_cases j <;>
+      simp [Matrix.mul_apply, Fintype.sum_prod_type, Fin.sum_univ_three, hU_val, hEp_val]
+  have hΔ_val : ∀ (b1 a1 b2 a2 : Fin 3),
+      Δ_0 (b1, a1) (b2, a2) =
+        if b1.1 = 0 ∧ b2.1 = 0 ∧ ((a1.1 = 0 ∧ a2.1 = 0) ∨ (a1.1 = 2 ∧ a2.1 = 1) ∨ (a1.1 = 1 ∧ a2.1 = 2))
+        then -d else 0 := by
+    intro b1 a1 b2 a2
+    have hΔ_eq : Δ_0 = -(E * Uᵀ) - U * Eᵀ + U * G * Uᵀ := rfl
+    rw [hΔ_eq]
+    fin_cases b1 <;> fin_cases a1 <;> fin_cases b2 <;> fin_cases a2 <;>
+      simp [Matrix.mul_apply, hU_val, hE_val, hG_val]
+  -- Exact operator norms `‖E‖ = d`, `‖G‖ = d`, `‖E_perp‖ = d`, `‖Δ_0‖ = d`
+  have hEnorm : ‖E‖ = d := by
+    apply le_antisymm
+    · rw [l2_opNorm_le_iff_dotProduct hd.le]; intro x
+      simp [dotProduct, Matrix.mulVec, Fintype.sum_prod_type, Fin.sum_univ_three,
+        Fin.sum_univ_two, hE_val]
+      nlinarith
+    · have hle := (l2_opNorm_le_iff_dotProduct (norm_nonneg E)).mp le_rfl (![1, 0])
+      simp [dotProduct, Matrix.mulVec, Fintype.sum_prod_type, Fin.sum_univ_three,
+        Fin.sum_univ_two, hE_val] at hle
+      exact le_of_sq_le_sq (by nlinarith) (norm_nonneg E)
+  have hGnorm : ‖G‖ = d := by
+    apply le_antisymm
+    · rw [l2_opNorm_le_iff_dotProduct hd.le]; intro x
+      simp [dotProduct, Matrix.mulVec, Fin.sum_univ_two, hG_val]
+      nlinarith [sq_nonneg (x 1)]
+    · have hle := (l2_opNorm_le_iff_dotProduct (norm_nonneg G)).mp le_rfl (![1, 0])
+      simp [dotProduct, Matrix.mulVec, Fin.sum_univ_two, hG_val] at hle
+      exact le_of_sq_le_sq (by nlinarith) (norm_nonneg G)
+  have hEpnorm : ‖E_perp‖ = d := by
+    apply le_antisymm
+    · rw [l2_opNorm_le_iff_dotProduct hd.le]; intro x
+      simp [dotProduct, Matrix.mulVec, Fintype.sum_prod_type, Fin.sum_univ_three,
+        Fin.sum_univ_two, hEp_val]
+      nlinarith [sq_nonneg (x 0)]
+    · have hle := (l2_opNorm_le_iff_dotProduct (norm_nonneg E_perp)).mp le_rfl (![0, 1])
+      simp [dotProduct, Matrix.mulVec, Fintype.sum_prod_type, Fin.sum_univ_three,
+        Fin.sum_univ_two, hEp_val] at hle
+      exact le_of_sq_le_sq (by nlinarith) (norm_nonneg E_perp)
+  have hΔnorm : ‖Δ_0‖ = d := by
+    apply le_antisymm
+    · rw [l2_opNorm_le_iff_dotProduct hd.le]; intro x
+      simp [dotProduct, Matrix.mulVec, Fintype.sum_prod_type, Fin.sum_univ_three, hΔ_val]
+      nlinarith [sq_nonneg (x (1, 0)), sq_nonneg (x (1, 1)), sq_nonneg (x (1, 2)),
+        sq_nonneg (x (2, 0)), sq_nonneg (x (2, 1)), sq_nonneg (x (2, 2))]
+    · have hle := (l2_opNorm_le_iff_dotProduct (norm_nonneg Δ_0)).mp le_rfl
+        (fun p : Fin 3 × Fin 3 => if p = (0, 0) then 1 else 0)
+      simp [dotProduct, Matrix.mulVec, Fintype.sum_prod_type, Fin.sum_univ_three, hΔ_val] at hle
+      exact le_of_sq_le_sq (by nlinarith) (norm_nonneg Δ_0)
+  have hfail : (2 / Real.sqrt 3) * ‖E‖ < (‖G‖ + Real.sqrt (‖G‖ ^ 2 + 4 * ‖E_perp‖ ^ 2)) / 2 := by
+    rw [hEnorm, hGnorm, hEpnorm]
+    have h5d : Real.sqrt (d ^ 2 + 4 * d ^ 2) = Real.sqrt 5 * d := by
+      rw [show d ^ 2 + 4 * d ^ 2 = 5 * d ^ 2 by ring, Real.sqrt_mul (by norm_num),
+        Real.sqrt_sq hd.le]
+    rw [h5d]
+    have hsq5 : Real.sqrt 5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
+    have hsq3 : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
+    have hs3_pos : (0 : ℝ) < Real.sqrt 3 := Real.sqrt_pos.mpr (by norm_num)
+    have hs5_gt2 : (2 : ℝ) < Real.sqrt 5 := by nlinarith [Real.sqrt_nonneg 5]
+    have h2s3_lt : 2 / Real.sqrt 3 < 3 / 2 := by
+      rw [div_lt_div_iff₀ hs3_pos (by norm_num)]
+      have : (4 : ℝ) ^ 2 < (3 * Real.sqrt 3) ^ 2 := by rw [mul_pow, hsq3]; norm_num
+      nlinarith [Real.sqrt_nonneg 3]
+    nlinarith
+  exact ⟨hA_herm, hU_plus_iso, hU_iso, hG_herm, hU_Ep, hEnorm, hGnorm, hEpnorm, hΔnorm, hfail⟩
 
 end QualificationControls
 

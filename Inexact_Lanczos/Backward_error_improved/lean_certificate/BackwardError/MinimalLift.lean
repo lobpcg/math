@@ -1341,6 +1341,52 @@ theorem zeroBlockDelta_sharpness_witness :
     exact le_of_sq_le_sq (by nlinarith) (norm_nonneg _)
   exact ⟨U, E, hU, hG, hEnorm, le_antisymm hupper hlower⟩
 
+/-- **Remark 3.2 exact normalized scalar Rayleigh chain (p. 5)**:
+For nonnegative component lengths `a, b ≥ 0` with `a² + b² = 1`, `|x| = g`, `|z| ≤ e`, and
+`g² + e² ≤ 1`:
+`|a² x + 2 a b z| ≤ a² g + 2 a b e ≤ √(a⁴ + 4 a² b²) ≤ 2 / √3`,
+with equality in the final bound if and only if `a² = 2 / 3`. -/
+theorem remark32_scalar_rayleigh_chain {a b x z g e : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
+    (hunit : a ^ 2 + b ^ 2 = 1) (hx : |x| = g) (hz : |z| ≤ e) (hdisk : g ^ 2 + e ^ 2 ≤ 1) :
+    |a ^ 2 * x + 2 * a * b * z| ≤ a ^ 2 * g + 2 * a * b * e ∧
+    a ^ 2 * g + 2 * a * b * e ≤ Real.sqrt (a ^ 4 + 4 * a ^ 2 * b ^ 2) ∧
+    Real.sqrt (a ^ 4 + 4 * a ^ 2 * b ^ 2) ≤ 2 / Real.sqrt 3 ∧
+    (Real.sqrt (a ^ 4 + 4 * a ^ 2 * b ^ 2) = 2 / Real.sqrt 3 ↔ a ^ 2 = 2 / 3) := by
+  have hab : 0 ≤ 2 * a * b := by positivity
+  have htri : |a ^ 2 * x + 2 * a * b * z| ≤ a ^ 2 * g + 2 * a * b * e := by
+    calc |a ^ 2 * x + 2 * a * b * z|
+        ≤ |a ^ 2 * x| + |2 * a * b * z| := abs_add_le _ _
+      _ = a ^ 2 * |x| + (2 * a * b) * |z| := by
+            rw [abs_mul, abs_mul, abs_of_nonneg (sq_nonneg a), abs_of_nonneg hab]
+      _ ≤ a ^ 2 * g + 2 * a * b * e := by
+            rw [hx]; linarith [mul_le_mul_of_nonneg_left hz hab]
+  have hlag : (a ^ 2 * g + 2 * a * b * e) ^ 2 + (a ^ 2 * e - 2 * a * b * g) ^ 2 =
+      (a ^ 4 + 4 * a ^ 2 * b ^ 2) * (g ^ 2 + e ^ 2) := by ring
+  have hnn : 0 ≤ a ^ 4 + 4 * a ^ 2 * b ^ 2 := by positivity
+  have hcs_sq : (a ^ 2 * g + 2 * a * b * e) ^ 2 ≤ a ^ 4 + 4 * a ^ 2 * b ^ 2 := by
+    nlinarith [hlag, sq_nonneg (a ^ 2 * e - 2 * a * b * g), mul_le_mul_of_nonneg_left hdisk hnn]
+  have hsq_val : Real.sqrt (a ^ 4 + 4 * a ^ 2 * b ^ 2) ^ 2 = a ^ 4 + 4 * a ^ 2 * b ^ 2 :=
+    Real.sq_sqrt hnn
+  have hcs : a ^ 2 * g + 2 * a * b * e ≤ Real.sqrt (a ^ 4 + 4 * a ^ 2 * b ^ 2) :=
+    le_of_sq_le_sq (by linarith) (Real.sqrt_nonneg _)
+  have hs3_sq : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
+  have hquot : (2 / Real.sqrt 3) ^ 2 = 4 / 3 := by rw [div_pow, hs3_sq]; norm_num
+  have hpoly : a ^ 4 + 4 * a ^ 2 * b ^ 2 + 3 * (a ^ 2 - 2 / 3) ^ 2 = 4 / 3 := by
+    have h4 : 4 * a ^ 2 * (a ^ 2 + b ^ 2) = 4 * a ^ 2 := by rw [hunit, mul_one]
+    nlinarith
+  have hub : Real.sqrt (a ^ 4 + 4 * a ^ 2 * b ^ 2) ≤ 2 / Real.sqrt 3 :=
+    le_of_sq_le_sq (by nlinarith [hsq_val, hquot, hpoly, sq_nonneg (a ^ 2 - 2 / 3)]) (by positivity)
+  refine ⟨htri, hcs, hub, ?_⟩
+  constructor
+  · intro heq
+    rw [heq, hquot] at hsq_val
+    nlinarith [hsq_val, hpoly, sq_nonneg (a ^ 2 - 2 / 3)]
+  · intro ha2
+    apply le_antisymm hub
+    refine le_of_sq_le_sq ?_ (Real.sqrt_nonneg _)
+    rw [hquot, hsq_val]
+    nlinarith [hpoly, ha2]
+
 end ZeroBlockRemark
 
 end

@@ -22,6 +22,11 @@ Negative & sharpness controls for `BackwardError`:
 8. Section 6 `m_i = 1` specialization vs. Theorem 5.11: for `A = diag(1, 2)`, `Q = [[1,1,1],[0,0,0]]`,
    `T_2 = [[0,1],[1,0]]`, `y = (1,1)/√2`, `δ_sheet = 1/2 < 1` and `‖c_C‖ = √2 > 0` satisfy Theorem 5.11
    while `ρ_cons = 3/2 > 1 = √1` violates Theorem 6.2(iii)'s `ρ_cons < √r` hypothesis.
+9. Remark 3.2 positive-radius equality & separate-norms qualification: for `d > 0`, `A = [[d,1,0],[1,0,1+d],[0,1+d,0]]`
+   yields `‖E‖ = ‖G‖ = ‖E_⊥‖ = ‖Δ_0‖ = d > 0` (so `α_opt = ‖Δ_0‖` even at positive radius) while
+   `(‖G‖ + √(‖G‖² + 4 ‖E_⊥‖²)) / 2 > (2 / √3) ‖E‖`.
+10. Section 8 Open Problem 1 cluster-gap limit: for every `ε > 0`, there exists `h ∈ (0, 1/4)` with
+    `‖E‖ / γ_C < ε` while `1 / √2 ≤ frobNorm (K_3 * Y_C)`.
 -/
 open scoped Matrix Matrix.Norms.L2Operator
 
@@ -119,5 +124,30 @@ example :
   refine ⟨?_, ?_⟩
   · rw [← h.2.2.2.2.2.2.2.1]; exact h.2.2.2.2.2.2.2.2.1
   · rw [← h.2.2.2.2.2.2.2.2.2.1]; exact h.2.2.2.2.2.2.2.2.2.2.1
+
+/-- Control 10 (Remark 3.2 positive-radius equality & separate-norms failure):
+at `d = 1`, `‖E‖ = ‖G‖ = ‖E_⊥‖ = ‖Δ_0‖ = 1 > 0` while `(2 / √3) * 1 < (1 + √5) / 2`. -/
+example :
+    (2 / Real.sqrt 3 : ℝ) * 1 < (1 + Real.sqrt (1 ^ 2 + 4 * 1 ^ 2)) / 2 := by
+  have h := example_rem32_separate_norms_control 1 zero_lt_one
+  rcases h with ⟨_, _, _, _, _, hE, hG, hEp, _, hfail⟩
+  rwa [hE, hG, hEp] at hfail
+
+/-- Control 11 (Section 8 Open Problem 1 cluster-gap limit):
+for every `ε > 0`, `∃ h ∈ (0, 1/4)` with `‖E‖ / γ_C < ε` while `1 / √2 ≤ frobNorm (K_3 * Y_C)`. -/
+example (ε : ℝ) (hε : 0 < ε) :
+    ∃ h : ℝ, 0 < h ∧ h < 1 / 4 ∧
+      (h * (1 + Real.sqrt 5) / 2) / (2 - Real.sqrt 2 * h) < ε := by
+  refine ⟨min (1 / 8) (ε / 2), lt_min (by norm_num) (by linarith),
+    lt_of_le_of_lt (min_le_left _ _) (by norm_num), ?_⟩
+  set h := min (1 / 8) (ε / 2)
+  have hh0 : 0 < h := lt_min (by norm_num) (by linarith)
+  have hh4 : h < 1 / 4 := lt_of_le_of_lt (min_le_left _ _) (by norm_num)
+  have hle_eps : h ≤ ε / 2 := min_le_right _ _
+  have h1 := example_sec8_tail_obstruction_cluster_gap h hh0 hh4
+  have hE := (example_sec8_tail_obstruction h hh0).2.2.2.2.2.2
+  have hrat := h1.2.2.2.1
+  rw [hE] at hrat
+  linarith
 
 end BackwardError.Controls

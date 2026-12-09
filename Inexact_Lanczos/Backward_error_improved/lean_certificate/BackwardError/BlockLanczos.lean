@@ -2118,6 +2118,7 @@ private lemma block_sat_part_iii_subspaces {m N q m_i : ℕ} (hq : 0 < q) (hqm :
     (hWTW_ub : (δ • (1 : Matrix (Fin (q * m_i)) (Fin (q * m_i)) ℝ) - (1 - W_Cᵀ * W_C)).PosSemidef)
     (hWWT_ub : (δ • (1 : Matrix (Fin (q * m_i)) (Fin (q * m_i)) ℝ) - (1 - W_C * W_Cᵀ)).PosSemidef)
     (hX_core_eq : (O_i * O_iᵀ) * X_C = O_i * (S_q * W_C + T_tail))
+    (hSq_def : S_q = Matrix.of fun c row => if (finProdFinEquiv.symm row).2 = c then 1 else 0)
     (hSq_SqT : S_q * S_qᵀ = (q : ℝ) • (1 : Matrix (Fin m_i) (Fin m_i) ℝ))
     (hT_tail_norm : ‖T_tail‖ ≤ Real.sqrt ((m - q : ℕ) : ℝ) * τ_q)
     (hCcore_last_pos : 0 < singVal (S_q * W_C + T_tail)
@@ -2128,6 +2129,13 @@ private lemma block_sat_part_iii_subspaces {m N q m_i : ℕ} (hq : 0 < q) (hqm :
       (∀ ψ : SheetSpace N, ψ ∈ L_dark ↔
         ∃ w : EuclideanSpace ℝ (Fin (q * m_i)), ψ = Ψ_C w ∧ matCLM ((O_i * O_iᵀ) * X_C) w = 0) ∧
       L_bright = LinearMap.range Ψ_C.toLinearMap ⊓ L_darkᗮ ∧
+      (∀ ψ : SheetSpace N, ψ ∈ U_qi ↔
+        ∃ u : EuclideanSpace ℝ (Fin m_i),
+          ∀ b : ℕ, ψ b = if b < q then (1 / Real.sqrt q) • matCLM O_i u else 0) ∧
+      (∀ ψ : SheetSpace N, ψ ∈ Z_qi ↔
+        (∀ b : ℕ, q ≤ b → ψ b = 0) ∧
+        (∀ b : Fin q, ∃ u : EuclideanSpace ℝ (Fin m_i), ψ b.1 = matCLM O_i u) ∧
+        (∑ b : Fin q, ψ b.1) = 0) ∧
       Module.finrank ℝ L_bright = m_i ∧
       Module.finrank ℝ U_qi = m_i ∧
       Module.finrank ℝ L_dark = (q - 1) * m_i ∧
@@ -2299,8 +2307,103 @@ private lemma block_sat_part_iii_subspaces {m N q m_i : ℕ} (hq : 0 < q) (hqm :
       rw [hX_core_eq, ← matCLM_comp, ContinuousLinearMap.comp_apply] at hw
       have h0 : ‖matCLM C_core w‖ = 0 := by rw [← hO_norm, hw, norm_zero]
       exact norm_eq_zero.mp h0
+  have hU_map_apply : ∀ (u : EuclideanSpace ℝ (Fin m_i)) (b : ℕ),
+      U_map u b = if b < q then (1 / Real.sqrt q) • matCLM O_i u else 0 := fun u b => by
+    dsimp only [U_map, P_qi]
+    change blockSheetIsoFun O_i (matCLM S_u u) b = _
+    dsimp only [blockSheetIsoFun]
+    split_ifs with hb
+    · rw [← map_smul]; congr 1; ext c
+      simp only [WithLp.ofLp_toLp, matCLM_apply, Matrix.mulVec, dotProduct, S_u, hSq_def,
+        Matrix.smul_apply, Matrix.transpose_apply, Matrix.of_apply, finProdFinEquiv.symm_apply_apply,
+        smul_eq_mul]
+      rw [Finset.sum_eq_single c]
+      · simp
+      · intro c' _ hne; simp [Ne.symm hne]
+      · simp
+    · rfl
+  have hUqi_char : ∀ ψ : SheetSpace N, ψ ∈ U_qi ↔
+      ∃ u : EuclideanSpace ℝ (Fin m_i),
+        ∀ b : ℕ, ψ b = if b < q then (1 / Real.sqrt q) • matCLM O_i u else 0 := fun ψ => by
+    simp only [U_qi, LinearMap.mem_range, ContinuousLinearMap.coe_coe]
+    constructor
+    · rintro ⟨u, rfl⟩; exact ⟨u, fun b => hU_map_apply u b⟩
+    · rintro ⟨u, hu⟩
+      refine ⟨u, lp.ext (funext fun b => ?_)⟩
+      rw [hU_map_apply u b, hu b]
+  have hHqi_char : ∀ ψ : SheetSpace N, ψ ∈ H_qi ↔
+      (∀ b : ℕ, q ≤ b → ψ b = 0) ∧
+      (∀ b : Fin q, ∃ u : EuclideanSpace ℝ (Fin m_i), ψ b.1 = matCLM O_i u) := fun ψ => by
+    simp only [H_qi, LinearMap.mem_range, ContinuousLinearMap.coe_coe]
+    constructor
+    · rintro ⟨a, rfl⟩
+      refine ⟨fun b hb => ?_, fun b => ?_⟩
+      · change blockSheetIsoFun O_i a b = 0
+        have hnot : ¬ b < q := by omega
+        simp [blockSheetIsoFun, hnot]
+      · refine ⟨WithLp.toLp 2 (fun c : Fin m_i => a.ofLp (finProdFinEquiv (b, c))), ?_⟩
+        change blockSheetIsoFun O_i a b.1 = _
+        simp [blockSheetIsoFun, b.2]
+    · rintro ⟨hsupp, hsheets⟩
+      choose u hu using hsheets
+      refine ⟨WithLp.toLp 2 (fun row : Fin (q * m_i) =>
+        let bc := finProdFinEquiv.symm row
+        (u bc.1).ofLp bc.2), lp.ext (funext fun b => ?_)⟩
+      change blockSheetIsoFun O_i _ b = ψ b
+      dsimp only [blockSheetIsoFun]
+      split_ifs with hb
+      · rw [hu ⟨b, hb⟩]; congr 1; ext c
+        simp [finProdFinEquiv.symm_apply_apply]
+      · exact (hsupp b (by omega)).symm
+  have hZqi_char : ∀ ψ : SheetSpace N, ψ ∈ Z_qi ↔
+      (∀ b : ℕ, q ≤ b → ψ b = 0) ∧
+      (∀ b : Fin q, ∃ u : EuclideanSpace ℝ (Fin m_i), ψ b.1 = matCLM O_i u) ∧
+      (∑ b : Fin q, ψ b.1) = 0 := fun ψ => by
+    rw [show Z_qi = H_qi ⊓ U_qiᗮ from rfl, Submodule.mem_inf, hHqi_char ψ]
+    constructor
+    · rintro ⟨⟨hsupp, hsheets⟩, horth⟩
+      refine ⟨hsupp, hsheets, ?_⟩
+      choose u hu using hsheets
+      have hsum_eq : ∑ b : Fin q, ψ b.1 = matCLM O_i (∑ b : Fin q, u b) := by
+        rw [map_sum]; exact Finset.sum_congr rfl fun b _ => hu b
+      have hinner0 : ⟪U_map (∑ b : Fin q, u b), ψ⟫_ℝ = 0 :=
+        horth (U_map (∑ b : Fin q, u b)) ⟨∑ b : Fin q, u b, rfl⟩
+      rw [lp.inner_eq_tsum, tsum_eq_sum (s := Finset.range q)] at hinner0
+      · rw [← Fin.sum_univ_eq_sum_range] at hinner0
+        have hterm : ∑ b : Fin q, ⟪U_map (∑ b' : Fin q, u b') b.1, ψ b.1⟫_ℝ =
+            (1 / Real.sqrt q) * ⟪matCLM O_i (∑ b' : Fin q, u b'), ∑ b : Fin q, ψ b.1⟫_ℝ := by
+          rw [inner_sum, Finset.mul_sum]
+          refine Finset.sum_congr rfl fun b _ => ?_
+          rw [hU_map_apply _ b.1]
+          simp only [b.2, ↓reduceIte, inner_smul_left, RCLike.conj_to_real]
+        rw [hterm, ← hsum_eq, real_inner_self_eq_norm_sq] at hinner0
+        have hc : (1 / Real.sqrt q : ℝ) ≠ 0 := by positivity
+        have hnorm0 : ‖∑ b : Fin q, ψ b.1‖ ^ 2 = 0 := (mul_eq_zero.mp hinner0).resolve_left hc
+        exact norm_eq_zero.mp (sq_eq_zero_iff.mp hnorm0)
+      · intro b hb
+        have hnot : ¬ b < q := by simpa [Finset.mem_range] using hb
+        rw [hU_map_apply _ b]
+        simp only [hnot, ↓reduceIte, inner_zero_left]
+    · rintro ⟨hsupp, hsheets, hsum0⟩
+      refine ⟨⟨hsupp, hsheets⟩, ?_⟩
+      rw [Submodule.mem_orthogonal]
+      rintro v ⟨u, rfl⟩
+      change ⟪U_map u, ψ⟫_ℝ = 0
+      rw [lp.inner_eq_tsum, tsum_eq_sum (s := Finset.range q)]
+      · rw [← Fin.sum_univ_eq_sum_range]
+        have hterm : ∑ b : Fin q, ⟪U_map u b.1, ψ b.1⟫_ℝ =
+            (1 / Real.sqrt q) * ⟪matCLM O_i u, ∑ b : Fin q, ψ b.1⟫_ℝ := by
+          rw [inner_sum, Finset.mul_sum]
+          refine Finset.sum_congr rfl fun b _ => ?_
+          rw [hU_map_apply u b.1]
+          simp only [b.2, ↓reduceIte, inner_smul_left, RCLike.conj_to_real]
+        rw [hterm, hsum0, inner_zero_right, mul_zero]
+      · intro b hb
+        have hnot : ¬ b < q := by simpa [Finset.mem_range] using hb
+        rw [hU_map_apply u b]
+        simp only [hnot, ↓reduceIte, inner_zero_left]
   refine ⟨L_bright, L_dark, U_qi, Z_qi, hFD_Lbright, hFD_Ldark, hFD_Uqi, hFD_Zqi,
-    hLdark_char, rfl, hLbright_dim, hUqi_dim, hLdark_dim, hZqi_dim, ?_⟩
+    hLdark_char, rfl, hUqi_char, hZqi_char, hLbright_dim, hUqi_dim, hLdark_dim, hZqi_dim, ?_⟩
   intro _ _ _ _
   have : L_bright.HasOrthogonalProjection := Submodule.HasOrthogonalProjection.ofCompleteSpace _
   have : L_dark.HasOrthogonalProjection := Submodule.HasOrthogonalProjection.ofCompleteSpace _
@@ -2456,6 +2559,13 @@ theorem theorem_block_saturation {m N q m_i : ℕ} (hq : 0 < q) (hqm : q ≤ m) 
         (∀ ψ : SheetSpace N, ψ ∈ L_dark ↔
           ∃ w : EuclideanSpace ℝ (Fin (q * m_i)), ψ = Ψ_C w ∧ matCLM (P_i * X_C) w = 0) ∧
         L_bright = LinearMap.range Ψ_C.toLinearMap ⊓ L_darkᗮ ∧
+        (∀ ψ : SheetSpace N, ψ ∈ U_qi ↔
+          ∃ u : EuclideanSpace ℝ (Fin m_i),
+            ∀ b : ℕ, ψ b = if b < q then (1 / Real.sqrt q) • matCLM O_i u else 0) ∧
+        (∀ ψ : SheetSpace N, ψ ∈ Z_qi ↔
+          (∀ b : ℕ, q ≤ b → ψ b = 0) ∧
+          (∀ b : Fin q, ∃ u : EuclideanSpace ℝ (Fin m_i), ψ b.1 = matCLM O_i u) ∧
+          (∑ b : Fin q, ψ b.1) = 0) ∧
         Module.finrank ℝ L_bright = m_i ∧
         Module.finrank ℝ U_qi = m_i ∧
         Module.finrank ℝ L_dark = (q - 1) * m_i ∧
@@ -2521,7 +2631,7 @@ theorem theorem_block_saturation {m N q m_i : ℕ} (hq : 0 < q) (hqm : q ≤ m) 
       (corollary_svd_extract_general hP_idem X_C).1 W U σ
         (Real.sqrt q - ρ) hW hdiff_pos (fun p => hσ_mi_lb.trans (hσ p)) hSVD
     exact ⟨hsv_ext, block_sat_part_iii_subspaces hq hqm hmi hO_iso Ψ_C hΨ_iso X_C W_C S_q T_tail
-      τ_q ε_C δ (opFrobNorm_nonneg _) rfl hW_clm hWTW_ub hWWT_ub hX_core_eq hSq_SqT hT_tail_norm
+      τ_q ε_C δ (opFrobNorm_nonneg _) rfl hW_clm hWTW_ub hWWT_ub hX_core_eq rfl hSq_SqT hT_tail_norm
       (lt_of_lt_of_le hdiff_pos hCcore_last_lb)⟩
 
 end TheoremBlockSaturation
