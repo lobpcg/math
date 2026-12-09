@@ -66,7 +66,22 @@ run_cmd do
     `BackwardError.example_cor33_saturation_sharp,
     `BackwardError.example_sec8_tail_obstruction,
     `BackwardError.example_sec8_fixed_start_tighter,
-    `BackwardError.example_sec8_hidden_start_tighter
+    `BackwardError.example_sec8_hidden_start_tighter,
+    `BackwardError.example_thm61_zero_radius_control,
+    `BackwardError.example_rem32_signed_weights_control,
+    `BackwardError.example_thm62_specialization_control,
+    `BackwardError.coreOp_spectrum_eq_physical,
+    `BackwardError.coreOp_eigenspace_infinite_mult,
+    `BackwardError.core_func_intertwining,
+    `BackwardError.matrix_function_error_split,
+    `BackwardError.freeTailOp_norm_eq_one,
+    `BackwardError.freeTailOp_spectrum_eq_Icc,
+    `BackwardError.freeTailOp_semicircle_moments,
+    `BackwardError.freeTailOp_endpoint_inverse_moment,
+    `BackwardError.uncoupled_freeTail_spectrum_eq_Lambda,
+    `BackwardError.legendre_endpoint_inverse_moment_eq,
+    `BackwardError.legendre_endpoint_inverse_moment_diverges,
+    `BackwardError.legendre_full_width_obstruction
   ]
   for r in required do
     unless env.contains r do

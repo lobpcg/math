@@ -32,6 +32,20 @@ Exact algebraic proofs of every counterexample and sharpness witness in the manu
    `A = diag(0, 1)`, `Q = I_2`, `T_1 = [0]`, `β_1 = 1`:
    - `α_opt = 1`, while varying the hidden component of `φ_1` at fixed `D_opt` yields an
      admissible realization with `α = √((5 - √5) / 4) < 1`.
+6. **Theorem 6.1(i) / Corollary 3.3(ii) zero-radius qualification (`example_thm61_zero_radius_control`, p. 13)**:
+   `A = [[0, 1], [1, 0]]`, `Q = I_2`, `T_1 = [0]`, `β_1 = 1`:
+   - `α_opt = ‖E‖ = 0`, `N_0 = 0`, and `‖N_0ᵀ φ_2‖ = 0 < 1`, yet every norm-`0` completion
+     leaves `A_0 + Δ = A_0` a pure-point involution (`A_0² = I`) terminating at step 2.
+7. **Remark 3.2 signed-weights qualification (`example_rem32_signed_weights_control`, p. 5)**:
+   On `A = diag(0, 1)`, `Q = I_2`, `T_1 = [0]`, `β_1 = 1`, signed unit weights `a = 3/5`,
+   `b = -4/5` violate `|vᵀ Δ_0 v| ≤ a² g + 2 a b e` (`24/25 > -24/25`), certifying necessity
+   of `a, b ≥ 0`.
+8. **Section 6 `m_i = 1` specialization vs. Theorem 5.11 (`example_thm62_specialization_control`, p. 14)**:
+   `A = diag(1, 2)`, `Q = [[1, 1, 1], [0, 0, 0]]`, `k = j = 2`, `T_2 = [[0, 1], [1, 0]]`,
+   `y = (1, 1)/√2`, `r = q = m_i = 1`:
+   - `‖c_C‖ = √2 > 0`, `ε_C = 0`, `τ_1 = 1/√2`, `δ_sheet = 1/2 < 1`,
+   - `ρ_cons = 3/2 > 1 = √1` fails Theorem 6.2(iii)'s `ρ_cons < √r` hypothesis even while
+     Theorem 5.11's signed bright–uniform overlap bound holds (`⟪ψ_unif, ψ_bright⟫ = 1/√2`).
 -/
 
 @[expose] public section
@@ -988,6 +1002,352 @@ theorem example_sec8_hidden_start_tighter :
   rw [hD_c, hD_alt]; norm_num
 
 end ExampleSec8TighterLifts
+
+section QualificationControls
+
+/-- **Theorem 6.1(i) / Corollary 3.3(ii) zero-radius qualification control (p. 13 & p. 17)**:
+For the exact 1-step swap run `A = [[0, 1], [1, 0]]`, `Q = I_2`, `T_1 = [0]`, `β_1 = 1`:
+1. `α_opt = ‖E‖ = 0`, `davisDelta U E hG 0 = 0`, and `davisN U E hG 0 = 0`,
+2. Consequently `‖N_0ᵀ φ_2‖ = 0 < 1` (vacuously avoiding saturation `S_sat`),
+3. Yet for every completion `Δ` with `‖Δ‖ ≤ α_opt = 0`, `sheetMap A + Δ = sheetMap A` is an
+   involution (`(sheetMap A)^2 = 1`), so EVERY vector `z : SheetSpace 2` splits into exact
+   `+1` and `-1` eigenvectors (pure-point spectrum, with Lanczos terminating at step 2).
+This certifies why the strict positivity hypothesis `α_opt > 0` in Theorem 6.1(i) and
+Corollary 3.3(ii) is necessary. -/
+theorem example_thm61_zero_radius_control :
+    let A : Matrix (Fin 2) (Fin 2) ℝ := !![0, 1; 1, 0]
+    let T_under : Matrix (Fin 2) (Fin 1) ℝ := tridiagUnder (fun _ => 0) (fun _ => 1)
+    let Q : Matrix (Fin 2) (Fin 2) ℝ := 1
+    let R_mat : Matrix (Fin 2) (Fin 2) ℝ := 0
+    let U_plus := stackedLift 2 Q R_mat
+    let U := U_plus * prefixIncl (Nat.le_succ 1)
+    let E := coreMatrix 2 A * U - U_plus * T_under
+    have hGram : Qᵀ * Q = 1 + R_mat + R_matᵀ := by simp [Q, R_mat]
+    have hR2 : R_mat ^ 2 = 0 := by simp [R_mat]
+    have hA_herm : A.IsHermitian := by
+      rw [Matrix.IsHermitian, conjTranspose_eq_transpose_real]
+      ext i j; fin_cases i <;> fin_cases j <;> simp [A]
+    have hTk : ((prefixIncl (Nat.le_succ 1))ᵀ * T_under).IsHermitian := by
+      rw [Matrix.IsHermitian, conjTranspose_eq_transpose_real]; ext i j; fin_cases i; fin_cases j; rfl
+    have hG : (Uᵀ * E).IsHermitian :=
+      compressedResidual_isHermitian (Nat.le_succ 1) hA_herm
+        (stackedLift_isometry (by norm_num : 0 < 2) hGram hR2) hTk
+    let N_0 := davisN U E hG 0
+    let φ₂ : Fin 2 × Fin 2 → ℝ := fun p => U_plus p 1
+    E = 0 ∧
+    ‖E‖ = 0 ∧
+    davisDelta U E hG 0 = 0 ∧
+    N_0 = 0 ∧
+    ‖WithLp.toLp 2 (N_0ᵀ *ᵥ φ₂)‖ < 1 ∧
+    (sheetMap A).comp (sheetMap A) = 1 ∧
+    (∀ z : SheetSpace 2, ∃ z_p z_m : SheetSpace 2,
+      z = z_p + z_m ∧ sheetMap A z_p = z_p ∧ sheetMap A z_m = -z_m) ∧
+    (∀ Δ : SheetSpace 2 →L[ℝ] SheetSpace 2, ‖Δ‖ ≤ ‖E‖ →
+      (sheetMap A + Δ) ^ 2 = 1) := by
+  intro A T_under Q R_mat U_plus U E hGram hR2 hA_herm hTk hG N_0 φ₂
+  have hUp_eq : U_plus = Matrix.of fun (p : Fin 2 × Fin 2) j => if p.1.1 = 0 then Q p.2 j else 0 :=
+    stackedLift_zero_R (by norm_num : 0 < 2) Q
+  have hE0 : E = 0 := by
+    ext ⟨b, a⟩ j
+    have hj : j = 0 := Subsingleton.elim _ _
+    subst hj
+    fin_cases b <;> fin_cases a <;>
+      simp [E, U, hUp_eq, coreMatrix, prefixIncl, T_under, tridiagUnder, A, Q,
+        Matrix.mul_apply, Matrix.one_apply, Fintype.sum_prod_type, Fin.sum_univ_two]
+  have hEnorm : ‖E‖ = 0 := by rw [hE0, norm_zero]
+  have hΔ0 : davisDelta U E hG 0 = 0 := by
+    unfold davisDelta; simp [hE0]
+  have hN0 : N_0 = 0 := by
+    dsimp only [N_0]; unfold davisN; simp [hE0]
+  have hN0_lt : ‖WithLp.toLp 2 (N_0ᵀ *ᵥ φ₂)‖ < 1 := by
+    rw [hN0, Matrix.transpose_zero, Matrix.zero_mulVec]
+    have h0 : (WithLp.toLp 2 (0 : Fin 1 → ℝ) : EuclideanSpace ℝ (Fin 1)) = 0 := rfl
+    rw [h0, norm_zero]; norm_num
+  have hA2 : A * A = 1 := by
+    ext i j; fin_cases i <;> fin_cases j <;> simp [A, Matrix.mul_apply, Fin.sum_univ_two]
+  have hS2 : (sheetMap A).comp (sheetMap A) = 1 := by
+    rw [sheetMap_comp, hA2, sheetMap_one]
+  have hsplit : ∀ z : SheetSpace 2, ∃ z_p z_m : SheetSpace 2,
+      z = z_p + z_m ∧ sheetMap A z_p = z_p ∧ sheetMap A z_m = -z_m := fun z => by
+    refine ⟨(1 / 2 : ℝ) • (z + sheetMap A z), (1 / 2 : ℝ) • (z - sheetMap A z), ?_, ?_, ?_⟩
+    · rw [← smul_add]
+      have hsum : (z + sheetMap A z) + (z - sheetMap A z) = (2 : ℝ) • z := by
+        rw [two_smul]; abel
+      rw [hsum, smul_smul]; norm_num
+    · rw [map_smul, map_add, ← ContinuousLinearMap.comp_apply, hS2, one_apply_eq_self, add_comm]
+    · rw [map_smul, map_sub, ← ContinuousLinearMap.comp_apply, hS2, one_apply_eq_self,
+        ← neg_sub, smul_neg]
+  have hpow2 : ∀ Δ : SheetSpace 2 →L[ℝ] SheetSpace 2, ‖Δ‖ ≤ ‖E‖ → (sheetMap A + Δ) ^ 2 = 1 := by
+    intro Δ hΔ
+    rw [hEnorm] at hΔ
+    have hΔz : Δ = 0 := norm_eq_zero.mp (le_antisymm hΔ (norm_nonneg Δ))
+    rw [hΔz, add_zero, sq]
+    exact hS2
+  exact ⟨hE0, hEnorm, hΔ0, hN0, hN0_lt, hS2, hsplit, hpow2⟩
+
+/-- **Remark 3.2 signed-weights qualification control (p. 5)**:
+On `A = diag(0, 1)`, `Q = I_2`, `T_1 = [0]`, `β_1 = 1`, with `g = 0` and `e = 1`, taking signed
+unit weights `a = 3 / 5`, `b = -(4 / 5)` (`a² + b² = 1`) yields a unit vector `v = a u + b (-e_⊥)`
+satisfying `|vᵀ Δ_0 v| = 24 / 25 > -(24 / 25) = a² g + 2 a b e`. This certifies why the
+nonnegativity constraint `a, b ≥ 0` in Remark 3.2 is required. -/
+theorem example_rem32_signed_weights_control :
+    let A : Matrix (Fin 2) (Fin 2) ℝ := Matrix.diagonal ![0, 1]
+    let T_under : Matrix (Fin 2) (Fin 1) ℝ := tridiagUnder (fun _ => 0) (fun _ => 1)
+    let Q : Matrix (Fin 2) (Fin 2) ℝ := 1
+    let R_mat : Matrix (Fin 2) (Fin 2) ℝ := 0
+    let U_plus := stackedLift 2 Q R_mat
+    let U := U_plus * prefixIncl (Nat.le_succ 1)
+    let E := coreMatrix 2 A * U - U_plus * T_under
+    let Δ_0 := zeroBlockDelta U E
+    let a : ℝ := 3 / 5
+    let b : ℝ := -(4 / 5)
+    let v : Fin 2 × Fin 2 → ℝ := fun p => a * U p 0 + b * (-E p 0)
+    Uᵀ * E = 0 ∧
+    ‖E‖ = 1 ∧
+    a ^ 2 + b ^ 2 = 1 ∧
+    v ⬝ᵥ v = 1 ∧
+    |v ⬝ᵥ (Δ_0 *ᵥ v)| = 24 / 25 ∧
+    a ^ 2 * 0 + 2 * a * b * 1 < |v ⬝ᵥ (Δ_0 *ᵥ v)| := by
+  intro A T_under Q R_mat U_plus U E Δ_0 a b v
+  have hUp_eq : U_plus = Matrix.of fun (p : Fin 2 × Fin 2) j => if p.1.1 = 0 then Q p.2 j else 0 :=
+    stackedLift_zero_R (by norm_num : 0 < 2) Q
+  have hU_val : ∀ p : Fin 2 × Fin 2, U p 0 = if p = (0, 0) then 1 else 0 := by
+    intro ⟨r, s⟩; fin_cases r <;> fin_cases s <;>
+      simp [U, hUp_eq, prefixIncl, Q, Matrix.mul_apply, Matrix.of_apply, Matrix.one_apply]
+  have hE_val : ∀ p : Fin 2 × Fin 2, E p 0 = if p = (0, 1) then -1 else 0 := by
+    intro ⟨r, s⟩; fin_cases r <;> fin_cases s <;>
+      simp [E, U, hUp_eq, coreMatrix, prefixIncl, T_under, tridiagUnder, A, Q,
+        Matrix.sub_apply, Matrix.mul_apply, Matrix.of_apply, Matrix.one_apply,
+        Matrix.diagonal_apply, Fin.sum_univ_two, Fintype.sum_prod_type]
+  have hG0 : Uᵀ * E = 0 := by
+    ext i j
+    have hi : i = 0 := Subsingleton.elim _ _
+    have hj : j = 0 := Subsingleton.elim _ _
+    subst hi; subst hj
+    simp only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.zero_apply, Fintype.sum_prod_type,
+      Fin.sum_univ_two, hU_val, hE_val]
+    norm_num
+  have hEnorm : ‖E‖ = 1 := by
+    rw [l2_opNorm_col_one E]
+    have hsum : ∑ p : Fin 2 × Fin 2, (E p 0) ^ 2 = 1 := by
+      rw [Fintype.sum_prod_type]; simp only [Fin.sum_univ_two, hE_val]; norm_num
+    rw [hsum, Real.sqrt_one]
+  have hab : a ^ 2 + b ^ 2 = 1 := by dsimp only [a, b]; norm_num
+  have hv_unit : v ⬝ᵥ v = 1 := by
+    simp only [dotProduct, Fintype.sum_prod_type, Fin.sum_univ_two, v, a, b, hU_val, hE_val]
+    norm_num
+  have hΔ_eq : Δ_0 = -(E * Uᵀ) - U * Eᵀ := by
+    dsimp only [Δ_0, zeroBlockDelta]; rw [hG0, Matrix.mul_zero, Matrix.zero_mul, add_zero]
+  have hray : v ⬝ᵥ (Δ_0 *ᵥ v) = -(24 / 25 : ℝ) := by
+    rw [hΔ_eq]
+    simp only [dotProduct, Matrix.mulVec, Matrix.sub_apply, Matrix.neg_apply, Matrix.mul_apply,
+      Matrix.transpose_apply, Fintype.sum_prod_type, Fin.sum_univ_two, Fin.sum_univ_one,
+      v, a, b, hU_val, hE_val]
+    norm_num
+  have habs : |v ⬝ᵥ (Δ_0 *ᵥ v)| = 24 / 25 := by rw [hray]; norm_num
+  have hlt : a ^ 2 * 0 + 2 * a * b * 1 < |v ⬝ᵥ (Δ_0 *ᵥ v)| := by
+    rw [habs]; dsimp only [a, b]; norm_num
+  exact ⟨hG0, hEnorm, hab, hv_unit, habs, hlt⟩
+
+/-- **Section 6 `m_i = 1` specialization vs. Theorem 5.11 qualification control (p. 14)**:
+For `A = diag(1, 2)`, `m = 3`, `Q = [[1, 1, 1], [0, 0, 0]]`, `R = [[0, 1, 1], [0, 0, 1], [0, 0, 0]]`,
+`k = j = 2`, `T_2 = [[0, 1], [1, 0]]`, and unit `+1` Ritz vector `y = (1/√2, 1/√2)` (`r = q = m_i = 1`):
+1. `Qᵀ Q = 1 + R + Rᵀ`, `R³ = 0`, `T_2 y = 1 • y`, `yᵀ y = 1`,
+2. `‖c_C‖ = √2 > 0`, `ε_C = 0`, `τ_1 = 1 / √2`, and `δ_sheet = ε_C² + τ_1² = 1 / 2 < 1`,
+3. `ρ_cons = √1 * δ_sheet + √(3 - 1) * τ_1 = 3 / 2 > 1 = √1` (so Theorem 6.2(iii)'s hypothesis
+   `ρ_{cons,r} < √r` fails even though Theorem 5.11's hypotheses `‖c_C‖ > 0` and `δ_sheet < 1` hold!),
+4. The signed bright–uniform overlap `⟪ψ_unif, ψ_bright⟫ = 1 / √2` obeys Theorem 5.11's bound
+   `1 - δ_sheet - 2 √((m - r)/r) τ_r ≤ ⟪ψ_unif, ψ_bright⟫`.
+This certifies why Section 6 qualifies the `m_i = 1` specialization of Theorem 6.2(iii) with
+`ρ_{cons,r} < √r`. -/
+theorem example_thm62_specialization_control :
+    let A : Matrix (Fin 2) (Fin 2) ℝ := Matrix.diagonal ![1, 2]
+    let Q : Matrix (Fin 2) (Fin 3) ℝ := !![1, 1, 1; 0, 0, 0]
+    let R_mat : Matrix (Fin 3) (Fin 3) ℝ := !![0, 1, 1; 0, 0, 1; 0, 0, 0]
+    let T_2 : Matrix (Fin 2) (Fin 2) ℝ := !![0, 1; 1, 0]
+    let y : Fin 2 → ℝ := ![1 / Real.sqrt 2, 1 / Real.sqrt 2]
+    let Y_C : Matrix (Fin 2) (Fin 1) ℝ := Matrix.of fun a _ => y a
+    let U_plus := stackedLift 3 Q R_mat
+    let Ψ_C : EuclideanSpace ℝ (Fin 1) →L[ℝ] SheetSpace 2 :=
+      (sheetEmbed 3 2).comp (matCLM (U_plus * prefixIncl (by omega : 2 ≤ 3) * Y_C))
+    let X_C : Matrix (Fin 2) (Fin 1) ℝ := Q * prefixIncl (by omega : 2 ≤ 3) * Y_C
+    let v_1 : Fin 2 → ℝ := ![1, 0]
+    let P_1 : Matrix (Fin 2) (Fin 2) ℝ := Matrix.vecMulVec v_1 v_1
+    let c_C : Fin 1 → ℝ := X_Cᵀ *ᵥ v_1
+    let τ_1 : ℝ := opFrobNorm (((sheetShift 2) ^ 1).comp Ψ_C)
+    let ε_C : ℝ := opFrobNorm ((1 - sheetMap P_1).comp Ψ_C)
+    let δ_sheet : ℝ := ε_C ^ 2 + τ_1 ^ 2
+    let ρ_cons : ℝ := Real.sqrt (1 : ℕ) * δ_sheet + Real.sqrt ((3 - 1 : ℕ) : ℝ) * τ_1
+    let ψ_unif_fun : ℕ → EuclideanSpace ℝ (Fin 2) :=
+      fun b => if b < 1 then (1 / Real.sqrt (1 : ℕ)) • WithLp.toLp 2 v_1 else 0
+    have hψu_mem : Memℓp ψ_unif_fun 2 := by
+      rw [memℓp_gen_iff (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)]
+      refine summable_of_ne_finset_zero (s := Finset.range 1) fun b hb => ?_
+      have hb0 : b ≠ 0 := by
+        have hnot : ¬ b < 1 := by simpa [Finset.mem_range] using hb
+        omega
+      simp [ψ_unif_fun, hb0]
+    let ψ_unif : SheetSpace 2 := ⟨ψ_unif_fun, hψu_mem⟩
+    let ψ_bright : SheetSpace 2 := Ψ_C (‖WithLp.toLp 2 c_C‖⁻¹ • WithLp.toLp 2 c_C)
+    Qᵀ * Q = 1 + R_mat + R_matᵀ ∧
+    R_mat ^ 3 = 0 ∧
+    y ⬝ᵥ y = 1 ∧
+    T_2 *ᵥ y = (1 : ℝ) • y ∧
+    ‖WithLp.toLp 2 c_C‖ = Real.sqrt 2 ∧
+    ε_C = 0 ∧
+    τ_1 = 1 / Real.sqrt 2 ∧
+    δ_sheet = 1 / 2 ∧
+    δ_sheet < 1 ∧
+    ρ_cons = 3 / 2 ∧
+    Real.sqrt (1 : ℕ) < ρ_cons ∧
+    ⟪ψ_unif, ψ_bright⟫_ℝ = 1 / Real.sqrt 2 ∧
+    1 - δ_sheet - 2 * Real.sqrt (((3 - 1 : ℕ) : ℝ) / (1 : ℝ)) * τ_1 ≤ ⟪ψ_unif, ψ_bright⟫_ℝ ∧
+    A *ᵥ v_1 = (1 : ℝ) • v_1 := by
+  intro A Q R_mat T_2 y Y_C U_plus Ψ_C X_C v_1 P_1 c_C τ_1 ε_C δ_sheet ρ_cons ψ_unif_fun hψu_mem ψ_unif ψ_bright
+  have hsq2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+  have hs2_pos : (0 : ℝ) < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num)
+  have hGram : Qᵀ * Q = 1 + R_mat + R_matᵀ := by
+    ext i j; fin_cases i <;> fin_cases j <;>
+      simp [Q, R_mat, Matrix.mul_apply, Fin.sum_univ_two]
+  have hR2 : R_mat ^ 2 = !![0, 0, 1; 0, 0, 0; 0, 0, 0] := by
+    rw [sq]; ext i j; fin_cases i <;> fin_cases j <;>
+      simp [R_mat, Matrix.mul_apply, Fin.sum_univ_three]
+  have hR3 : R_mat ^ 3 = 0 := by
+    rw [pow_succ, hR2]
+    ext i j; fin_cases i <;> fin_cases j <;>
+      simp [R_mat, Matrix.mul_apply, Fin.sum_univ_three]
+  have hy1 : y ⬝ᵥ y = 1 := by
+    simp only [dotProduct, y, Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one]
+    field_simp [hs2_pos.ne']; linarith [hsq2]
+  have hTy : T_2 *ᵥ y = (1 : ℝ) • y := by
+    ext i; fin_cases i <;>
+      simp [T_2, y, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+  -- Explicit Paige matrices: `Γ = 1 - R + R^2`, `K = R - R^2 = J_3`
+  have hG_eq : paigeGamma 3 R_mat = 1 - R_mat + R_mat ^ 2 := by
+    unfold paigeGamma
+    rw [Fin.sum_univ_three]
+    have hneg2 : (-R_mat) ^ 2 = R_mat ^ 2 := by rw [← neg_one_smul ℝ R_mat, smul_pow]; simp
+    simp only [Fin.isValue, Fin.val_zero, Fin.val_one, Fin.val_two, pow_zero, pow_one, hneg2]
+    abel
+  have hK_eq : paigeK 3 R_mat = !![0, 1, 0; 0, 0, 1; 0, 0, 0] := by
+    unfold paigeK; rw [hG_eq, hR2]
+    ext i j; fin_cases i <;> fin_cases j <;> simp [R_mat]
+  have hK2 : paigeK 3 R_mat ^ 2 = !![0, 0, 1; 0, 0, 0; 0, 0, 0] := by
+    rw [sq, hK_eq]; ext i j; fin_cases i <;> fin_cases j <;>
+      simp [Matrix.mul_apply, Fin.sum_univ_three]
+  have hQG : Q * paigeGamma 3 R_mat = !![1, 0, 0; 0, 0, 0] := by
+    rw [hG_eq, hR2]
+    ext i j; fin_cases i <;> fin_cases j <;>
+      simp [Q, R_mat, Matrix.mul_apply, Fin.sum_univ_three]
+  -- `U_plus (b, a) j = if b.1 = j.1 ∧ a.1 = 0 then 1 else 0`
+  have hUp_val : ∀ (b : Fin 3) (a : Fin 2) (j : Fin 3),
+      U_plus (b, a) j = if b.1 = j.1 ∧ a.1 = 0 then 1 else 0 := by
+    intro b a j
+    have h1 : U_plus (b, a) j = ((Q * paigeGamma 3 R_mat * paigeK 3 R_mat ^ b.1 : Matrix (Fin 2) (Fin 3) ℝ) a j) := by
+      simp [U_plus, stackedLift]
+    rw [h1, hQG]
+    fin_cases b
+    · fin_cases a <;> fin_cases j <;> simp
+    · rw [pow_one, hK_eq]; fin_cases a <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_three]
+    · rw [hK2]; fin_cases a <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_three]
+  -- Compute `U_plus * prefixIncl * Y_C`: sheet 0 → `(1/√2, 0)`, sheet 1 → `(1/√2, 0)`, sheet 2 → `(0, 0)`
+  have hΨ_vec : ∀ (b : ℕ) (a : Fin 2),
+      (Ψ_C (stdBasisVec 0) b).ofLp a = if (b = 0 ∨ b = 1) ∧ a.1 = 0 then 1 / Real.sqrt 2 else 0 := by
+    intro b a
+    dsimp only [Ψ_C]
+    rw [ContinuousLinearMap.comp_apply, sheetEmbed_apply]
+    by_cases hb : b < 3
+    · simp only [hb, ↓reduceDIte, matCLM_apply]
+      have hmul : ((U_plus * prefixIncl (by omega : 2 ≤ 3) * Y_C) *ᵥ (stdBasisVec (0 : Fin 1)).ofLp) (⟨b, hb⟩, a) =
+          if (b = 0 ∨ b = 1) ∧ a.1 = 0 then 1 / Real.sqrt 2 else 0 := by
+        simp only [Matrix.mulVec, dotProduct, Matrix.mul_apply, stdBasisVec, Fin.sum_univ_one,
+          Fin.sum_univ_two, Fin.sum_univ_three, Pi.single_apply, ↓reduceIte, mul_one,
+          Y_C, y, prefixIncl, Matrix.of_apply, hUp_val]
+        have hb012 : b = 0 ∨ b = 1 ∨ b = 2 := by omega
+        rcases hb012 with rfl | rfl | rfl <;> fin_cases a <;> simp
+      exact hmul
+    · simp only [hb, ↓reduceDIte]
+      have hnot : ¬ (b = 0 ∨ b = 1) := by omega
+      simp [hnot]
+  -- `c_C 0 = √2` and `‖c_C‖ = √2`
+  have hc_val : c_C 0 = Real.sqrt 2 := by
+    dsimp only [c_C, X_C]
+    simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply, Matrix.mul_apply,
+      Fin.sum_univ_two, Fin.sum_univ_three, Q, prefixIncl, Y_C, y, v_1, Matrix.of_apply]
+    norm_num
+    field_simp [hs2_pos.ne']; linarith [hsq2]
+  have hc_norm : ‖WithLp.toLp 2 c_C‖ = Real.sqrt 2 := by
+    have hsq : ‖WithLp.toLp 2 c_C‖ ^ 2 = Real.sqrt 2 ^ 2 := by
+      rw [norm_toLp_sq, dotProduct_self_eq_sum_sq, Fin.sum_univ_one, hc_val]
+    exact (sq_eq_sq₀ (norm_nonneg _) hs2_pos.le).mp hsq
+  -- `ε_C = 0`
+  have hε0 : ε_C = 0 := by
+    dsimp only [ε_C, opFrobNorm, opFrobNormSq]
+    rw [Fin.sum_univ_one]
+    have hzero : ((1 - sheetMap P_1).comp Ψ_C) (stdBasisVec 0) = 0 := by
+      refine lp.ext (funext fun b => ?_)
+      ext a
+      rw [ContinuousLinearMap.comp_apply, sub_apply, one_apply_eq_self, lp.coeFn_sub,
+        Pi.sub_apply, sheetMap_apply, matCLM_apply]
+      change (Ψ_C (stdBasisVec 0) b).ofLp a - (P_1 *ᵥ (Ψ_C (stdBasisVec 0) b).ofLp) a = 0
+      simp only [Matrix.mulVec, dotProduct, P_1, Matrix.vecMulVec_apply, v_1, Fin.sum_univ_two, hΨ_vec]
+      fin_cases a <;> simp
+    rw [hzero, norm_zero, zero_pow two_ne_zero, Real.sqrt_zero]
+  -- `τ_1 = 1 / √2`
+  have hτ1 : τ_1 = 1 / Real.sqrt 2 := by
+    dsimp only [τ_1, opFrobNorm, opFrobNormSq]
+    rw [Fin.sum_univ_one]
+    have hnorm_sq : ‖(((sheetShift 2) ^ 1).comp Ψ_C) (stdBasisVec 0)‖ ^ 2 = (1 / Real.sqrt 2) ^ 2 := by
+      rw [sheet_norm_sq_eq_tsum, tsum_eq_single 0]
+      · rw [ContinuousLinearMap.comp_apply, sheetShift_pow_apply, norm_sq_eq_dotProduct,
+          dotProduct_self_eq_sum_sq, Fin.sum_univ_two]
+        simp [hΨ_vec]
+      · intro b hb
+        rw [ContinuousLinearMap.comp_apply, sheetShift_pow_apply, norm_sq_eq_dotProduct,
+          dotProduct_self_eq_sum_sq, Fin.sum_univ_two]
+        simp [hΨ_vec, hb]
+    rw [hnorm_sq, Real.sqrt_sq (by positivity)]
+  have hδ_eq : δ_sheet = 1 / 2 := by
+    dsimp only [δ_sheet]; rw [hε0, hτ1, zero_pow two_ne_zero, zero_add, div_pow, one_pow, hsq2]
+  have hδ_lt : δ_sheet < 1 := by rw [hδ_eq]; norm_num
+  have hρ_eq : ρ_cons = 3 / 2 := by
+    dsimp only [ρ_cons]; rw [hδ_eq, hτ1]
+    simp only [Nat.cast_one, Real.sqrt_one, one_mul, show (3 - 1 : ℕ) = 2 by rfl, Nat.cast_ofNat]
+    field_simp [hs2_pos.ne']; ring
+  have hρ_gt : Real.sqrt (1 : ℕ) < ρ_cons := by rw [hρ_eq]; norm_num
+  -- `⟪ψ_unif, ψ_bright⟫_ℝ = 1 / √2`
+  have hbright_eq : ψ_bright = Ψ_C (stdBasisVec 0) := by
+    dsimp only [ψ_bright]
+    congr 1; ext i
+    have hi : i = 0 := Subsingleton.elim _ _
+    subst hi
+    simp [hc_norm, hc_val, stdBasisVec]
+  have hoverlap : ⟪ψ_unif, ψ_bright⟫_ℝ = 1 / Real.sqrt 2 := by
+    rw [hbright_eq, lp.inner_eq_tsum, tsum_eq_single 0]
+    · rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, dotProduct, Fin.sum_univ_two]
+      change (Ψ_C (stdBasisVec 0) 0).ofLp 0 * (ψ_unif 0).ofLp 0 +
+          (Ψ_C (stdBasisVec 0) 0).ofLp 1 * (ψ_unif 0).ofLp 1 = 1 / Real.sqrt 2
+      simp [ψ_unif, ψ_unif_fun, v_1, hΨ_vec]
+    · intro b hb
+      have h0 : ψ_unif b = 0 := by
+        change (if b < 1 then (1 / Real.sqrt (1 : ℕ)) • WithLp.toLp 2 v_1 else 0) = 0
+        have hnot : ¬ b < 1 := by omega
+        simp [hnot]
+      rw [h0, inner_zero_left]
+  have hbound : 1 - δ_sheet - 2 * Real.sqrt (((3 - 1 : ℕ) : ℝ) / (1 : ℝ)) * τ_1 ≤ ⟪ψ_unif, ψ_bright⟫_ℝ := by
+    rw [hδ_eq, hτ1, hoverlap]
+    have h2 : ((3 - 1 : ℕ) : ℝ) / (1 : ℝ) = 2 := by norm_num
+    rw [h2]
+    have hcancel : 2 * Real.sqrt 2 * (1 / Real.sqrt 2) = 2 := by
+      field_simp [hs2_pos.ne']
+    rw [hcancel]
+    have hpos : (0 : ℝ) < 1 / Real.sqrt 2 := by positivity
+    linarith
+  have hAv1 : A *ᵥ v_1 = (1 : ℝ) • v_1 := by
+    ext i; fin_cases i <;> simp [A, v_1, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+  exact ⟨hGram, hR3, hy1, hTy, hc_norm, hε0, hτ1, hδ_eq, hδ_lt, hρ_eq, hρ_gt, hoverlap, hbound, hAv1⟩
+
+end QualificationControls
 
 end
 
