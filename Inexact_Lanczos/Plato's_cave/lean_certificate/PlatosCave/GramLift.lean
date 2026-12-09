@@ -164,7 +164,7 @@ end StrictlyUpperTriangular
 
 section PaigeAndChenLift
 
-/-- **Paige's triangular Gram identity** (`Paige 2009`, Prop. 3.2):
+/-- **Paige's triangular Gram identity** (`Paige 2009`, Theorem 2.1, used in manuscript Prop. 3.2):
 if `Qᵀ * Q = 1 + R + Rᵀ` with `R` strictly upper triangular, then
 `Cᵀ * Qᵀ * Q * C = 1 - Kᵀ * K`. -/
 theorem paige_gram_identity {N m : ℕ} {Q : Matrix (Fin N) (Fin m) ℝ}
