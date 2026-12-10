@@ -574,7 +574,10 @@ For ANY lifted realization `R : LiftedRealization hM sd T_under Q α` with `s �
 eigenvalue index `i : Fin sd.s`, and band separation `0 < α < eigGap sd hs i / 2`, constructs the
 unique concrete bounded self-adjoint separated-band spectral projection `E_i : SheetSpace N →L[ℝ] SheetSpace N`
 of `R.op` onto `[λ_i - α, λ_i + α]` and proves:
-1. `E_i` is a self-adjoint orthogonal projection (`E_i ∘ E_i = E_i`, `‖E_i‖ ≤ 1`) commuting with `R.op`;
+1. `E_i` is the unique self-adjoint orthogonal projection (`E_i ∘ E_i = E_i`, `‖E_i‖ ≤ 1`) commuting
+   with `R.op` whose range satisfies `‖(R.op - λ_i I) (E_i ψ)‖ ≤ α ‖E_i ψ‖` and whose orthogonal
+   complement satisfies `(g_i - α) ‖(1 - E_i) ψ‖ ≤ ‖(R.op - λ_i I) ((1 - E_i) ψ)‖` (ruling out
+   vacuous witnesses such as `E_i = 0`);
 2. `H_i := α⁻¹ • ((R.op - λ_i I) ∘ E_i)` satisfies `‖H_i‖ ≤ 1`;
 3. All three core-alignment / leakage bounds of Remark 5.5 hold directly for `E_i`:
    - `∀ ψ, ‖(A₀ - λ_i I) (E_i ψ)‖ ≤ 2 α ‖E_i ψ‖`,
@@ -594,6 +597,16 @@ theorem theorem_remark_ghost_birth_complete {N M_k M : ℕ} {hM : M_k ≤ M}
       E_i.comp E_i = E_i ∧
       ‖E_i‖ ≤ 1 ∧
       E_i.comp R.op = R.op.comp E_i ∧
+      (∀ ψ : SheetSpace N,
+        (eigGap sd hs i - α) * ‖(1 - E_i) ψ‖ ≤
+          ‖(R.op - sd.lam i • (1 : SheetSpace N →L[ℝ] SheetSpace N)) ((1 - E_i) ψ)‖) ∧
+      (∀ P : SheetSpace N →L[ℝ] SheetSpace N, P.comp R.op = R.op.comp P →
+        (∀ ψ : SheetSpace N,
+          ‖(R.op - sd.lam i • (1 : SheetSpace N →L[ℝ] SheetSpace N)) (P ψ)‖ ≤ α * ‖P ψ‖) →
+        (∀ ψ : SheetSpace N,
+          (eigGap sd hs i - α) * ‖(1 - P) ψ‖ ≤
+            ‖(R.op - sd.lam i • (1 : SheetSpace N →L[ℝ] SheetSpace N)) ((1 - P) ψ)‖) →
+        P = E_i) ∧
       ‖H_i‖ ≤ 1 ∧
       (∀ ψ : SheetSpace N,
         ‖(sheetMap A - sd.lam i • (1 : SheetSpace N →L[ℝ] SheetSpace N)) (E_i ψ)‖ ≤
@@ -646,9 +659,16 @@ theorem theorem_remark_ghost_birth_complete {N M_k M : ℕ} {hM : M_k ≤ M}
           _ ≤ |sd.lam j - t| + |t - sd.lam i| := abs_add_le _ _
           _ = |t - sd.lam j| + |t - sd.lam i| := by rw [abs_sub_comm]
       dsimp only [δ]; linarith
-  obtain ⟨E_i, hE_sa, hE_idem, hE_norm, hET, _, hband_norm, _, _⟩ :=
+  obtain ⟨E_i, hE_sa, hE_idem, hE_norm, hET, _, hband_norm, hcomplement, huniq⟩ :=
     band_projector_of_isolated_band R.op_selfAdj hS_ne hres hS_sub hα_pos hδ_pos hisol
-  refine ⟨E_i, hE_sa, hE_idem, hE_norm, hET, ?_, ?_, ?_, ?_, ?_⟩
+  have hwidth : α + δ = eigGap sd hs i - α := by dsimp only [δ, g_i]; ring
+  refine ⟨E_i, hE_sa, hE_idem, hE_norm, hET, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · -- Orthogonal complement lower bound `(g_i - α) ‖(1 - E_i) ψ‖ ≤ ‖(R.op - λ_i I) ((1 - E_i) ψ)‖`
+    rwa [hwidth] at hcomplement
+  · -- Uniqueness of the isolated-band spectral projection `E_i`
+    intro P hPT hP_in hP_out
+    rw [← hwidth] at hP_out
+    exact huniq P hPT hP_in hP_out
   · -- `‖H_i‖ ≤ 1`
     rw [norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hα_pos)]
     calc α⁻¹ * ‖(R.op - sd.lam i • (1 : SheetSpace N →L[ℝ] SheetSpace N)).comp E_i‖
@@ -689,6 +709,21 @@ theorem theorem_remark_ghost_birth_complete {N M_k M : ℕ} {hM : M_k ≤ M}
     exact (remark_ghost_birth hs i R E_i hE_norm hE_band).2.2
   · intro p φ
     exact projected_taylor_identity R.op E_i hE_idem hET (sd.lam i) hα_pos.ne' p φ
+
+/-- **Remark 5.5 (`rem:ghost-birth`, zero-radius `α = 0` operator identity)**:
+At zero perturbation radius (`R.op = sheetMap A`), the core eigenprojection
+`E_i^{(0)} = sheetMap (sd.proj i)` satisfies `E_i^{(0)} ∘ p(A₀) = p(λ_i) • E_i^{(0)}`
+for every real polynomial `p ∈ ℝ[X]`. -/
+theorem theorem_remark_ghost_birth_zero_radius {N : ℕ}
+    {A : Matrix (Fin N) (Fin N) ℝ} (sd : SpectralData A) (i : Fin sd.s) (p : Polynomial ℝ) :
+    (sheetMap (sd.proj i)).comp (Polynomial.aeval (sheetMap A) p) =
+      p.eval (sd.lam i) • sheetMap (sd.proj i) := by
+  classical
+  rw [sd.aeval_sheetMap p, clm_comp_sum, Finset.sum_eq_single i]
+  · rw [ContinuousLinearMap.comp_smul, sd.coreProj_idem i]
+  · intro j _ hji
+    rw [ContinuousLinearMap.comp_smul, sd.coreProj_orth hji.symm, smul_zero]
+  · simp
 
 /-- **Remark 4.3 (`rem:greenbaum-cluster`, exact band-projection identification under `α < g_i / 2`)**:
 When `A_op = A₀ + α B` (`B` self-adjoint, `‖B‖ ≤ 1`, `0 < α < eigGap sd hs i / 2`) commutes with

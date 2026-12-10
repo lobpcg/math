@@ -39,17 +39,17 @@ Clusters* on the genuine infinite-dimensional Hilbert space `SheetSpace N = ℓ�
   proves by sheet-degree propagation that `∀ p ≠ 0, Polynomial.aeval real.op p φ ≠ 0` and the
   Krylov orbit `{real.op^n φ}` is linearly independent (exact Lanczos never terminates).
 
-*(Record note — see `BackwardError.lean`, "Remaining Formalization Gaps in Lean (Not Paper Errors)":
-prescribed-measure `L²(ℝ, dμ_i; ℂ)` channel realizations for arbitrary atom-free probability
-measures `{dμ_i}` on `[-1, 1]` (permitting singular-continuous components), `C_eff = ∑ ξ_i² C_{μ_i}`,
-Weyl/Fredholm essential-spectrum invariance `σ_ess(A_coup) = ⋃ (λ_i + α_tail supp μ_i)`, coupled
-full-width spectral equality `σ(A_coup) = Λ_{α_opt}`, the upper-half-plane Sherman–Morrison
-resolvent formula on that same coupled operator `A_coup`, and minimal-escape transfer zero
-finiteness are now formally proved in `BackwardError.EssentialSpectrum` and
-`BackwardError.ChannelModel`. Only Stage 2's a.e. vertical real-part limit
-`lim_{y ↓ 0} Re M_tail(λ + i y)` on `{w̃ > 0}`, vertical imaginary-part density theorem, and
-Stieltjes inversion identifying `dν_{φ_1}^{ac}/dλ > 0` and `φ_1 ∉ H_pp(A_coup)` from its Borel
-spectral measure remain for future Mathlib/Lean work.)*
+*(Cross-reference — see `BackwardError.lean`, "Scope Notes and Formalization Boundaries":
+the full complex prescribed-measure `L²(ℝ, dμ_i; ℂ)` channel realization for arbitrary atom-free
+probability measures `{dμ_i}` on `[-1, 1]` (permitting singular-continuous components),
+`C_eff = ∑ ξ_i² C_{μ_i}`, Weyl/Fredholm essential-spectrum invariance
+`σ_ess(A_coup) = ⋃ (λ_i + α_tail supp μ_i)`, coupled full-width spectral equality
+`σ(A_coup) = Λ_{α_opt}`, the upper-half-plane Sherman–Morrison resolvent formula on that same
+coupled operator `A_coup`, vertical imaginary-part and real-part Borel boundary limits, exact
+Appendix A transformed AC spectral density `dν_{φ_1}^{ac}/dλ > 0` a.e. on `{w̃ > 0}`, pure-point
+exclusion `φ_1 ∉ H_pp(A_coup)`, and exact Lanczos nontermination are all formally proved in
+`BackwardError.EssentialSpectrum`, `BackwardError.ChannelModel`, `BackwardError.SpectralMeasure`,
+`BackwardError.BorelBoundary`, and `BackwardError.BoundaryDensity`.)*
 -/
 
 @[expose] public section

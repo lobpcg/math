@@ -27,6 +27,11 @@ Negative & sharpness controls for `BackwardError`:
    `(‖G‖ + √(‖G‖² + 4 ‖E_⊥‖²)) / 2 > (2 / √3) ‖E‖`.
 10. Section 8 Open Problem 1 cluster-gap limit: for every `ε > 0`, there exists `h ∈ (0, 1/4)` with
     `‖E‖ / γ_C < ε` while `1 / √2 ≤ frobNorm (K_3 * Y_C)`.
+11. Remark 5.5 separated-band non-vacuity (`theorem_remark_ghost_birth_complete`): on `A = diag(0, 2)`
+    with `α = 1/4 < g_0 / 2 = 1`, the zero operator `E_0 = 0` violates the strengthened
+    orthogonal-complement lower bound `(g_0 - α) ‖(1 - E_0) ψ‖ ≤ ‖(R.op - λ_0 I)((1 - E_0) ψ)‖`,
+    whereas the unique isolated-band witness from `theorem_remark_ghost_birth_complete` is nonzero
+    and satisfies all bounds.
 -/
 open scoped Matrix Matrix.Norms.L2Operator
 
@@ -149,5 +154,143 @@ example (ε : ℝ) (hε : 0 < ε) :
   have hrat := h1.2.2.2.1
   rw [hE] at hrat
   linarith
+
+/-- Control 12 (Remark 5.5 non-vacuity): on `A = diag(0, 2)` with `α = 1/4 < g_0 / 2 = 1`,
+the vacuous zero operator `0` violates the orthogonal-complement lower bound of
+`theorem_remark_ghost_birth_complete`, while the certified witness `E_i` is nonzero. -/
+example :
+    ∃ (A : Matrix (Fin 2) (Fin 2) ℝ) (sd : SpectralData A) (hs : 1 < sd.s)
+      (T_under : Matrix (Fin 1) (Fin 1) ℝ) (Q : Matrix (Fin 2) (Fin 1) ℝ)
+      (R : LiftedRealization (le_rfl : 1 ≤ 1) sd T_under Q (1 / 4)),
+      let i0 : Fin sd.s := ⟨0, sd.hs⟩
+      (1 / 4 : ℝ) < eigGap sd hs i0 / 2 ∧
+      ¬ (∀ ψ : SheetSpace 2,
+          (eigGap sd hs i0 - 1 / 4) *
+            ‖((1 : SheetSpace 2 →L[ℝ] SheetSpace 2) - 0) ψ‖ ≤
+          ‖(R.op - sd.lam i0 • (1 : SheetSpace 2 →L[ℝ] SheetSpace 2))
+            (((1 : SheetSpace 2 →L[ℝ] SheetSpace 2) - 0) ψ)‖) ∧
+      ∃ E_i : SheetSpace 2 →L[ℝ] SheetSpace 2, E_i ≠ 0 ∧
+        (∀ ψ : SheetSpace 2,
+          (eigGap sd hs i0 - 1 / 4) * ‖(1 - E_i) ψ‖ ≤
+            ‖(R.op - sd.lam i0 • (1 : SheetSpace 2 →L[ℝ] SheetSpace 2)) ((1 - E_i) ψ)‖) := by
+  let A : Matrix (Fin 2) (Fin 2) ℝ := Matrix.diagonal ![0, 2]
+  let P0 : Matrix (Fin 2) (Fin 2) ℝ := Matrix.diagonal ![1, 0]
+  let P1 : Matrix (Fin 2) (Fin 2) ℝ := Matrix.diagonal ![0, 1]
+  let sd : SpectralData A :=
+    { s := 2
+      hs := by decide
+      lam := ![0, 2]
+      hlam_inj := by
+        intro a b h
+        fin_cases a <;> fin_cases b <;> simp at h ⊢
+      proj := ![P0, P1]
+      hproj_symm := by
+        intro a; fin_cases a <;> ext r c <;> fin_cases r <;> fin_cases c <;> simp [P0, P1]
+      hproj_idem := by
+        intro a; fin_cases a <;> ext r c <;> fin_cases r <;> fin_cases c <;>
+          simp [P0, P1, Matrix.mul_apply, Fin.sum_univ_two]
+      hproj_orth := by
+        intro a b hab; fin_cases a <;> fin_cases b
+        · exact absurd rfl hab
+        · ext r c; fin_cases r <;> fin_cases c <;> simp [P0, P1, Matrix.mul_apply, Fin.sum_univ_two]
+        · ext r c; fin_cases r <;> fin_cases c <;> simp [P0, P1, Matrix.mul_apply, Fin.sum_univ_two]
+        · exact absurd rfl hab
+      hproj_sum := by
+        ext r c; fin_cases r <;> fin_cases c <;> simp [P0, P1, Fin.sum_univ_two]
+      hA_eq := by
+        ext r c; fin_cases r <;> fin_cases c <;> simp [A, P0, P1, Fin.sum_univ_two] }
+  have hs : 1 < sd.s := by decide
+  let T_under : Matrix (Fin 1) (Fin 1) ℝ := 0
+  let Q : Matrix (Fin 2) (Fin 1) ℝ := Matrix.of ![![1], ![0]]
+  let U1 : Matrix (Fin 1 × Fin 2) (Fin 1) ℝ := Matrix.of fun p _ => if p.2 = 0 then (1 : ℝ) else 0
+  let Φ_plus : EuclideanSpace ℝ (Fin 1) →L[ℝ] SheetSpace 2 := (sheetEmbed 1 2).comp (matCLM U1)
+  let D : SheetSpace 2 →L[ℝ] EuclideanSpace ℝ (Fin 2) :=
+    LinearMap.mkContinuous
+      { toFun := fun z => z 0
+        map_add' := fun _ _ => rfl
+        map_smul' := fun _ _ => rfl }
+      1
+      (fun z => by
+        rw [one_mul]
+        exact lp.norm_apply_le_norm (by norm_num) z 0)
+  have hΦ_iso : Φ_plus.adjoint.comp Φ_plus = 1 := by
+    have hU1_iso : U1ᵀ * U1 = 1 := by
+      ext r c; fin_cases r; fin_cases c
+      simp [U1, Matrix.mul_apply, Fintype.sum_prod_type]
+    dsimp only [Φ_plus]
+    rw [ContinuousLinearMap.adjoint_comp, ContinuousLinearMap.comp_assoc,
+      ← ContinuousLinearMap.comp_assoc (sheetEmbed 1 2).adjoint, sheetEmbed_isometry,
+      clm_one_comp, matCLM_adjoint, matCLM_comp, hU1_iso, matCLM_one]
+  have hrec : (sheetMap A + (1 / 4 : ℝ) • (0 : SheetSpace 2 →L[ℝ] SheetSpace 2)).comp
+      (Φ_plus.comp (matCLM (prefixIncl (le_rfl : 1 ≤ 1)))) = Φ_plus.comp (matCLM T_under) := by
+    ext1 x
+    refine lp.ext (funext fun b => ?_)
+    ext r
+    by_cases hb : b = 0
+    · subst hb
+      fin_cases r <;>
+        simp [Φ_plus, T_under, A, U1, sheetMap_apply, sheetEmbed_apply, matCLM_apply,
+          Matrix.mulVec, Matrix.mul_apply, dotProduct, prefixIncl]
+    · have hnot : ¬ b < 1 := by omega
+      simp [Φ_plus, T_under, sheetMap_apply, sheetEmbed_apply, hnot]
+  have hD_recov : D.comp Φ_plus = matCLM Q := by
+    ext1 x; ext r
+    change (sheetEmbed 1 2 (matCLM U1 x) 0).ofLp r = (matCLM Q x).ofLp r
+    fin_cases r <;>
+      simp [Q, U1, sheetEmbed_apply, matCLM_apply, Matrix.mulVec, dotProduct]
+  have hD_align : ∀ j : Fin sd.s, D.comp (sheetMap (sd.proj j)) = (matCLM (sd.proj j)).comp D := by
+    intro j; ext1 z; rfl
+  let R : LiftedRealization (le_rfl : 1 ≤ 1) sd T_under Q (1 / 4) :=
+    { hα := by norm_num
+      B := 0
+      hB_sa := fun _ _ => by simp
+      hB_norm := by simp
+      Φ_plus := Φ_plus
+      hΦ_iso := hΦ_iso
+      hrec := hrec
+      D := D
+      hD_recov := hD_recov
+      hD_align := hD_align }
+  have hgap : eigGap sd hs ⟨0, sd.hs⟩ = 2 := by
+    apply le_antisymm
+    · have hmem : (⟨1, by decide⟩ : Fin sd.s) ∈ Finset.univ.erase ⟨0, sd.hs⟩ := by decide
+      have hle := Finset.inf'_le (fun p : Fin sd.s => |sd.lam p - sd.lam ⟨0, sd.hs⟩|) hmem
+      have hval : |sd.lam ⟨1, by decide⟩ - sd.lam ⟨0, sd.hs⟩| = 2 := by
+        change |(2 : ℝ) - 0| = 2; norm_num
+      exact hle.trans_eq hval
+    · refine Finset.le_inf' _ _ fun p hp => ?_
+      fin_cases p
+      · exact absurd (by decide : (⟨0, sd.hs⟩ : Fin sd.s) = ⟨0, sd.hs⟩) (Finset.mem_erase.mp hp).1
+      · change 2 ≤ |(2 : ℝ) - 0|; norm_num
+  have hsep : (1 / 4 : ℝ) < eigGap sd hs ⟨0, sd.hs⟩ / 2 := by rw [hgap]; norm_num
+  let ψ : SheetSpace 2 := tailSingleSheet 0 (WithLp.toLp 2 ![1, 0])
+  have hψ_norm : ‖ψ‖ = 1 := by
+    rw [tailSingleSheet_norm]
+    have hsq : ‖(WithLp.toLp 2 ![1, 0] : EuclideanSpace ℝ (Fin 2))‖ ^ 2 = 1 := by
+      rw [norm_sq_eq_dotProduct, dotProduct, Fin.sum_univ_two]; norm_num
+    exact (sq_eq_sq₀ (norm_nonneg _) zero_le_one).mp (by simpa using hsq)
+  have hRψ : (R.op - sd.lam ⟨0, sd.hs⟩ • (1 : SheetSpace 2 →L[ℝ] SheetSpace 2)) ψ = 0 := by
+    refine lp.ext (funext fun b => ?_)
+    ext r
+    by_cases hb : b = 0
+    · subst hb
+      fin_cases r <;>
+        simp [ψ, R, LiftedRealization.op, A, sd, sheetMap_apply, matCLM_apply,
+          tailSingleSheet_apply, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+    · simp [ψ, R, LiftedRealization.op, sd, sheetMap_apply, matCLM_apply,
+        tailSingleSheet_apply, hb]
+  refine ⟨A, sd, hs, T_under, Q, R, hsep, ?_, ?_⟩
+  · intro hbad
+    have hineq := hbad ψ
+    simp only [sub_zero, one_apply_eq_self, hgap, hψ_norm, hRψ, norm_zero] at hineq
+    linarith
+  · obtain ⟨E_i, _, _, _, _, hcomp, _, _, _, _, _, _⟩ :=
+      theorem_remark_ghost_birth_complete hs ⟨0, sd.hs⟩ R (by norm_num) hsep
+    refine ⟨E_i, ?_, hcomp⟩
+    intro hE0
+    have hineq := hcomp ψ
+    rw [hE0] at hineq
+    simp only [sub_zero, one_apply_eq_self, hgap, hψ_norm, hRψ, norm_zero] at hineq
+    linarith
 
 end BackwardError.Controls

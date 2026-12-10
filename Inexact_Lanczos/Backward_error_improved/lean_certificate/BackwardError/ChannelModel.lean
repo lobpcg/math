@@ -2246,10 +2246,15 @@ define the exact finite-part rational transfer function via the spectral decompo
 Then:
 1. For every `z : ℂ` with `z.im ≠ 0` and resolvent `R₀` (`(matCLMℂ B_opt - z • 1) R₀ = 1`),
    `⟪toComplexVec χ_fin, R₀ (toComplexVec φ_fin)⟫_ℂ = φ_1 z`;
-2. Exact large-`r` asymptotic:
+2. Exact large-`r` asymptotic along the positive real ray:
    `Tendsto (fun r : ℝ => (r : ℂ) ^ (d + 1) * φ_1 (r : ℂ)) atTop (𝓝 (-(ν_d : ℂ)))`;
 3. **Finiteness of real zeros**: the set `{r : ℝ | φ_1 (r : ℂ) = 0}` is **finite**
-   (in particular `φ_1` cannot vanish on any positive-Lebesgue-measure subset of `ℝ`). -/
+   (in particular `φ_1` cannot vanish on any positive-Lebesgue-measure subset of `ℝ`);
+4. **Complex large-modulus asymptotic (Appendix A, TeX line 517)**:
+   `Tendsto (fun z : ℂ => z ^ (d + 1) * φ_1 z) (Filter.cocompact ℂ) (𝓝 (-(ν_d : ℂ)))`;
+5. **Exact zero-count bound off the poles (Appendix A, TeX line 517)**:
+   there is a finite set `S : Finset ℂ` of cardinality `S.card ≤ n - 1` containing every complex
+   zero `z` of `φ_1` away from the poles `{eig j}` (in particular at most `n - 1` zeros off the poles). -/
 theorem channelModel_transfer_finite_zeros {n : ℕ}
     {B_opt : Matrix (Fin n) (Fin n) ℝ} (hB : B_opt.IsHermitian)
     (χ_fin φ_fin : Fin n → ℝ) (d : ℕ)
@@ -2264,7 +2269,11 @@ theorem channelModel_transfer_finite_zeros {n : ℕ}
       ⟪toComplexVec χ_fin, R₀ (toComplexVec φ_fin)⟫_ℂ = φ_1 z) ∧
     Tendsto (fun r : ℝ => (r : ℂ) ^ (d + 1) * φ_1 (r : ℂ)) atTop
       (𝓝 (-((χ_fin ⬝ᵥ ((B_opt ^ d) *ᵥ φ_fin) : ℝ) : ℂ))) ∧
-    Set.Finite {r : ℝ | φ_1 (r : ℂ) = 0} := by
+    Set.Finite {r : ℝ | φ_1 (r : ℂ) = 0} ∧
+    Tendsto (fun z : ℂ => z ^ (d + 1) * φ_1 z) (Filter.cocompact ℂ)
+      (𝓝 (-((χ_fin ⬝ᵥ ((B_opt ^ d) *ᵥ φ_fin) : ℝ) : ℂ))) ∧
+    (∃ S : Finset ℂ, S.card ≤ n - 1 ∧
+      ∀ z : ℂ, (∀ j : Fin n, (eig j : ℂ) ≠ z) → φ_1 z = 0 → z ∈ S) := by
   intro eig c φ_1
   let b := hB.eigenvectorBasis
   have hBt : B_optᵀ = B_opt := by simpa [conjTranspose_eq_transpose_real] using hB.eq
@@ -2462,55 +2471,168 @@ theorem channelModel_transfer_finite_zeros {n : ℕ}
     have hlim := (tendsto_const_nhds (x := -((χ_fin ⬝ᵥ ((B_opt ^ d) *ᵥ φ_fin) : ℝ) : ℂ))).add hrem_zero
     rw [add_zero] at hlim
     exact hlim.congr' (hexpand.mono fun _ h => h.symm)
-  -- Part 3: finiteness of `{r : ℝ | φ_1 (r : ℂ) = 0}` via cleared-denominator polynomial `P : Polynomial ℂ`
+  -- Part 4: Complex large-modulus asymptotic `z^{d+1} * φ_1(z) → -ν_d` as `‖z‖ → ∞`
+  have hpart4 : Tendsto (fun z : ℂ => z ^ (d + 1) * φ_1 z) (Filter.cocompact ℂ)
+      (𝓝 (-((χ_fin ⬝ᵥ ((B_opt ^ d) *ᵥ φ_fin) : ℝ) : ℂ))) := by
+    set Rmax : ℝ := (∑ j : Fin n, |eig j|) + 1
+    have heig_lt : ∀ j : Fin n, |eig j| < Rmax := fun j => by
+      have hle : |eig j| ≤ ∑ i : Fin n, |eig i| :=
+        Finset.single_le_sum (f := fun i : Fin n => |eig i|) (fun _ _ => abs_nonneg _) (Finset.mem_univ j)
+      dsimp only [Rmax]; linarith
+    have hev_gt : ∀ᶠ z : ℂ in Filter.cocompact ℂ, Rmax < ‖z‖ :=
+      tendsto_norm_cocompact_atTop.eventually (eventually_gt_atTop Rmax)
+    have hexpandℂ : ∀ᶠ z : ℂ in Filter.cocompact ℂ,
+        z ^ (d + 1) * φ_1 z =
+          -((χ_fin ⬝ᵥ ((B_opt ^ d) *ᵥ φ_fin) : ℝ) : ℂ) +
+          ∑ j : Fin n, ((c j * (eig j) ^ (d + 1) : ℝ) : ℂ) / ((eig j : ℂ) - z) := by
+      filter_upwards [hev_gt] with z hz
+      have hgeom : ∀ j : Fin n,
+          z ^ (d + 1) / ((eig j : ℂ) - z) =
+            -(∑ ℓ ∈ Finset.range (d + 1), (eig j : ℂ) ^ ℓ * z ^ (d - ℓ)) +
+            (eig j : ℂ) ^ (d + 1) / ((eig j : ℂ) - z) := by
+        intro j
+        have hne : (eig j : ℂ) - z ≠ 0 := by
+          intro h0
+          have heq : (eig j : ℂ) = z := sub_eq_zero.mp h0
+          have hnorm : |eig j| = ‖z‖ := by
+            rw [← heq, Complex.norm_real, Real.norm_eq_abs]
+          linarith [heig_lt j]
+        have htele : ((eig j : ℂ) - z) *
+            (∑ ℓ ∈ Finset.range (d + 1), (eig j : ℂ) ^ ℓ * z ^ (d - ℓ)) =
+            (eig j : ℂ) ^ (d + 1) - z ^ (d + 1) := by
+          clear hne hz hprev hν_ne hmom hpart1 hpart2
+          induction d with
+          | zero => simp
+          | succ k ih =>
+            rw [Finset.sum_range_succ, mul_add]
+            have hshift : ∑ ℓ ∈ Finset.range (k + 1), (eig j : ℂ) ^ ℓ * z ^ (k + 1 - ℓ) =
+                z * ∑ ℓ ∈ Finset.range (k + 1), (eig j : ℂ) ^ ℓ * z ^ (k - ℓ) := by
+              rw [Finset.mul_sum]
+              refine Finset.sum_congr rfl fun ℓ hℓ => ?_
+              have hle : ℓ ≤ k := Nat.lt_succ_iff.mp (Finset.mem_range.mp hℓ)
+              have hexp : k + 1 - ℓ = (k - ℓ) + 1 := by omega
+              rw [hexp, pow_succ']; ring
+            rw [hshift, ← mul_assoc, mul_comm ((eig j : ℂ) - z) z, mul_assoc, ih]
+            simp only [Nat.sub_self, pow_zero, mul_one]; ring
+        field_simp [hne]
+        linear_combination htele
+      dsimp only [φ_1]
+      rw [Finset.mul_sum]
+      have hterm : ∀ j : Fin n,
+          z ^ (d + 1) * ((c j : ℂ) / ((eig j : ℂ) - z)) =
+            -(∑ ℓ ∈ Finset.range (d + 1), (c j : ℂ) * (eig j : ℂ) ^ ℓ * z ^ (d - ℓ)) +
+            ((c j * (eig j) ^ (d + 1) : ℝ) : ℂ) / ((eig j : ℂ) - z) := fun j => by
+        calc z ^ (d + 1) * ((c j : ℂ) / ((eig j : ℂ) - z))
+            = (c j : ℂ) * (z ^ (d + 1) / ((eig j : ℂ) - z)) := by ring
+          _ = (c j : ℂ) * (-(∑ ℓ ∈ Finset.range (d + 1), (eig j : ℂ) ^ ℓ * z ^ (d - ℓ)) +
+                (eig j : ℂ) ^ (d + 1) / ((eig j : ℂ) - z)) := by rw [hgeom j]
+          _ = -(∑ ℓ ∈ Finset.range (d + 1), (c j : ℂ) * (eig j : ℂ) ^ ℓ * z ^ (d - ℓ)) +
+                ((c j * (eig j) ^ (d + 1) : ℝ) : ℂ) / ((eig j : ℂ) - z) := by
+                rw [mul_add, mul_neg, Finset.mul_sum]
+                congr 1
+                · congr 1; refine Finset.sum_congr rfl fun ℓ _ => by ring
+                · dsimp only [c]; push_cast; ring
+      simp only [hterm, Finset.sum_add_distrib, Finset.sum_neg_distrib]
+      congr 1
+      rw [Finset.sum_comm, Finset.sum_range_succ, Finset.sum_eq_zero, zero_add]
+      · simp only [Nat.sub_self, pow_zero, mul_one]
+        congr 1
+        have hm := hmom d
+        rw [← hm]; push_cast; rfl
+      · intro ℓ hℓ
+        have hlt : ℓ < d := Finset.mem_range.mp hℓ
+        have hfactor : ∑ j : Fin n, (c j : ℂ) * (eig j : ℂ) ^ ℓ * z ^ (d - ℓ) =
+            (∑ j : Fin n, (c j : ℂ) * (eig j : ℂ) ^ ℓ) * z ^ (d - ℓ) :=
+          (Finset.sum_mul _ _ _).symm
+        rw [hfactor]
+        have h0 : ∑ j : Fin n, (c j : ℂ) * (eig j : ℂ) ^ ℓ = 0 := by
+          have hm := hmom ℓ
+          rw [hprev ℓ hlt] at hm
+          exact_mod_cast hm
+        rw [h0, zero_mul]
+    have hrem_zeroℂ : Tendsto (fun z : ℂ =>
+        ∑ j : Fin n, ((c j * (eig j) ^ (d + 1) : ℝ) : ℂ) / ((eig j : ℂ) - z))
+        (Filter.cocompact ℂ) (𝓝 0) := by
+      have hfin : ∀ s : Finset (Fin n), Tendsto (fun z : ℂ =>
+          ∑ j ∈ s, ((c j * (eig j) ^ (d + 1) : ℝ) : ℂ) / ((eig j : ℂ) - z))
+          (Filter.cocompact ℂ) (𝓝 0) := by
+        intro s
+        induction s using Finset.induction_on with
+        | empty => simp
+        | insert a s ha ih =>
+          have ha_tend : Tendsto (fun z : ℂ =>
+              ((c a * (eig a) ^ (d + 1) : ℝ) : ℂ) / ((eig a : ℂ) - z))
+              (Filter.cocompact ℂ) (𝓝 0) := by
+            rw [tendsto_zero_iff_norm_tendsto_zero]
+            refine squeeze_zero' (Eventually.of_forall fun _ => norm_nonneg _) ?_
+              (show Tendsto (fun z : ℂ => |c a * (eig a) ^ (d + 1)| * (‖z‖ - Rmax)⁻¹)
+                  (Filter.cocompact ℂ) (𝓝 0) by
+                have hinv : Tendsto (fun z : ℂ => (‖z‖ - Rmax)⁻¹) (Filter.cocompact ℂ) (𝓝 0) :=
+                  tendsto_inv_atTop_zero.comp
+                    ((tendsto_id.atTop_add tendsto_const_nhds).comp tendsto_norm_cocompact_atTop)
+                simpa only [mul_zero] using (tendsto_const_nhds (x := |c a * (eig a) ^ (d + 1)|)).mul hinv)
+            filter_upwards [hev_gt] with z hz
+            rw [norm_div, Complex.norm_real, Real.norm_eq_abs, div_eq_mul_inv]
+            refine mul_le_mul_of_nonneg_left (inv_anti₀ (by linarith) ?_) (abs_nonneg _)
+            have htri := norm_sub_norm_le z (eig a : ℂ)
+            rw [Complex.norm_real, Real.norm_eq_abs, norm_sub_rev] at htri
+            linarith [heig_lt a]
+          have hadd := ha_tend.add ih
+          rw [add_zero] at hadd
+          exact hadd.congr fun z => (Finset.sum_insert ha).symm
+      exact hfin Finset.univ
+    have hlim := (tendsto_const_nhds (x := -((χ_fin ⬝ᵥ ((B_opt ^ d) *ᵥ φ_fin) : ℝ) : ℂ))).add hrem_zeroℂ
+    rw [add_zero] at hlim
+    exact hlim.congr' (hexpandℂ.mono fun _ h => h.symm)
+  -- Part 3 & Part 5: cleared-denominator polynomial `P` of degree `≤ n - 1`
+  let P : Polynomial ℂ :=
+    ∑ j : Fin n, Polynomial.C (c j : ℂ) *
+      ∏ i ∈ Finset.univ.erase j, (Polynomial.C (eig i : ℂ) - Polynomial.X)
+  let Q : Polynomial ℂ := ∏ i : Fin n, (Polynomial.C (eig i : ℂ) - Polynomial.X)
+  have hPQ : ∀ z : ℂ, (∀ j : Fin n, (eig j : ℂ) ≠ z) → P.eval z = Q.eval z * φ_1 z := by
+    intro z hne
+    dsimp only [P, Q, φ_1]
+    change Polynomial.evalRingHom z
+        (∑ j : Fin n, Polynomial.C (c j : ℂ) *
+          ∏ i ∈ Finset.univ.erase j, (Polynomial.C (eig i : ℂ) - Polynomial.X)) = _
+    rw [map_sum, Polynomial.eval_prod, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    change (Polynomial.C (c j : ℂ) *
+        ∏ i ∈ Finset.univ.erase j, (Polynomial.C (eig i : ℂ) - Polynomial.X)).eval z = _
+    rw [Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_prod]
+    have hprod : (∏ i : Fin n, (Polynomial.C (eig i : ℂ) - Polynomial.X).eval z) =
+        ((eig j : ℂ) - z) *
+          ∏ i ∈ Finset.univ.erase j, (Polynomial.C (eig i : ℂ) - Polynomial.X).eval z := by
+      rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ j)]
+      simp
+    rw [hprod]
+    have hnej : (eig j : ℂ) - z ≠ 0 := sub_ne_zero.mpr (hne j)
+    field_simp [hnej]
+  have hP_ne : P ≠ 0 := by
+    intro hP0
+    have hφ_ev : ∀ᶠ r : ℝ in atTop, φ_1 (r : ℂ) = 0 := by
+      set Rmax : ℝ := (∑ j : Fin n, |eig j|) + 1
+      filter_upwards [eventually_gt_atTop Rmax] with r hr
+      have hne : ∀ j : Fin n, (eig j : ℂ) ≠ (r : ℂ) := fun j h0 => by
+        have heq := Complex.ofReal_injective h0
+        have hle : |eig j| ≤ ∑ i : Fin n, |eig i| :=
+          Finset.single_le_sum (f := fun i : Fin n => |eig i|) (fun _ _ => abs_nonneg _) (Finset.mem_univ j)
+        linarith [le_abs_self (eig j)]
+      have hQne : Q.eval (r : ℂ) ≠ 0 := by
+        dsimp only [Q]
+        rw [Polynomial.eval_prod, Finset.prod_ne_zero_iff]
+        intro j _
+        simpa using sub_ne_zero.mpr (hne j)
+      have h := hPQ (r : ℂ) hne
+      rw [hP0, Polynomial.eval_zero] at h
+      exact (mul_eq_zero.mp h.symm).resolve_left hQne
+    have hzero : Tendsto (fun r : ℝ => (r : ℂ) ^ (d + 1) * φ_1 (r : ℂ)) atTop (𝓝 0) :=
+      tendsto_const_nhds.congr' (hφ_ev.mono fun r hr => by dsimp only; rw [hr, mul_zero])
+    have heq0 := tendsto_nhds_unique hpart2 hzero
+    have hne0 : -((χ_fin ⬝ᵥ ((B_opt ^ d) *ᵥ φ_fin) : ℝ) : ℂ) ≠ 0 :=
+      neg_ne_zero.mpr (Complex.ofReal_ne_zero.mpr hν_ne)
+    exact hne0 heq0
   have hpart3 : Set.Finite {r : ℝ | φ_1 (r : ℂ) = 0} := by
-    let P : Polynomial ℂ :=
-      ∑ j : Fin n, Polynomial.C (c j : ℂ) *
-        ∏ i ∈ Finset.univ.erase j, (Polynomial.C (eig i : ℂ) - Polynomial.X)
-    let Q : Polynomial ℂ := ∏ i : Fin n, (Polynomial.C (eig i : ℂ) - Polynomial.X)
-    have hPQ : ∀ z : ℂ, (∀ j : Fin n, (eig j : ℂ) ≠ z) → P.eval z = Q.eval z * φ_1 z := by
-      intro z hne
-      dsimp only [P, Q, φ_1]
-      change Polynomial.evalRingHom z
-          (∑ j : Fin n, Polynomial.C (c j : ℂ) *
-            ∏ i ∈ Finset.univ.erase j, (Polynomial.C (eig i : ℂ) - Polynomial.X)) = _
-      rw [map_sum, Polynomial.eval_prod, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun j _ => ?_
-      change (Polynomial.C (c j : ℂ) *
-          ∏ i ∈ Finset.univ.erase j, (Polynomial.C (eig i : ℂ) - Polynomial.X)).eval z = _
-      rw [Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_prod]
-      have hprod : (∏ i : Fin n, (Polynomial.C (eig i : ℂ) - Polynomial.X).eval z) =
-          ((eig j : ℂ) - z) *
-            ∏ i ∈ Finset.univ.erase j, (Polynomial.C (eig i : ℂ) - Polynomial.X).eval z := by
-        rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ j)]
-        simp
-      rw [hprod]
-      have hnej : (eig j : ℂ) - z ≠ 0 := sub_ne_zero.mpr (hne j)
-      field_simp [hnej]
-    have hP_ne : P ≠ 0 := by
-      intro hP0
-      have hφ_ev : ∀ᶠ r : ℝ in atTop, φ_1 (r : ℂ) = 0 := by
-        set Rmax : ℝ := (∑ j : Fin n, |eig j|) + 1
-        filter_upwards [eventually_gt_atTop Rmax] with r hr
-        have hne : ∀ j : Fin n, (eig j : ℂ) ≠ (r : ℂ) := fun j h0 => by
-          have heq := Complex.ofReal_injective h0
-          have hle : |eig j| ≤ ∑ i : Fin n, |eig i| :=
-            Finset.single_le_sum (f := fun i : Fin n => |eig i|) (fun _ _ => abs_nonneg _) (Finset.mem_univ j)
-          linarith [le_abs_self (eig j)]
-        have hQne : Q.eval (r : ℂ) ≠ 0 := by
-          dsimp only [Q]
-          rw [Polynomial.eval_prod, Finset.prod_ne_zero_iff]
-          intro j _
-          simpa using sub_ne_zero.mpr (hne j)
-        have h := hPQ (r : ℂ) hne
-        rw [hP0, Polynomial.eval_zero] at h
-        exact (mul_eq_zero.mp h.symm).resolve_left hQne
-      have hzero : Tendsto (fun r : ℝ => (r : ℂ) ^ (d + 1) * φ_1 (r : ℂ)) atTop (𝓝 0) :=
-        tendsto_const_nhds.congr' (hφ_ev.mono fun r hr => by dsimp only; rw [hr, mul_zero])
-      have heq0 := tendsto_nhds_unique hpart2 hzero
-      have hne0 : -((χ_fin ⬝ᵥ ((B_opt ^ d) *ᵥ φ_fin) : ℝ) : ℂ) ≠ 0 :=
-        neg_ne_zero.mpr (Complex.ofReal_ne_zero.mpr hν_ne)
-      exact hne0 heq0
     have hsub : {r : ℝ | φ_1 (r : ℂ) = 0} ⊆
         (Set.range eig) ∪ ((Complex.ofReal) ⁻¹' (P.roots.toFinset : Set ℂ)) := by
       intro r hr
@@ -2526,7 +2648,25 @@ theorem channelModel_transfer_finite_zeros {n : ℕ}
         exact hP0
     refine ((Set.finite_range eig).union ?_).subset hsub
     exact (P.roots.toFinset.finite_toSet).preimage Complex.ofReal_injective.injOn
-  exact ⟨hpart1, hpart2, hpart3⟩
+  have hP_deg : P.natDegree ≤ n - 1 := by
+    dsimp only [P]
+    refine (Polynomial.natDegree_sum_le _ _).trans (Finset.sup_le fun j _ => ?_)
+    refine (Polynomial.natDegree_C_mul_le _ _).trans ?_
+    refine (Polynomial.natDegree_prod_le _ _).trans ?_
+    have hlin : ∀ i ∈ Finset.univ.erase j,
+        (Polynomial.C (eig i : ℂ) - Polynomial.X).natDegree ≤ (1 : ℕ) :=
+      fun i _ => (Polynomial.natDegree_sub_le _ _).trans (by simp)
+    have hsum_le : ∑ i ∈ Finset.univ.erase j, (Polynomial.C (eig i : ℂ) - Polynomial.X).natDegree ≤
+        ∑ _i ∈ Finset.univ.erase j, (1 : ℕ) := Finset.sum_le_sum hlin
+    have hcard : ∑ _i ∈ Finset.univ.erase j, (1 : ℕ) = n - 1 := by
+      simp [Finset.card_erase_of_mem (Finset.mem_univ j)]
+    exact hsum_le.trans_eq hcard
+  have hpart5 : ∃ S : Finset ℂ, S.card ≤ n - 1 ∧
+      ∀ z : ℂ, (∀ j : Fin n, (eig j : ℂ) ≠ z) → φ_1 z = 0 → z ∈ S := by
+    refine ⟨P.roots.toFinset, ?_, fun z hne hz0 => ?_⟩
+    · exact (Multiset.toFinset_card_le P.roots).trans ((Polynomial.card_roots' P).trans hP_deg)
+    · rw [Multiset.mem_toFinset, Polynomial.mem_roots hP_ne, Polynomial.IsRoot.def, hPQ z hne, hz0, mul_zero]
+  exact ⟨hpart1, hpart2, hpart3, hpart4, hpart5⟩
 
 end UnifiedChannelModel
 
