@@ -28,14 +28,25 @@ Clusters* on the genuine infinite-dimensional Hilbert space `SheetSpace N = ℓ�
   `N_αᵀ N_α ⪯ (α_opt² / α²) I` yields `c_α = 1 - α_opt² / α² > 0` and restores admissible
   coupling for any unit vector `χ_fin ∈ H_rem` (including `φ_m` in the scalar case and any
   unit `φ_end ∈ ran(Φ_{opt,[m]})` in the variable-block case).
+- **Coupled Free-Tail Nontermination** (`tailCosine_endpoint_inverse_moment`,
+  `coupled_freeTail_nontermination_of_min_escape`,
+  `corollary_cont_spec_coupled_freeTail_nontermination`,
+  `corollary_cont_spec_strict_alpha_freeTail_nontermination`): for the concrete Chebyshev-II /
+  free-tail operator `α_tail • tailCosine m N` (at both sub-critical width `0 < α_tail < α` and
+  full width `α_tail = α` via the directly proved `C_eff = 2` tail quadratic-form bound) and
+  single-sheet coupling `h_coup = e_m ⊗ u` (`‖u‖ = 1`), selects the actual minimal escape degree
+  `d` of the starting vector `φ`, constructs the admissible coupled realization `real`, and
+  proves by sheet-degree propagation that `∀ p ≠ 0, Polynomial.aeval real.op p φ ≠ 0` and the
+  Krylov orbit `{real.op^n φ}` is linearly independent (exact Lanczos never terminates).
 
 *(Record note — see `BackwardError.lean`, "Remaining Formalization Gaps in Lean (Not Paper Errors)":
-linking arbitrary prescribed tail probability measures `{μ_i}` to a concrete `L²(Λ_tail, w(t) dt)`
-Jacobi realization with `C_eff = ∑ ξ_i² C_{μ_i}`, complexifying the upper-half-plane resolvent of
+linking arbitrary prescribed atom-free probability measures `{dμ_i}` on `[-1, 1]` (which may include
+a singular-continuous component alongside a nonzero AC part `w_i(t) dt`) via `L²([-1, 1], dμ_i)` /
+Jacobi realizations to `C_eff = ∑ ξ_i² C_{μ_i}`, complexifying the upper-half-plane resolvent of
 `A_coup`, proving Weyl's essential-spectrum invariance `σ_ess(A_coup) = ⋃ (λ_i + α_tail supp μ_i)`
 for coupled finite-rank perturbations, establishing a.e. non-tangential Stieltjes boundary limits
-for the same-operator Borel spectral measure of `φ_1`, and deducing `φ_1 ∉ H_pp(A_coup)` and
-exact scalar/block Lanczos nontermination remain for future Mathlib/Lean spectral-measure work.)*
+identifying the positive AC spectral density of `φ_1` for that same coupled operator, and deducing
+`φ_1 ∉ H_pp(A_coup)` from its Borel spectral measure remain for future Mathlib/Lean work.)*
 -/
 
 @[expose] public section
@@ -2129,6 +2140,722 @@ theorem corollary_cont_spec_strict_alpha {m N M_k M : ℕ} (hm : 0 < m) (hN : 0 
   exact ⟨real, rfl, rfl, rfl, hN_ratio, (lemma_core_identities real).2.2.2.2⟩
 
 end CorollaryContSpecSufficiency
+
+section CoupledFreeTailNontermination
+
+/-- Single-sheet vector `e_m ⊗ u` in `SheetSpace N`, supported strictly on sheet `m`. -/
+def tailSingleSheet (m : ℕ) {N : ℕ} (u : EuclideanSpace ℝ (Fin N)) : SheetSpace N :=
+  ⟨fun b => if b = m then u else 0, by
+    change Memℓp (fun b => if b = m then u else 0) 2
+    rw [memℓp_gen_iff (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)]
+    simp only [ENNReal.toReal_ofNat, Real.rpow_two]
+    refine summable_of_ne_finset_zero (s := {m}) fun b hb => ?_
+    have hne : b ≠ m := by simpa using hb
+    simp [hne]⟩
+
+@[simp]
+lemma tailSingleSheet_apply (m : ℕ) {N : ℕ} (u : EuclideanSpace ℝ (Fin N)) (b : ℕ) :
+    tailSingleSheet m u b = if b = m then u else 0 := rfl
+
+lemma tailSingleSheet_norm (m : ℕ) {N : ℕ} (u : EuclideanSpace ℝ (Fin N)) :
+    ‖tailSingleSheet m u‖ = ‖u‖ := by
+  have hsq : ‖tailSingleSheet m u‖ ^ 2 = ‖u‖ ^ 2 := by
+    rw [sheet_norm_sq_eq_tsum, tsum_eq_single m]
+    · simp
+    · intro b hb; simp [hb]
+  exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp hsq
+
+lemma tailSingleSheet_inner (m : ℕ) {N : ℕ} (u : EuclideanSpace ℝ (Fin N)) (z : SheetSpace N) :
+    ⟪tailSingleSheet m u, z⟫_ℝ = ⟪u, z m⟫_ℝ := by
+  rw [lp.inner_eq_tsum, tsum_eq_single m]
+  · simp
+  · intro b hb; simp [hb]
+
+lemma sheetEmbed_adjoint_tailSingleSheet (m : ℕ) {N : ℕ} (u : EuclideanSpace ℝ (Fin N)) :
+    (sheetEmbed m N).adjoint (tailSingleSheet m u) = 0 := by
+  rw [sheetEmbed_adjoint_apply]
+  ext p
+  have hne : p.1.1 ≠ m := Nat.ne_of_lt p.1.2
+  simp [hne]
+
+/-- Exact full-width endpoint inverse-moment bound (`C_eff = 2`) for `tailCosine m N` on
+`SheetSpace N`: for any `‖u‖ ≤ 1`, `α > 0`, `σ² = 1`, and `z ∈ H_tail`,
+`⟪e_m ⊗ u, z⟫² ≤ (2 / α) ⟪z, (α I - σ (α T_tail)) z⟫`. -/
+theorem tailCosine_endpoint_inverse_moment (m : ℕ) {N : ℕ}
+    (u : EuclideanSpace ℝ (Fin N)) (hu : ‖u‖ ≤ 1)
+    {α σ : ℝ} (hα : 0 < α) (hσ : σ ^ 2 = 1)
+    (z : SheetSpace N) (hz : (sheetEmbed m N).adjoint z = 0) :
+    ⟪tailSingleSheet m u, z⟫_ℝ ^ 2 ≤ (2 / α) *
+      ⟪z, (α • (1 : SheetSpace N →L[ℝ] SheetSpace N) - σ • (α • tailCosine m N)) z⟫_ℝ := by
+  have hz_lt : ∀ b : ℕ, b < m → z b = 0 := by
+    intro b hbm
+    ext i
+    have h0 := congrArg (fun v : EuclideanSpace ℝ (Fin m × Fin N) => v.ofLp (⟨b, hbm⟩, i)) hz
+    rw [sheetEmbed_adjoint_apply] at h0
+    simpa using h0
+  have htail_sq : ‖z m‖ ^ 2 ≤ 2 * ⟪z, (1 - σ • tailCosine m N) z⟫_ℝ := by
+    have hnorm_tsum : ⟪z, z⟫_ℝ = ∑' n : ℕ, ‖z (m + n)‖ ^ 2 := by
+      rw [real_inner_self_eq_norm_sq, sheet_norm_sq_eq_tsum]
+      have hsplit := Summable.sum_add_tsum_nat_add m (sheet_summable_norm_sq z)
+      have hhead : ∑ b ∈ Finset.range m, ‖z b‖ ^ 2 = 0 :=
+        Finset.sum_eq_zero fun b hb => by rw [hz_lt b (Finset.mem_range.mp hb), norm_zero, zero_pow two_ne_zero]
+      rw [hhead, zero_add] at hsplit
+      rw [← hsplit]
+      refine tsum_congr fun n => by rw [Nat.add_comm]
+    have hcos_eq : ⟪z, tailCosine m N z⟫_ℝ = ⟪z, tailShift m N z⟫_ℝ := by
+      have hadj : ⟪z, tailShiftAdj m N z⟫_ℝ = ⟪z, tailShift m N z⟫_ℝ := by
+        rw [← tailShift_inner_eq_tailShiftAdj, real_inner_comm]
+      dsimp only [tailCosine]
+      change ⟪z, (2⁻¹ : ℝ) • (tailShift m N z + tailShiftAdj m N z)⟫_ℝ = _
+      rw [inner_smul_right, inner_add_right, hadj]; ring
+    have hshift_tsum : ⟪z, tailShift m N z⟫_ℝ = ∑' n : ℕ, ⟪z (m + n), z (m + n + 1)⟫_ℝ := by
+      rw [lp.inner_eq_tsum]
+      have hs : Summable (fun b : ℕ => ⟪z b, tailShift m N z b⟫_ℝ) :=
+        lp.summable_inner (𝕜 := ℝ) z (tailShift m N z)
+      have hsplit := Summable.sum_add_tsum_nat_add m hs
+      have hhead : ∑ b ∈ Finset.range m, ⟪z b, tailShift m N z b⟫_ℝ = 0 :=
+        Finset.sum_eq_zero fun b hb => by rw [hz_lt b (Finset.mem_range.mp hb), inner_zero_left]
+      rw [hhead, zero_add] at hsplit
+      rw [← hsplit]
+      refine tsum_congr fun n => ?_
+      rw [tailShift_apply, Nat.add_comm n m]
+      simp only [show ¬ m + n < m by omega, ↓reduceIte]
+    have hs0 : Summable (fun n : ℕ => ‖z (m + n)‖ ^ 2) := by
+      have h := (summable_nat_add_iff m).mpr (sheet_summable_norm_sq z)
+      simpa only [Nat.add_comm] using h
+    have hs1 : Summable (fun n : ℕ => ‖z (m + n + 1)‖ ^ 2) := by
+      have h := (summable_nat_add_iff (m + 1)).mpr (sheet_summable_norm_sq z)
+      refine h.congr fun n => ?_
+      have heq : n + (m + 1) = m + n + 1 := by omega
+      rw [heq]
+    have hsin : Summable (fun n : ℕ => ⟪z (m + n), z (m + n + 1)⟫_ℝ) := by
+      have hs := lp.summable_inner (𝕜 := ℝ) z (tailShift m N z)
+      have h := (summable_nat_add_iff m).mpr hs
+      refine h.congr fun n => ?_
+      rw [tailShift_apply, Nat.add_comm n m]
+      simp only [show ¬ m + n < m by omega, ↓reduceIte]
+    have hdiff_eq : ∀ n : ℕ,
+        ‖z (m + n) - σ • z (m + n + 1)‖ ^ 2 =
+          ‖z (m + n)‖ ^ 2 + ‖z (m + n + 1)‖ ^ 2 - 2 * σ * ⟪z (m + n), z (m + n + 1)⟫_ℝ := by
+      intro n
+      rw [norm_sub_sq_real, norm_smul, Real.norm_eq_abs, mul_pow, sq_abs, hσ, one_mul,
+        inner_smul_right]
+      ring
+    have hdiff_sum : Summable (fun n : ℕ => ‖z (m + n) - σ • z (m + n + 1)‖ ^ 2) := by
+      have h := (hs0.add hs1).sub (hsin.mul_left (2 * σ))
+      exact h.congr fun n => (hdiff_eq n).symm
+    have hdiff_nonneg : 0 ≤ ∑' n : ℕ, ‖z (m + n) - σ • z (m + n + 1)‖ ^ 2 :=
+      tsum_nonneg fun n => sq_nonneg _
+    have htail_id : 2 * ⟪z, (1 - σ • tailCosine m N) z⟫_ℝ =
+        ‖z m‖ ^ 2 + ∑' n : ℕ, ‖z (m + n) - σ • z (m + n + 1)‖ ^ 2 := by
+      have hL : 2 * ⟪z, (1 - σ • tailCosine m N) z⟫_ℝ =
+          2 * (∑' n : ℕ, ‖z (m + n)‖ ^ 2) - 2 * σ * (∑' n : ℕ, ⟪z (m + n), z (m + n + 1)⟫_ℝ) := by
+        change 2 * ⟪z, z - σ • tailCosine m N z⟫_ℝ = _
+        rw [inner_sub_right, inner_smul_right, hnorm_tsum, hcos_eq, hshift_tsum]; ring
+      have hshift_zero : ∑' n : ℕ, ‖z (m + n)‖ ^ 2 = ‖z m‖ ^ 2 + ∑' n : ℕ, ‖z (m + n + 1)‖ ^ 2 := by
+        have h := Summable.tsum_eq_zero_add hs0
+        simpa only [Nat.add_zero, Nat.add_assoc] using h
+      have htsum_diff : ∑' n : ℕ, ‖z (m + n) - σ • z (m + n + 1)‖ ^ 2 =
+          (∑' n : ℕ, ‖z (m + n)‖ ^ 2) + (∑' n : ℕ, ‖z (m + n + 1)‖ ^ 2) -
+            2 * σ * (∑' n : ℕ, ⟪z (m + n), z (m + n + 1)⟫_ℝ) := by
+        calc ∑' n : ℕ, ‖z (m + n) - σ • z (m + n + 1)‖ ^ 2
+            = ∑' n : ℕ, (‖z (m + n)‖ ^ 2 + ‖z (m + n + 1)‖ ^ 2 -
+                2 * σ * ⟪z (m + n), z (m + n + 1)⟫_ℝ) := tsum_congr hdiff_eq
+          _ = (∑' n : ℕ, (‖z (m + n)‖ ^ 2 + ‖z (m + n + 1)‖ ^ 2)) -
+                (∑' n : ℕ, 2 * σ * ⟪z (m + n), z (m + n + 1)⟫_ℝ) :=
+              Summable.tsum_sub (hs0.add hs1) (hsin.mul_left (2 * σ))
+          _ = (∑' n : ℕ, ‖z (m + n)‖ ^ 2) + (∑' n : ℕ, ‖z (m + n + 1)‖ ^ 2) -
+                2 * σ * (∑' n : ℕ, ⟪z (m + n), z (m + n + 1)⟫_ℝ) := by
+              rw [Summable.tsum_add hs0 hs1, tsum_mul_left]
+      rw [hL, htsum_diff]; linarith
+    linarith
+  have hcs : ⟪tailSingleSheet m u, z⟫_ℝ ^ 2 ≤ ‖z m‖ ^ 2 := by
+    rw [tailSingleSheet_inner]
+    have h1 : |⟪u, z m⟫_ℝ| ≤ ‖z m‖ := by
+      calc |⟪u, z m⟫_ℝ| ≤ ‖u‖ * ‖z m‖ := abs_real_inner_le_norm u (z m)
+        _ ≤ 1 * ‖z m‖ := mul_le_mul_of_nonneg_right hu (norm_nonneg _)
+        _ = ‖z m‖ := one_mul _
+    have h2 := pow_le_pow_left₀ (abs_nonneg _) h1 2
+    rwa [sq_abs] at h2
+  have hrhs : (2 / α) * ⟪z, (α • (1 : SheetSpace N →L[ℝ] SheetSpace N) - σ • (α • tailCosine m N)) z⟫_ℝ =
+      2 * ⟪z, (1 - σ • tailCosine m N) z⟫_ℝ := by
+    have hop : (α • (1 : SheetSpace N →L[ℝ] SheetSpace N) - σ • (α • tailCosine m N)) z =
+        α • ((1 - σ • tailCosine m N) z) := by
+      simp only [sub_apply, smul_apply, one_apply_eq_self, smul_sub, smul_comm σ α]
+    rw [hop, inner_smul_right]
+    field_simp [hα.ne']
+  rw [hrhs]
+  exact hcs.trans htail_sq
+
+/-- Helper: for any symmetric PSD matrix `Ω`, `Ω *ᵥ v ≠ 0 → 0 < v ⬝ᵥ (Ω *ᵥ v)`. -/
+lemma psd_quad_pos_of_mulVec_ne_zero {n : Type*} [Fintype n] [DecidableEq n]
+    {Ω : Matrix n n ℝ} (hΩ_t : Ωᵀ = Ω) (hΩ_psd : ∀ x : n → ℝ, 0 ≤ x ⬝ᵥ (Ω *ᵥ x))
+    {v : n → ℝ} (hv : Ω *ᵥ v ≠ 0) :
+    0 < v ⬝ᵥ (Ω *ᵥ v) := by
+  have hnn : 0 ≤ v ⬝ᵥ (Ω *ᵥ v) := hΩ_psd v
+  by_contra hnot
+  have h0 : v ⬝ᵥ (Ω *ᵥ v) = 0 := le_antisymm (not_lt.mp hnot) hnn
+  apply hv
+  ext i
+  set w : n → ℝ := Ω *ᵥ v
+  have hw0 : w ⬝ᵥ w = 0 := by
+    have hq : ∀ t : ℝ, 0 ≤ 2 * t * (w ⬝ᵥ w) + t ^ 2 * (w ⬝ᵥ (Ω *ᵥ w)) := by
+      intro t
+      have h := hΩ_psd (v + t • w)
+      rw [Matrix.mulVec_add, Matrix.mulVec_smul, add_dotProduct, dotProduct_add, dotProduct_add,
+        smul_dotProduct, smul_dotProduct, dotProduct_smul, dotProduct_smul, smul_eq_mul,
+        smul_eq_mul, smul_eq_mul, smul_eq_mul] at h
+      have hsym : w ⬝ᵥ (Ω *ᵥ v) = v ⬝ᵥ (Ω *ᵥ w) := by
+        rw [dotProduct_comm, mulVec_dotProduct_transpose, hΩ_t]
+      have hww : w ⬝ᵥ (Ω *ᵥ v) = w ⬝ᵥ w := rfl
+      rw [h0, ← hsym, hww] at h
+      linarith
+    have hww_nn : 0 ≤ w ⬝ᵥ w := by
+      rw [dotProduct_self_eq_sum_sq]; exact Finset.sum_nonneg fun _ _ => sq_nonneg _
+    by_contra hne
+    have hww_pos : 0 < w ⬝ᵥ w := lt_of_le_of_ne hww_nn (Ne.symm hne)
+    set c := w ⬝ᵥ (Ω *ᵥ w)
+    have hc_nn : 0 ≤ c := hΩ_psd w
+    have hneg := hq (-(w ⬝ᵥ w) / (c + 1))
+    have hden_pos : 0 < c + 1 := by linarith
+    have hid : 2 * (-(w ⬝ᵥ w) / (c + 1)) * (w ⬝ᵥ w) +
+        (-(w ⬝ᵥ w) / (c + 1)) ^ 2 * c =
+        -((w ⬝ᵥ w) ^ 2 * (c + 2)) / (c + 1) ^ 2 := by
+      field_simp [hden_pos.ne']; ring
+    rw [hid] at hneg
+    have hnum_pos : 0 < (w ⬝ᵥ w) ^ 2 * (c + 2) := mul_pos (sq_pos_of_pos hww_pos) (by linarith)
+    have hfrac_neg : -((w ⬝ᵥ w) ^ 2 * (c + 2)) / (c + 1) ^ 2 < 0 :=
+      div_neg_of_neg_of_pos (neg_lt_zero.mpr hnum_pos) (sq_pos_of_pos hden_pos)
+    linarith
+  rw [dotProduct_self_eq_sum_sq] at hw0
+  have hi := (Finset.sum_eq_zero_iff_of_nonneg (fun j _ => sq_nonneg (w j))).mp hw0 i (Finset.mem_univ i)
+  exact sq_eq_zero_iff.mp hi
+
+/-- Any linearly independent `ℕ`-indexed family spans an infinite-dimensional (`¬ Module.Finite`)
+subspace. -/
+lemma not_finite_span_of_linearIndependent_nat {V : Type*} [AddCommGroup V] [Module ℝ V]
+    {f : ℕ → V} (hli : LinearIndependent ℝ f) :
+    ¬ Module.Finite ℝ (Submodule.span ℝ (Set.range f)) := by
+  intro hfin
+  set S := Submodule.span ℝ (Set.range f)
+  have : Module.Finite ℝ S := hfin
+  let k := Module.finrank ℝ S + 1
+  let g : Fin k → S := fun i => ⟨f i.1, Submodule.subset_span ⟨i.1, rfl⟩⟩
+  have hli_g : LinearIndependent ℝ g :=
+    LinearIndependent.of_comp S.subtype (hli.comp (fun i : Fin k => i.1) Fin.val_injective)
+  have hle : Fintype.card (Fin k) ≤ Module.finrank ℝ S := hli_g.fintype_card_le_finrank
+  rw [Fintype.card_fin] at hle
+  omega
+
+/-- **Coupled free-tail sheet-degree nontermination engine**:
+For `A_coup = A₀ + sheetPadOp Δ_fin + α_tail • tailCosine m N + ω (h_coup χ* + χ h_coup*)`
+with `h_coup = e_m ⊗ u` (`u ≠ 0`), `α_tail ≠ 0`, `ω ≠ 0`, and minimal escape degree `d`
+(`∀ ℓ < d, ⟪χ_fin, B_fin^ℓ φ_fin⟫ = 0`, `ν_d := ⟪χ_fin, B_fin^d φ_fin⟫ ≠ 0`):
+1. `(A_coup ^ ℓ) φ = sheetEmbed m N (B_fin^ℓ φ_fin)` for all `ℓ ≤ d`;
+2. `((A_coup ^ (d + 1 + n)) φ) (m + n) = (ω * ν_d * (α_tail / 2)^n) • u` and vanishes on all
+   sheets `b > m + n`;
+3. `∀ p : Polynomial ℝ, p ≠ 0 → Polynomial.aeval A_coup p φ ≠ 0` (exact Lanczos never terminates);
+4. `LinearIndependent ℝ (fun n : ℕ => (A_coup ^ n) φ)` and
+   `¬ Module.Finite ℝ (Submodule.span ℝ (Set.range fun n : ℕ => (A_coup ^ n) φ))`
+   (infinite-dimensional Krylov subspace). -/
+theorem coupled_freeTail_nontermination_of_min_escape {m N : ℕ}
+    (A : Matrix (Fin N) (Fin N) ℝ)
+    (Δ_fin : Matrix (Fin m × Fin N) (Fin m × Fin N) ℝ)
+    {α_tail ω : ℝ} (hαt : α_tail ≠ 0) (hω : ω ≠ 0)
+    {u : EuclideanSpace ℝ (Fin N)} (hu : u ≠ 0)
+    (χ_fin φ_fin : Fin m × Fin N → ℝ)
+    {d : ℕ}
+    (hprev : ∀ ℓ : ℕ, ℓ < d → χ_fin ⬝ᵥ (((coreMatrix m A + Δ_fin) ^ ℓ) *ᵥ φ_fin) = 0)
+    (hν : χ_fin ⬝ᵥ (((coreMatrix m A + Δ_fin) ^ d) *ᵥ φ_fin) ≠ 0) :
+    let B_fin := coreMatrix m A + Δ_fin
+    let χ : SheetSpace N := sheetEmbed m N (WithLp.toLp 2 χ_fin)
+    let φ : SheetSpace N := sheetEmbed m N (WithLp.toLp 2 φ_fin)
+    let h_coup : SheetSpace N := tailSingleSheet m u
+    let A_coup : SheetSpace N →L[ℝ] SheetSpace N :=
+      sheetMap A + (sheetPadOp Δ_fin + α_tail • tailCosine m N +
+        ω • (rankOne h_coup χ + rankOne χ h_coup))
+    (∀ ℓ : ℕ, ℓ ≤ d → (A_coup ^ ℓ) φ = sheetEmbed m N (WithLp.toLp 2 ((B_fin ^ ℓ) *ᵥ φ_fin))) ∧
+    (∀ n : ℕ,
+      ((A_coup ^ (d + 1 + n)) φ) (m + n) =
+        (ω * (χ_fin ⬝ᵥ ((B_fin ^ d) *ᵥ φ_fin)) * (α_tail / 2) ^ n) • u ∧
+      ∀ b : ℕ, m + n < b → ((A_coup ^ (d + 1 + n)) φ) b = 0) ∧
+    (∀ p : Polynomial ℝ, p ≠ 0 → Polynomial.aeval A_coup p φ ≠ 0) ∧
+    LinearIndependent ℝ (fun n : ℕ => (A_coup ^ n) φ) ∧
+    ¬ Module.Finite ℝ (Submodule.span ℝ (Set.range fun n : ℕ => (A_coup ^ n) φ)) := by
+  intro B_fin χ φ h_coup A_coup
+  set ν_d := χ_fin ⬝ᵥ ((B_fin ^ d) *ᵥ φ_fin)
+  have hinner_fin : ∀ x : Fin m × Fin N → ℝ,
+      ⟪χ, sheetEmbed m N (WithLp.toLp 2 x)⟫_ℝ = χ_fin ⬝ᵥ x := by
+    intro x
+    dsimp only [χ]
+    rw [← ContinuousLinearMap.adjoint_inner_right, ← ContinuousLinearMap.comp_apply,
+      sheetEmbed_isometry, one_apply_eq_self, PiLp.inner_apply]
+    simp [dotProduct, mul_comm]
+  have hinner_hc_fin : ∀ x : Fin m × Fin N → ℝ,
+      ⟪h_coup, sheetEmbed m N (WithLp.toLp 2 x)⟫_ℝ = 0 := by
+    intro x
+    dsimp only [h_coup]
+    rw [tailSingleSheet_inner, sheetEmbed_apply]
+    simp
+  have hB_fin_step : ∀ x : Fin m × Fin N → ℝ,
+      (sheetMap A + sheetPadOp Δ_fin) (sheetEmbed m N (WithLp.toLp 2 x)) =
+        sheetEmbed m N (WithLp.toLp 2 (B_fin *ᵥ x)) := by
+    intro x
+    rw [add_apply]
+    have hA : sheetMap A (sheetEmbed m N (WithLp.toLp 2 x)) =
+        sheetEmbed m N (WithLp.toLp 2 (coreMatrix m A *ᵥ x)) := by
+      have := congrArg (fun f => f (WithLp.toLp 2 x)) (sheetMap_comp_sheetEmbed m A)
+      simpa [ContinuousLinearMap.comp_apply, matCLM_apply] using this
+    have hΔ : sheetPadOp Δ_fin (sheetEmbed m N (WithLp.toLp 2 x)) =
+        sheetEmbed m N (WithLp.toLp 2 (Δ_fin *ᵥ x)) := by
+      have := congrArg (fun f => f (WithLp.toLp 2 x)) (sheetPadOp_comp_sheetEmbed Δ_fin)
+      simpa [ContinuousLinearMap.comp_apply, matCLM_apply] using this
+    rw [hA, hΔ, ← map_add (sheetEmbed m N)]
+    congr 1; ext i
+    change (coreMatrix m A *ᵥ x) i + (Δ_fin *ᵥ x) i = ((coreMatrix m A + Δ_fin) *ᵥ x) i
+    rw [Matrix.add_mulVec]; rfl
+  have hA_coup_on_fin : ∀ x : Fin m × Fin N → ℝ,
+      A_coup (sheetEmbed m N (WithLp.toLp 2 x)) =
+        sheetEmbed m N (WithLp.toLp 2 (B_fin *ᵥ x)) + (ω * (χ_fin ⬝ᵥ x)) • h_coup := by
+    intro x
+    have hcos0 : tailCosine m N (sheetEmbed m N (WithLp.toLp 2 x)) = 0 := by
+      have := congrArg (fun f => f (WithLp.toLp 2 x)) (tailCosine_comp_sheetEmbed m N)
+      simpa [ContinuousLinearMap.comp_apply] using this
+    have hstep : A_coup (sheetEmbed m N (WithLp.toLp 2 x)) =
+        (sheetMap A + sheetPadOp Δ_fin) (sheetEmbed m N (WithLp.toLp 2 x)) +
+        α_tail • tailCosine m N (sheetEmbed m N (WithLp.toLp 2 x)) +
+        ω • (rankOne h_coup χ (sheetEmbed m N (WithLp.toLp 2 x)) +
+          rankOne χ h_coup (sheetEmbed m N (WithLp.toLp 2 x))) := by
+      dsimp only [A_coup]
+      simp only [add_apply, smul_apply]
+      abel
+    rw [hstep, hB_fin_step x, hcos0, smul_zero, add_zero, rankOne_apply, rankOne_apply,
+      hinner_fin x, hinner_hc_fin x, zero_smul, add_zero, smul_smul]
+  -- Part 1: exact agreement on the finite head up to degree `d`
+  have hpart1 : ∀ ℓ : ℕ, ℓ ≤ d →
+      (A_coup ^ ℓ) φ = sheetEmbed m N (WithLp.toLp 2 ((B_fin ^ ℓ) *ᵥ φ_fin)) := by
+    intro ℓ hℓ
+    induction ℓ with
+    | zero => simp [φ]
+    | succ ℓ ih =>
+      rw [pow_succ', pow_succ', mul_apply_eq_comp, ih (by omega), hA_coup_on_fin,
+        hprev ℓ (by omega), mul_zero, zero_smul, add_zero, Matrix.mulVec_mulVec]
+  -- Part 2: exact leading tail sheet at `d + 1 + n`
+  have hpart2 : ∀ n : ℕ,
+      ((A_coup ^ (d + 1 + n)) φ) (m + n) = (ω * ν_d * (α_tail / 2) ^ n) • u ∧
+      ∀ b : ℕ, m + n < b → ((A_coup ^ (d + 1 + n)) φ) b = 0 := by
+    intro n
+    induction n with
+    | zero =>
+      have hd1 : (A_coup ^ (d + 1 + 0)) φ =
+          sheetEmbed m N (WithLp.toLp 2 (B_fin *ᵥ ((B_fin ^ d) *ᵥ φ_fin))) +
+            (ω * ν_d) • h_coup := by
+        rw [Nat.add_zero, pow_succ', mul_apply_eq_comp, hpart1 d le_rfl, hA_coup_on_fin]
+      constructor
+      · rw [hd1, Nat.add_zero]
+        change (sheetEmbed m N (WithLp.toLp 2 (B_fin *ᵥ ((B_fin ^ d) *ᵥ φ_fin)))) m +
+          (ω * ν_d) • (h_coup m) = _
+        rw [sheetEmbed_apply, tailSingleSheet_apply]
+        simp
+      · intro b hb
+        rw [hd1]
+        change (sheetEmbed m N (WithLp.toLp 2 (B_fin *ᵥ ((B_fin ^ d) *ᵥ φ_fin)))) b +
+          (ω * ν_d) • (h_coup b) = 0
+        have hnot : ¬ b < m := by omega
+        have hne : b ≠ m := by omega
+        rw [sheetEmbed_apply, tailSingleSheet_apply]
+        simp [hnot, hne]
+    | succ n ih =>
+      set w := (A_coup ^ (d + 1 + n)) φ
+      have hstep : (A_coup ^ (d + 1 + (n + 1))) φ = A_coup w := by
+        rw [show d + 1 + (n + 1) = (d + 1 + n) + 1 by omega, pow_succ', mul_apply_eq_comp]
+      have hcoord : ∀ b : ℕ, m + n + 1 ≤ b → (A_coup w) b = (α_tail / 2) • w (b - 1) := by
+        intro b hb
+        have hbm : m ≤ b := by omega
+        have hbm_gt : m < b := by omega
+        have hb_gt : m + n < b := by omega
+        have hb1_gt : m + n < b + 1 := by omega
+        have h1 : sheetMap A w b = 0 := by
+          rw [sheetMap_apply, ih.2 b hb_gt, map_zero]
+        have h2 : sheetPadOp Δ_fin w b = 0 := sheetPadOp_eq_zero_of_ge Δ_fin w hbm
+        have h3 : (rankOne h_coup χ w) b = 0 := by
+          rw [rankOne_apply]; change ⟪χ, w⟫_ℝ • (h_coup b) = 0
+          rw [tailSingleSheet_apply]; simp [show b ≠ m by omega]
+        have h4 : (rankOne χ h_coup w) b = 0 := by
+          rw [rankOne_apply]; change ⟪h_coup, w⟫_ℝ • (χ b) = 0
+          dsimp only [χ]; rw [sheetEmbed_apply]; simp [show ¬ b < m by omega]
+        have h5 : tailShift m N w b = 0 := by
+          rw [tailShift_apply]
+          simp only [show ¬ b < m by omega, ↓reduceIte]
+          exact ih.2 (b + 1) hb1_gt
+        have h6 : tailShiftAdj m N w b = w (b - 1) := by
+          rw [tailShiftAdj_apply]
+          simp only [show ¬ b ≤ m by omega, ↓reduceIte]
+        have hcos : (α_tail • tailCosine m N) w b = (α_tail / 2) • w (b - 1) := by
+          change α_tail • ((2⁻¹ : ℝ) • (tailShift m N w b + tailShiftAdj m N w b)) = _
+          rw [h5, h6, zero_add, smul_smul, div_eq_mul_inv]
+        have hsum : (A_coup w) b = sheetMap A w b + sheetPadOp Δ_fin w b +
+            (α_tail • tailCosine m N) w b +
+            ω • ((rankOne h_coup χ w) b + (rankOne χ h_coup w) b) := by
+          dsimp only [A_coup]
+          change sheetMap A w b + (sheetPadOp Δ_fin w b + (α_tail • tailCosine m N) w b +
+            ω • ((rankOne h_coup χ w) b + (rankOne χ h_coup w) b)) = _
+          abel
+        rw [hsum, h1, h2, h3, h4, hcos]
+        simp
+      constructor
+      · rw [hstep, hcoord (m + (n + 1)) (by omega)]
+        have hsub : m + (n + 1) - 1 = m + n := by omega
+        rw [hsub, ih.1, smul_smul]
+        congr 1; ring
+      · intro b hb
+        rw [hstep, hcoord b (by omega)]
+        rw [ih.2 (b - 1) (by omega), smul_zero]
+  -- Part 3: no nonzero polynomial annihilates `φ` under `A_coup`
+  have hpart3 : ∀ p : Polynomial ℝ, p ≠ 0 → Polynomial.aeval A_coup p φ ≠ 0 := by
+    intro p hp hzero
+    set q : Polynomial ℝ := Polynomial.X ^ (d + 1) * p
+    have hq_zero : Polynomial.aeval A_coup q φ = 0 := by
+      dsimp only [q]
+      rw [map_mul, map_pow, Polynomial.aeval_X, mul_apply_eq_comp, hzero, map_zero]
+    set D := p.natDegree
+    have hq_deg : q.natDegree = d + 1 + D := by
+      dsimp only [q]
+      rw [Polynomial.natDegree_mul (pow_ne_zero (d + 1) Polynomial.X_ne_zero) hp,
+        Polynomial.natDegree_X_pow]
+    have hq_coeff : q.coeff (d + 1 + D) = p.leadingCoeff := by
+      dsimp only [q]
+      rw [Nat.add_comm (d + 1) D, Polynomial.coeff_X_pow_mul, Polynomial.leadingCoeff]
+    have hq_sum : Polynomial.aeval A_coup q φ =
+        ∑ r ∈ Finset.range (d + 1 + D + 1), q.coeff r • ((A_coup ^ r) φ) := by
+      have hrepr := Polynomial.as_sum_range_C_mul_X_pow' q (by omega : q.natDegree < d + 1 + D + 1)
+      conv_lhs => rw [hrepr]
+      simp only [map_sum, map_mul, Polynomial.aeval_C, map_pow, Polynomial.aeval_X,
+        Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul, sum_apply, smul_apply]
+    have heval_sheet : (Polynomial.aeval A_coup q φ) (m + D) =
+        (p.leadingCoeff * (ω * ν_d * (α_tail / 2) ^ D)) • u := by
+      rw [hq_sum]
+      have hlp_sum : ∀ (s : Finset ℕ) (f : ℕ → SheetSpace N),
+          (∑ r ∈ s, f r) (m + D) = ∑ r ∈ s, f r (m + D) := by
+        intro s f
+        induction s using Finset.cons_induction with
+        | empty => simp
+        | cons a s ha ih =>
+          rw [Finset.sum_cons, Finset.sum_cons, lp.coeFn_add, Pi.add_apply, ih]
+      rw [hlp_sum, Finset.sum_eq_single (d + 1 + D)]
+      · change q.coeff (d + 1 + D) • ((A_coup ^ (d + 1 + D)) φ) (m + D) = _
+        rw [hq_coeff, (hpart2 D).1, smul_smul]
+      · intro r hr hne
+        have hr_lt : r < d + 1 + D := by
+          have := Finset.mem_range.mp hr; omega
+        change q.coeff r • ((A_coup ^ r) φ) (m + D) = 0
+        by_cases hrd : r ≤ d
+        · rw [hpart1 r hrd, sheetEmbed_apply]
+          simp [show ¬ m + D < m by omega]
+        · set n' := r - (d + 1)
+          have hr_eq : r = d + 1 + n' := by omega
+          rw [hr_eq, (hpart2 n').2 (m + D) (by omega), smul_zero]
+      · intro hmem; exact absurd (Finset.mem_range.mpr (by omega)) hmem
+    have h0 : (Polynomial.aeval A_coup q φ) (m + D) = 0 := by rw [hq_zero]; rfl
+    rw [heval_sheet] at h0
+    have hcoeff_ne : p.leadingCoeff * (ω * ν_d * (α_tail / 2) ^ D) ≠ 0 := by
+      refine mul_ne_zero (Polynomial.leadingCoeff_ne_zero.mpr hp) ?_
+      refine mul_ne_zero (mul_ne_zero hω hν) ?_
+      exact pow_ne_zero D (div_ne_zero hαt two_ne_zero)
+    exact (smul_ne_zero hcoeff_ne hu) h0
+  -- Part 4: linear independence of the Krylov orbit `{A_coup^n φ}`
+  have hpart4 : LinearIndependent ℝ (fun n : ℕ => (A_coup ^ n) φ) := by
+    rw [linearIndependent_iff']
+    intro s g hsum i hi
+    by_contra hgi
+    let p : Polynomial ℝ := ∑ j ∈ s, Polynomial.C (g j) * Polynomial.X ^ j
+    have hp_coeff : ∀ j : ℕ, p.coeff j = if j ∈ s then g j else 0 := by
+      intro j
+      have hsum_coeff : p.coeff j = ∑ r ∈ s, (Polynomial.C (g r) * Polynomial.X ^ r).coeff j :=
+        map_sum (Polynomial.lcoeff ℝ j) (fun r => Polynomial.C (g r) * Polynomial.X ^ r) s
+      rw [hsum_coeff]
+      by_cases hj : j ∈ s
+      · rw [Finset.sum_eq_single j]
+        · simp [hj, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow]
+        · intro r _ hr
+          simp [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, hr.symm]
+        · intro hns; exact absurd hj hns
+      · simp only [hj, ↓reduceIte]
+        refine Finset.sum_eq_zero fun r hr => ?_
+        have hne : j ≠ r := fun h => hj (h ▸ hr)
+        simp [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, hne]
+    have hp_ne : p ≠ 0 := by
+      intro h0
+      have := hp_coeff i
+      rw [h0, Polynomial.coeff_zero] at this
+      simp only [hi, ↓reduceIte] at this
+      exact hgi this.symm
+    have hp_zero : Polynomial.aeval A_coup p φ = 0 := by
+      dsimp only [p]
+      simp only [map_sum, map_mul, Polynomial.aeval_C, map_pow, Polynomial.aeval_X,
+        Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul, sum_apply, smul_apply]
+      exact hsum
+    exact hpart3 p hp_ne hp_zero
+  exact ⟨hpart1, hpart2, hpart3, hpart4, not_finite_span_of_linearIndependent_nat hpart4⟩
+
+/-- **Corollary 3.3(ii) (`cor:cont-spec`, concrete coupled free-tail realization and nontermination)**:
+Under the setting of Theorem 3.1 (`α_opt = ‖E‖ > 0`), given ANY starting vector `φ_fin` whose
+`B_opt`-orbit escapes `S_sat` (`hescape : ∃ d₀, Ω_0 *ᵥ ((B_opt ^ d₀) *ᵥ φ_fin) ≠ 0`), let `d`
+be the **minimal** escape degree (`v_d = (B_opt ^ d) *ᵥ φ_fin`, `χ_fin = Ω_0 *ᵥ v_d`,
+`ν_d = v_d ⬝ᵥ χ_fin > 0`). For ANY unit vector `u ∈ ℝ^N`, `h_coup = e_m ⊗ u`, and ANY
+`α_tail > 0`, `ω ≠ 0` satisfying either:
+- sub-critical width `α_tail < α_opt` and `ω² ν_d ≤ α_opt (α_opt - α_tail)`, OR
+- full width `α_tail = α_opt` and `2 ω² ν_d ≤ α_opt²` (using `tailCosine_endpoint_inverse_moment`
+  with `C_eff = 2`),
+there exists an admissible realization `real : LiftedRealization hM sd T_under Q α_opt` on
+`(Φ_opt, D_opt)` with exact perturbation norm `‖real.B‖ = 1` and `spec(real.op) ⊆ Λ_{α_opt}`
+such that for **that same coupled operator `real.op`** and `φ = sheetEmbed m N φ_fin`:
+- `∀ p : Polynomial ℝ, p ≠ 0 → Polynomial.aeval real.op p φ ≠ 0`, and
+- `LinearIndependent ℝ (fun n : ℕ => (real.op ^ n) φ)` (exact Lanczos never terminates). -/
+theorem corollary_cont_spec_coupled_freeTail_nontermination {m N M_k M : ℕ}
+    (hm : 0 < m) (hN : 0 < N) (hM : M_k ≤ M)
+    {A : Matrix (Fin N) (Fin N) ℝ} (sd : SpectralData A)
+    {T_under : Matrix (Fin M) (Fin M_k) ℝ}
+    (hTk : ((prefixIncl hM)ᵀ * T_under).IsHermitian)
+    {Q : Matrix (Fin N) (Fin M) ℝ} {R : Matrix (Fin M) (Fin M) ℝ}
+    (hGram : Qᵀ * Q = 1 + R + Rᵀ) (hR : R ^ m = 0)
+    (φ_fin : Fin m × Fin N → ℝ)
+    (u : EuclideanSpace ℝ (Fin N)) (hu : ‖u‖ = 1)
+    (α_tail ω : ℝ) (hαt_pos : 0 < α_tail) (hω : ω ≠ 0) :
+    let U_plus := stackedLift m Q R
+    let U := U_plus * prefixIncl hM
+    let E := coreMatrix m A * U - U_plus * T_under
+    let hU_plus := stackedLift_isometry hm hGram hR
+    let hG := compressedResidual_isHermitian hM sd.isHermitian hU_plus hTk
+    let α_opt := ‖E‖
+    let Δ_opt := davisDelta U E hG α_opt
+    let B_opt := coreMatrix m A + Δ_opt
+    let N_0 := davisN U E hG α_opt
+    let Ω_0 := (1 : Matrix (Fin m × Fin N) (Fin m × Fin N) ℝ) - U * Uᵀ - N_0 * N_0ᵀ
+    let Φ_opt : EuclideanSpace ℝ (Fin M) →L[ℝ] SheetSpace N := (sheetEmbed m N).comp (matCLM U_plus)
+    let J_opt : EuclideanSpace ℝ (Fin N) →L[ℝ] SheetSpace N :=
+      (sheetEmbed m N).comp (matCLM (diagIsometry m N))
+    let D_opt : SheetSpace N →L[ℝ] EuclideanSpace ℝ (Fin N) := Real.sqrt m • J_opt.adjoint
+    0 < α_opt →
+    (hescape : ∃ d₀ : ℕ, Ω_0 *ᵥ ((B_opt ^ d₀) *ᵥ φ_fin) ≠ 0) →
+    (let d := Nat.find hescape
+     let v_d := (B_opt ^ d) *ᵥ φ_fin
+     let ν_d := v_d ⬝ᵥ (Ω_0 *ᵥ v_d)
+     (α_tail < α_opt ∧ ω ^ 2 * ν_d ≤ α_opt * (α_opt - α_tail)) ∨
+     (α_tail = α_opt ∧ 2 * ω ^ 2 * ν_d ≤ α_opt ^ 2)) →
+    ∃ (real : LiftedRealization hM sd T_under Q α_opt),
+      real.Φ_plus = Φ_opt ∧ real.D = D_opt ∧ ‖real.B‖ = 1 ∧
+      (∀ μ ∈ spectrum ℝ real.op, ∃ i : Fin sd.s, |μ - sd.lam i| ≤ α_opt) ∧
+      (∀ p : Polynomial ℝ, p ≠ 0 →
+        Polynomial.aeval real.op p (sheetEmbed m N (WithLp.toLp 2 φ_fin)) ≠ 0) ∧
+      LinearIndependent ℝ (fun n : ℕ => (real.op ^ n) (sheetEmbed m N (WithLp.toLp 2 φ_fin))) ∧
+      ¬ Module.Finite ℝ (Submodule.span ℝ
+        (Set.range fun n : ℕ => (real.op ^ n) (sheetEmbed m N (WithLp.toLp 2 φ_fin)))) := by
+  classical
+  intro U_plus U E hU_plus hG α_opt Δ_opt B_opt N_0 Ω_0 Φ_opt J_opt D_opt
+    hα_pos hescape hω_cond
+  set d := Nat.find hescape
+  set v_d := (B_opt ^ d) *ᵥ φ_fin
+  set χ_fin := Ω_0 *ᵥ v_d
+  set ν_d := v_d ⬝ᵥ χ_fin
+  have hU_iso : Uᵀ * U = 1 := by
+    dsimp only [U]
+    rw [Matrix.transpose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc U_plusᵀ U_plus,
+      hU_plus, Matrix.one_mul, prefixIncl_transpose_mul hM]
+  have hΩ_t : Ω_0ᵀ = Ω_0 := by
+    dsimp only [Ω_0]; simp [Matrix.transpose_sub, Matrix.transpose_mul, Matrix.transpose_transpose]
+  have hΩ_psd : ∀ x : Fin m × Fin N → ℝ, 0 ≤ x ⬝ᵥ (Ω_0 *ᵥ x) := by
+    obtain ⟨_, hUN, hNnorm⟩ := davisN_properties hU_iso hG le_rfl
+    have hNtU : N_0ᵀ * U = 0 := by
+      have h := congrArg Matrix.transpose hUN
+      rwa [Matrix.transpose_mul, Matrix.transpose_transpose, Matrix.transpose_zero] at h
+    intro x
+    set ux := Uᵀ *ᵥ x
+    set x_perp := x - U *ᵥ ux
+    have hUxp : Uᵀ *ᵥ x_perp = 0 := by
+      dsimp only [x_perp, ux]
+      rw [Matrix.mulVec_sub, Matrix.mulVec_mulVec, hU_iso, Matrix.one_mulVec, sub_self]
+    have hpyth : x ⬝ᵥ x = ux ⬝ᵥ ux + x_perp ⬝ᵥ x_perp := by
+      have hx : x = U *ᵥ ux + x_perp := by simp [x_perp]
+      have horth : (U *ᵥ ux) ⬝ᵥ x_perp = 0 := by
+        rw [mulVec_dotProduct_transpose, hUxp, dotProduct_zero]
+      have hUu : (U *ᵥ ux) ⬝ᵥ (U *ᵥ ux) = ux ⬝ᵥ ux := by
+        rw [dotProduct_mulVec_self, hU_iso, Matrix.one_mulVec]
+      conv_lhs => rw [hx]
+      rw [add_dotProduct, dotProduct_add, dotProduct_add, hUu, horth,
+        dotProduct_comm x_perp _, horth, add_zero, zero_add]
+    have hNx : N_0ᵀ *ᵥ x = N_0ᵀ *ᵥ x_perp := by
+      have hx : x = U *ᵥ ux + x_perp := by simp [x_perp]
+      conv_lhs => rw [hx]
+      rw [Matrix.mulVec_add, Matrix.mulVec_mulVec, hNtU, Matrix.zero_mulVec, zero_add]
+    have hNle : (N_0ᵀ *ᵥ x_perp) ⬝ᵥ (N_0ᵀ *ᵥ x_perp) ≤ x_perp ⬝ᵥ x_perp := by
+      have hNt : ‖N_0ᵀ‖ ≤ 1 := by rwa [l2_opNorm_transpose]
+      simpa using (l2_opNorm_le_iff_dotProduct zero_le_one).mp hNt x_perp
+    have hquad : x ⬝ᵥ (Ω_0 *ᵥ x) = x ⬝ᵥ x - ux ⬝ᵥ ux - (N_0ᵀ *ᵥ x) ⬝ᵥ (N_0ᵀ *ᵥ x) := by
+      dsimp only [Ω_0]
+      rw [Matrix.sub_mulVec, Matrix.sub_mulVec, Matrix.one_mulVec, dotProduct_sub, dotProduct_sub]
+      have h1 : x ⬝ᵥ ((U * Uᵀ) *ᵥ x) = ux ⬝ᵥ ux := by
+        rw [← Matrix.mulVec_mulVec, dotProduct_comm, mulVec_dotProduct_transpose]
+      have h2 : x ⬝ᵥ ((N_0 * N_0ᵀ) *ᵥ x) = (N_0ᵀ *ᵥ x) ⬝ᵥ (N_0ᵀ *ᵥ x) := by
+        rw [← Matrix.mulVec_mulVec, dotProduct_comm, mulVec_dotProduct_transpose]
+      rw [h1, h2]
+    rw [hquad, hpyth, hNx]; linarith
+  have hν_pos : 0 < ν_d := psd_quad_pos_of_mulVec_ne_zero hΩ_t hΩ_psd (Nat.find_spec hescape)
+  have hprev : ∀ ℓ : ℕ, ℓ < d → χ_fin ⬝ᵥ ((B_opt ^ ℓ) *ᵥ φ_fin) = 0 := by
+    intro ℓ hℓ
+    have h0 : Ω_0 *ᵥ ((B_opt ^ ℓ) *ᵥ φ_fin) = 0 := not_not.mp (Nat.find_min hescape hℓ)
+    dsimp only [χ_fin]
+    rw [mulVec_dotProduct_transpose, hΩ_t, h0, dotProduct_zero]
+  set J_tail : SheetSpace N →L[ℝ] SheetSpace N := α_tail • tailCosine m N
+  set h_coup : SheetSpace N := tailSingleSheet m u
+  have hJ_sa : ∀ x y, ⟪J_tail x, y⟫_ℝ = ⟪x, J_tail y⟫_ℝ := fun x y => by
+    dsimp only [J_tail]
+    change ⟪α_tail • tailCosine m N x, y⟫_ℝ = ⟪x, α_tail • tailCosine m N y⟫_ℝ
+    rw [inner_smul_left, inner_smul_right, RCLike.conj_to_real, tailCosine_selfAdj]
+  have hJ_dom : J_tail.comp (sheetEmbed m N) = 0 := by
+    ext1 x
+    have h0 : tailCosine m N (sheetEmbed m N x) = 0 :=
+      congrArg (fun f => f x) (tailCosine_comp_sheetEmbed m N)
+    simp [J_tail, ContinuousLinearMap.comp_apply, h0]
+  have hJ_ran : (sheetEmbed m N).adjoint.comp J_tail = 0 := by
+    simp [J_tail, sheetEmbed_adjoint_comp_tailCosine]
+  have hh_tail : (sheetEmbed m N).adjoint h_coup = 0 := sheetEmbed_adjoint_tailSingleSheet m u
+  have hω_bound :
+      (∃ α_t : ℝ, ‖J_tail‖ ≤ α_t ∧ α_t < α_opt ∧ ‖h_coup‖ = 1 ∧
+          ω ^ 2 * ν_d ≤ α_opt * (α_opt - α_t)) ∨
+      (∃ C_eff : ℝ, 0 < C_eff ∧
+        (∀ σ : ℝ, σ ^ 2 = 1 → ∀ z_2 : SheetSpace N, (sheetEmbed m N).adjoint z_2 = 0 →
+          ⟪h_coup, z_2⟫_ℝ ^ 2 ≤ (C_eff / α_opt) *
+            ⟪z_2, (α_opt • (1 : SheetSpace N →L[ℝ] SheetSpace N) - σ • J_tail) z_2⟫_ℝ) ∧
+        ω ^ 2 * ν_d * C_eff ≤ α_opt ^ 2) := by
+    rcases hω_cond with ⟨hαt_lt, hω_le⟩ | ⟨hαt_eq, hω_le⟩
+    · left
+      refine ⟨α_tail, ?_, hαt_lt, by rw [tailSingleSheet_norm, hu], hω_le⟩
+      dsimp only [J_tail]
+      rw [norm_smul, Real.norm_eq_abs, abs_of_pos hαt_pos]
+      exact (mul_le_mul_of_nonneg_left (tailCosine_norm_le_one m N) hαt_pos.le).trans_eq (mul_one _)
+    · right
+      refine ⟨2, by norm_num, fun σ hσ z_2 hz_2 => ?_, by linarith⟩
+      dsimp only [J_tail, h_coup]
+      rw [hαt_eq]
+      exact tailCosine_endpoint_inverse_moment m u hu.le hα_pos hσ z_2 hz_2
+  obtain ⟨real, hB_eq, hΦ_eq, hD_eq, hB_norm, hspec⟩ :=
+    corollary_cont_spec_coupled hm hN hM sd hTk hGram hR v_d J_tail hJ_sa hJ_dom hJ_ran
+      h_coup hh_tail ω hα_pos hν_pos hω_bound
+  have hop_eq : real.op = sheetMap A + (sheetPadOp Δ_opt + α_tail • tailCosine m N +
+      ω • (rankOne h_coup (sheetEmbed m N (WithLp.toLp 2 χ_fin)) +
+        rankOne (sheetEmbed m N (WithLp.toLp 2 χ_fin)) h_coup)) := by
+    change sheetMap A + α_opt • real.B = _
+    rw [hB_eq, smul_smul, mul_inv_cancel₀ hα_pos.ne', one_smul]
+  have hu_ne : u ≠ 0 := by intro h0; rw [h0, norm_zero] at hu; norm_num at hu
+  have hν_ne : χ_fin ⬝ᵥ ((B_opt ^ d) *ᵥ φ_fin) ≠ 0 := by
+    have : χ_fin ⬝ᵥ ((B_opt ^ d) *ᵥ φ_fin) = ν_d := by
+      dsimp only [ν_d, v_d]; rw [dotProduct_comm]
+    rw [this]; exact hν_pos.ne'
+  obtain ⟨_, _, hpoly, hli, hinf⟩ := coupled_freeTail_nontermination_of_min_escape A Δ_opt
+    hαt_pos.ne' hω hu_ne χ_fin φ_fin hprev hν_ne
+  rw [← hop_eq] at hpoly hli hinf
+  exact ⟨real, hΦ_eq, hD_eq, by rwa [hB_eq], hspec, hpoly, hli, hinf⟩
+
+/-- **Corollary 3.3(ii) (`cor:cont-spec`, inflated-`α > α_opt` concrete coupled free-tail nontermination)**:
+For ANY `α > α_opt = ‖E‖`, ANY unit vector `χ_fin ∈ H_rem` (`Uᵀ *ᵥ χ_fin = 0`, `χ_fin ⬝ᵥ χ_fin = 1`),
+ANY starting vector `φ_fin` whose `B_α`-orbit has a nonzero inner product with `χ_fin`
+(`hescape : ∃ d₀, χ_fin ⬝ᵥ ((B_α ^ d₀) *ᵥ φ_fin) ≠ 0`), ANY unit `u ∈ ℝ^N`, and ANY `α_tail > 0`,
+`ω ≠ 0` obeying either sub-critical width `α_tail < α ∧ ω² ≤ α (α - α_tail) c_α` or full width
+`α_tail = α ∧ 2 ω² ≤ α² c_α`, yields an admissible coupled realization `real` of norm `≤ α` on
+`(Φ_opt, D_opt)` with `spec(real.op) ⊆ Λ_α` such that for **that same coupled operator `real.op`**:
+- `∀ p : Polynomial ℝ, p ≠ 0 → Polynomial.aeval real.op p φ ≠ 0`, and
+- `LinearIndependent ℝ (fun n : ℕ => (real.op ^ n) φ)`. -/
+theorem corollary_cont_spec_strict_alpha_freeTail_nontermination {m N M_k M : ℕ}
+    (hm : 0 < m) (hN : 0 < N) (hM : M_k ≤ M)
+    {A : Matrix (Fin N) (Fin N) ℝ} (sd : SpectralData A)
+    {T_under : Matrix (Fin M) (Fin M_k) ℝ}
+    (hTk : ((prefixIncl hM)ᵀ * T_under).IsHermitian)
+    {Q : Matrix (Fin N) (Fin M) ℝ} {R : Matrix (Fin M) (Fin M) ℝ}
+    (hGram : Qᵀ * Q = 1 + R + Rᵀ) (hR : R ^ m = 0)
+    (α : ℝ) (χ_fin φ_fin : Fin m × Fin N → ℝ)
+    (u : EuclideanSpace ℝ (Fin N)) (hu : ‖u‖ = 1)
+    (α_tail ω : ℝ) (hαt_pos : 0 < α_tail) (hω : ω ≠ 0) :
+    let U_plus := stackedLift m Q R
+    let U := U_plus * prefixIncl hM
+    let E := coreMatrix m A * U - U_plus * T_under
+    let hU_plus := stackedLift_isometry hm hGram hR
+    let hG := compressedResidual_isHermitian hM sd.isHermitian hU_plus hTk
+    let Δ_α := davisDelta U E hG α
+    let B_α := coreMatrix m A + Δ_α
+    let c_α := 1 - ‖E‖ ^ 2 / α ^ 2
+    let Φ_opt : EuclideanSpace ℝ (Fin M) →L[ℝ] SheetSpace N := (sheetEmbed m N).comp (matCLM U_plus)
+    let J_opt : EuclideanSpace ℝ (Fin N) →L[ℝ] SheetSpace N :=
+      (sheetEmbed m N).comp (matCLM (diagIsometry m N))
+    let D_opt : SheetSpace N →L[ℝ] EuclideanSpace ℝ (Fin N) := Real.sqrt m • J_opt.adjoint
+    ‖E‖ < α → Uᵀ *ᵥ χ_fin = 0 → χ_fin ⬝ᵥ χ_fin = 1 →
+    (∃ d₀ : ℕ, χ_fin ⬝ᵥ ((B_α ^ d₀) *ᵥ φ_fin) ≠ 0) →
+    ((α_tail < α ∧ ω ^ 2 ≤ α * (α - α_tail) * c_α) ∨
+     (α_tail = α ∧ 2 * ω ^ 2 ≤ α ^ 2 * c_α)) →
+    ∃ (real : LiftedRealization hM sd T_under Q α),
+      real.Φ_plus = Φ_opt ∧ real.D = D_opt ∧
+      (∀ μ ∈ spectrum ℝ real.op, ∃ i : Fin sd.s, |μ - sd.lam i| ≤ α) ∧
+      (∀ p : Polynomial ℝ, p ≠ 0 →
+        Polynomial.aeval real.op p (sheetEmbed m N (WithLp.toLp 2 φ_fin)) ≠ 0) ∧
+      LinearIndependent ℝ (fun n : ℕ => (real.op ^ n) (sheetEmbed m N (WithLp.toLp 2 φ_fin))) ∧
+      ¬ Module.Finite ℝ (Submodule.span ℝ
+        (Set.range fun n : ℕ => (real.op ^ n) (sheetEmbed m N (WithLp.toLp 2 φ_fin)))) := by
+  classical
+  intro U_plus U E hU_plus hG Δ_α B_α c_α Φ_opt J_opt D_opt
+    hα_gt hUχ hχ_unit hescape hω_cond
+  have hα_pos : 0 < α := lt_of_le_of_lt (norm_nonneg E) hα_gt
+  set d := Nat.find hescape
+  have hν_ne : χ_fin ⬝ᵥ ((B_α ^ d) *ᵥ φ_fin) ≠ 0 := Nat.find_spec hescape
+  have hprev : ∀ ℓ : ℕ, ℓ < d → χ_fin ⬝ᵥ ((B_α ^ ℓ) *ᵥ φ_fin) = 0 := fun ℓ hℓ =>
+    not_not.mp (Nat.find_min hescape hℓ)
+  set J_tail : SheetSpace N →L[ℝ] SheetSpace N := α_tail • tailCosine m N
+  set h_coup : SheetSpace N := tailSingleSheet m u
+  have hJ_sa : ∀ x y, ⟪J_tail x, y⟫_ℝ = ⟪x, J_tail y⟫_ℝ := fun x y => by
+    dsimp only [J_tail]
+    change ⟪α_tail • tailCosine m N x, y⟫_ℝ = ⟪x, α_tail • tailCosine m N y⟫_ℝ
+    rw [inner_smul_left, inner_smul_right, RCLike.conj_to_real, tailCosine_selfAdj]
+  have hJ_dom : J_tail.comp (sheetEmbed m N) = 0 := by
+    ext1 x
+    have h0 : tailCosine m N (sheetEmbed m N x) = 0 :=
+      congrArg (fun f => f x) (tailCosine_comp_sheetEmbed m N)
+    simp [J_tail, ContinuousLinearMap.comp_apply, h0]
+  have hJ_ran : (sheetEmbed m N).adjoint.comp J_tail = 0 := by
+    simp [J_tail, sheetEmbed_adjoint_comp_tailCosine]
+  have hh_tail : (sheetEmbed m N).adjoint h_coup = 0 := sheetEmbed_adjoint_tailSingleSheet m u
+  have hω_bound :
+      (∃ α_t : ℝ, ‖J_tail‖ ≤ α_t ∧ α_t < α ∧ ‖h_coup‖ = 1 ∧
+          ω ^ 2 ≤ α * (α - α_t) * c_α) ∨
+      (∃ C_eff : ℝ, 0 < C_eff ∧
+        (∀ σ : ℝ, σ ^ 2 = 1 → ∀ z_2 : SheetSpace N, (sheetEmbed m N).adjoint z_2 = 0 →
+          ⟪h_coup, z_2⟫_ℝ ^ 2 ≤ (C_eff / α) *
+            ⟪z_2, (α • (1 : SheetSpace N →L[ℝ] SheetSpace N) - σ • J_tail) z_2⟫_ℝ) ∧
+        ω ^ 2 * C_eff ≤ α ^ 2 * c_α) := by
+    rcases hω_cond with ⟨hαt_lt, hω_le⟩ | ⟨hαt_eq, hω_le⟩
+    · left
+      refine ⟨α_tail, ?_, hαt_lt, by rw [tailSingleSheet_norm, hu], hω_le⟩
+      dsimp only [J_tail]
+      rw [norm_smul, Real.norm_eq_abs, abs_of_pos hαt_pos]
+      exact (mul_le_mul_of_nonneg_left (tailCosine_norm_le_one m N) hαt_pos.le).trans_eq (mul_one _)
+    · right
+      refine ⟨2, by norm_num, fun σ hσ z_2 hz_2 => ?_, by linarith⟩
+      dsimp only [J_tail, h_coup]
+      rw [hαt_eq]
+      exact tailCosine_endpoint_inverse_moment m u hu.le hα_pos hσ z_2 hz_2
+  obtain ⟨real, hB_eq, hΦ_eq, hD_eq, _, hspec⟩ :=
+    corollary_cont_spec_strict_alpha hm hN hM sd hTk hGram hR α χ_fin J_tail hJ_sa hJ_dom hJ_ran
+      h_coup hh_tail ω hα_gt hUχ hχ_unit hω_bound
+  have hop_eq : real.op = sheetMap A + (sheetPadOp Δ_α + α_tail • tailCosine m N +
+      ω • (rankOne h_coup (sheetEmbed m N (WithLp.toLp 2 χ_fin)) +
+        rankOne (sheetEmbed m N (WithLp.toLp 2 χ_fin)) h_coup)) := by
+    change sheetMap A + α • real.B = _
+    rw [hB_eq, smul_smul, mul_inv_cancel₀ hα_pos.ne', one_smul]
+  have hu_ne : u ≠ 0 := by intro h0; rw [h0, norm_zero] at hu; norm_num at hu
+  obtain ⟨_, _, hpoly, hli, hinf⟩ := coupled_freeTail_nontermination_of_min_escape A Δ_α
+    hαt_pos.ne' hω hu_ne χ_fin φ_fin hprev hν_ne
+  rw [← hop_eq] at hpoly hli hinf
+  exact ⟨real, hΦ_eq, hD_eq, hspec, hpoly, hli, hinf⟩
+
+end CoupledFreeTailNontermination
 
 end
 

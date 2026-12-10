@@ -23,12 +23,16 @@ Bright–Dark Geometry of Lanczos Ghost Clusters* in full generality covering BO
   bounded by `M` on `S` (using real linear/irreducible-quadratic factorization over `ℂ` and
   the approximate-eigenvalue argument for `Q² - ‖Q‖² I`).
 - **Theorem 4.2 (`thm:minpoly-lb`, eq. (4.2)) & Theorem 6.1(ii) (eq. (6.2)):**
-  `theorem_minpoly_lb_general` (and its scalar specialization `theorem_minpoly_lb`) proves
-  `α max_i ∏_{ℓ ≠ i} (|λ_ℓ - λ_i| + α) ≥ sup_{t ∈ Λ_α} |P_min(t)| ≥ ‖P_min(Z_M) col(I_{p_1}, 0)‖_2 ≥ ‖B_s ⋯ B_1‖_2 > 0`
-  (and `≥ β_1 ⋯ β_s > 0` in the scalar case), certifying `α > 0` whenever `k ≥ s`.
+  `theorem_minpoly_lb_general` proves `‖Polynomial.aeval Z (minPoly sd) * V₀‖ ≤ minPolyBandBound sd α`
+  and `0 < ‖Polynomial.aeval Z (minPoly sd) * V₀‖ → 0 < α` for any agreeing `Z` and prefix-supported
+  orthonormal `V₀`; its scalar specialization `theorem_minpoly_lb` derives the positive numerator
+  floor `β_1 ⋯ β_s > 0` under nonbreakdown (`β_j > 0` for `j < s`), and `theorem_block_minpoly_lb`
+  (in `BlockLanczos.lean`) derives block numerator positivity under right-invertibility of `B_1, …, B_s`.
 - **Remark 4.3 (`rem:greenbaum-cluster`):**
   `remark_greenbaum_cluster` proves the conditional cluster-alignment bound
-  `‖(I - Π_i) x‖ ≤ ‖D‖ ζ / (γ_i(θ) - α)` and the forced lower bound on `‖D‖`.
+  `‖(I - Π_i) x‖ ≤ ‖D‖ ζ / (γ_i(θ) - α)` and the forced lower bound on `‖D‖`;
+  `remark_greenbaum_cluster_block_commuting` derives the off-band residual lower bound directly for
+  the core eigenprojection `E_i^{(0)}` whenever `B` commutes with `E_i^{(0)}` and `α < γ_i`.
 -/
 
 @[expose] public section
@@ -981,7 +985,9 @@ end SpectralPolyNormBound
 
 section TheoremMinPolyLB
 
-/-- Minimal polynomial `P_min(t) = ∏_{i=1}^s (t - λ_i)` of `A` (distinct eigenvalues only). -/
+/-- Monic annihilating polynomial `P_min(t) = ∏_{i=1}^s (t - λ_i)` associated with `sd : SpectralData A`.
+Equals the minimal polynomial of `A` whenever every indexed projection `sd.proj i` is nonzero (as for
+the manuscript's list of distinct physical eigenvalues and for `SpectralData.ofHermitian`). -/
 def minPoly {N : ℕ} {A : Matrix (Fin N) (Fin N) ℝ} (sd : SpectralData A) : Polynomial ℝ :=
   ∏ i : Fin sd.s, (Polynomial.X - Polynomial.C (sd.lam i))
 
@@ -1105,17 +1111,17 @@ lemma aeval_op_eq_Φ_plus_aeval_Z {N M_k M : ℕ} {hM : M_k ≤ M}
   refine Finset.sum_congr rfl fun d hd => ?_
   rw [hpow d (Nat.lt_succ_iff.mp (Finset.mem_range.mp hd))]
 
-/-- **Theorem 4.2 (`thm:minpoly-lb`, eq. (4.2)) & Theorem 6.1(ii) (eq. (6.2))**:
+/-- **Theorem 4.2 (`thm:minpoly-lb`, eq. (4.2)) & Theorem 6.1(ii) (eq. (6.2)), general matrix bound**:
 For ANY lifted self-adjoint backward-error realization `R` of norm `α ≥ 0` on `SheetSpace N`
 and ANY matrix `Z : Matrix (Fin M) (Fin M) ℝ` agreeing with `T_under` on columns `< M_k`
 (`Z * prefixIncl hM = T_under`), if `V₀ : Matrix (Fin M) (Fin p₁) ℝ` has orthonormal columns
 (`V₀ᵀ V₀ = I_{p₁}`) whose Krylov powers `(Z^d * V₀)` remain supported on rows `< M_k` for
 all `0 ≤ d < sd.s`, then:
-`‖Polynomial.aeval Z (minPoly sd) * V₀‖ ≤ minPolyBandBound sd α`
-(and if `∃ lower > 0, lower ≤ ‖Polynomial.aeval Z (minPoly sd) * V₀‖`, then **`0 < α`**!).
-In particular, both scalar tridiagonal (`p₁ = 1, V₀ = e₁`, bottom entry `β_1 ⋯ β_s > 0`) and
-variable-block tridiagonal (`V₀ = col(I_{p₁}, 0)`, `(s+1)`-st block `B_s ⋯ B_1`) runs with
-`k ≥ s` satisfy `0 < α` unconditionally! -/
+`‖Polynomial.aeval Z (minPoly sd) * V₀‖ ≤ minPolyBandBound sd α`,
+and whenever `0 < ‖Polynomial.aeval Z (minPoly sd) * V₀‖`, **`0 < α`**.
+Strict positivity of the numerator is established from nonbreakdown (`β_j > 0`) in
+`theorem_minpoly_lb` (scalar tridiagonal) and from right-invertibility of `B_1, …, B_s` in
+`theorem_block_minpoly_lb` (`BlockLanczos.lean`). -/
 theorem theorem_minpoly_lb_general {N M_k M p₁ : ℕ} {hM : M_k ≤ M}
     {A : Matrix (Fin N) (Fin N) ℝ} {sd : SpectralData A}
     {T_under : Matrix (Fin M) (Fin M_k) ℝ} {Q : Matrix (Fin N) (Fin M) ℝ} {α : ℝ}
@@ -1402,11 +1408,13 @@ theorem remark_greenbaum_cluster {N : ℕ}
 
 /-- **Remark 4.3 (`rem:greenbaum-cluster`, block-commuting derivation of the off-band lower bound)**:
 When `A_op = A₀ + α B` (`α ≥ 0`, `‖B‖ ≤ 1`) commutes with the core eigenprojection
-`E_i^{(0)} = sheetMap (sd.proj i)` (the block-decoupled cluster case in which `E_i(A_op) = E_i^{(0)}`
-satisfies `D ∘ E_i^{(0)} = Π_i ∘ D`), any spectral separation `γ_i ≤ |λ_j - θ|` (`j ≠ i`) with
-`α < γ_i` directly implies the off-band residual lower bound
+`E_i^{(0)} = sheetMap (sd.proj i)` and `D ∘ E_i^{(0)} = Π_i ∘ D`, any spectral separation
+`γ_i ≤ |λ_j - θ|` (`j ≠ i`) with `α < γ_i` directly implies the off-band residual lower bound
 `(γ_i - α) ‖(1 - E_i^{(0)}) ψ‖ ≤ ‖(1 - E_i^{(0)}) ((A_op - θ I) ψ)‖`, and hence both bounds of
-`remark_greenbaum_cluster` without assuming the lower bound as an external hypothesis. -/
+`remark_greenbaum_cluster` for `E_i^{(0)}` without assuming `hlb` as an external hypothesis.
+(Identifying `E_i^{(0)}` with the perturbed interval spectral projection
+`E_i(A_op) = 1_{[λ_i - α, λ_i + α]}(A_op)` additionally requires band separation `α < g_i / 2`,
+as stated in the manuscript.) -/
 theorem remark_greenbaum_cluster_block_commuting {N : ℕ}
     {A : Matrix (Fin N) (Fin N) ℝ} (sd : SpectralData A)
     (D : SheetSpace N →L[ℝ] EuclideanSpace ℝ (Fin N))

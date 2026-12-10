@@ -616,6 +616,225 @@ theorem theorem_block_lift_krylov_reach {m N : ℕ} (k : ℕ) (_hmk : m = k + 1)
         · rw [← Matrix.mulVec_mulVec]
           exact ih j'' (by omega) (by omega) ((B_sub j'')ᵀ *ᵥ w)
 
+/-- **Theorem 6.1(i) (`thm:block-lift`, variable-block coupled free-tail extraction and nontermination)**:
+Under the variable-block minimal lift of Theorem 6.1(i) (`m = k + 1`, `0 < α_opt = ‖E‖`,
+off-diagonal blocks `B_0, …, B_{k-1}` admitting right inverses `B_j B_j^+ = I`), whenever some unit
+terminal-block vector `φ_end = U_{[k]} y` (`y ⬝ᵥ y = 1`) satisfies the strict contraction test
+`‖N_0ᵀ φ_end‖₂² < 1` (i.e., `φ_end ∉ S_sat`), this theorem:
+1. uses `theorem_block_lift_krylov_reach` to extract a **unit** first-block starting vector
+   `u₁ = Φ_opt (bp.blockInclNat 0 *ᵥ x₁)` (`x₁ ⬝ᵥ x₁ = 1`, `‖u₁‖ = 1`) whose `B_opt`-orbit
+   escapes `S_sat`;
+2. constructs an exact-`α_opt` admissible full-width coupled free-tail realization
+   `real : LiftedRealization _ sd T_under Q α_opt` on `(Φ_opt, D_opt)` with `‖real.B‖ = 1` and
+   `spec(real.op) ⊆ Λ_{α_opt}`; and
+3. proves directly on **that same coupled operator `real.op`** that
+   `∀ p : Polynomial ℝ, p ≠ 0 → Polynomial.aeval real.op p u₁ ≠ 0` and
+   `LinearIndependent ℝ (fun n : ℕ => (real.op ^ n) u₁)` (exact block Lanczos never terminates). -/
+theorem theorem_block_lift_coupled_freeTail_nontermination {m k N : ℕ}
+    (hmk : m = k + 1) (hN : 0 < N) (bp : BlockPartition m)
+    {A : Matrix (Fin N) (Fin N) ℝ} (sd : SpectralData A)
+    {T_under : Matrix (Fin bp.total) (Fin (bp.offset k)) ℝ}
+    (hTk : ((prefixIncl (bp.offset_le_total k (by omega)))ᵀ * T_under).IsHermitian)
+    {Q : Matrix (Fin N) (Fin bp.total) ℝ} {R : Matrix (Fin bp.total) (Fin bp.total) ℝ}
+    (hGram : Qᵀ * Q = 1 + R + Rᵀ) (hR : R ^ m = 0)
+    (T_diag : ∀ j : ℕ, Matrix (Fin (bp.width j)) (Fin (bp.width j)) ℝ)
+    (B_sub : ∀ j : ℕ, Matrix (Fin (bp.width (j + 1))) (Fin (bp.width j)) ℝ)
+    (B_pinv : ∀ j : ℕ, Matrix (Fin (bp.width j)) (Fin (bp.width (j + 1))) ℝ)
+    (hB_surj : ∀ j : ℕ, j < k → B_sub j * B_pinv j = 1)
+    (u : EuclideanSpace ℝ (Fin N)) (hu : ‖u‖ = 1) :
+    let hm : 0 < m := by omega
+    let hM : bp.offset k ≤ bp.total := bp.offset_le_total k (by omega)
+    let U_plus := stackedLift m Q R
+    let U := U_plus * prefixIncl hM
+    let E := coreMatrix m A * U - U_plus * T_under
+    let hU_plus := stackedLift_isometry hm hGram hR
+    let hG := compressedResidual_isHermitian hM sd.isHermitian hU_plus hTk
+    let α_opt := ‖E‖
+    let Δ_opt := davisDelta U E hG α_opt
+    let B_opt := coreMatrix m A + Δ_opt
+    let N_0 := davisN U E hG α_opt
+    let Φ_opt : EuclideanSpace ℝ (Fin bp.total) →L[ℝ] SheetSpace N :=
+      (sheetEmbed m N).comp (matCLM U_plus)
+    let J_opt : EuclideanSpace ℝ (Fin N) →L[ℝ] SheetSpace N :=
+      (sheetEmbed m N).comp (matCLM (diagIsometry m N))
+    let D_opt : SheetSpace N →L[ℝ] EuclideanSpace ℝ (Fin N) := Real.sqrt m • J_opt.adjoint
+    (0 < k →
+      B_opt * (U_plus * bp.blockInclNat 0) =
+        (U_plus * bp.blockInclNat 0) * T_diag 0 + (U_plus * bp.blockInclNat 1) * B_sub 0) →
+    (∀ j : ℕ, j + 1 < k →
+      B_opt * (U_plus * bp.blockInclNat (j + 1)) =
+        (U_plus * bp.blockInclNat j) * (B_sub j)ᵀ +
+        (U_plus * bp.blockInclNat (j + 1)) * T_diag (j + 1) +
+        (U_plus * bp.blockInclNat (j + 2)) * B_sub (j + 1)) →
+    0 < α_opt →
+    (∃ y : Fin (bp.width k) → ℝ,
+      y ⬝ᵥ y = 1 ∧
+      (N_0ᵀ *ᵥ ((U_plus * bp.blockInclNat k) *ᵥ y)) ⬝ᵥ
+        (N_0ᵀ *ᵥ ((U_plus * bp.blockInclNat k) *ᵥ y)) < 1) →
+    ∃ (x₁ : Fin (bp.width 0) → ℝ) (real : LiftedRealization hM sd T_under Q α_opt),
+      let u₁ : SheetSpace N := Φ_opt (matCLM (bp.blockInclNat 0) (WithLp.toLp 2 x₁))
+      x₁ ⬝ᵥ x₁ = 1 ∧ ‖u₁‖ = 1 ∧
+      real.Φ_plus = Φ_opt ∧ real.D = D_opt ∧ ‖real.B‖ = 1 ∧
+      (∀ μ ∈ spectrum ℝ real.op, ∃ i : Fin sd.s, |μ - sd.lam i| ≤ α_opt) ∧
+      (∀ p : Polynomial ℝ, p ≠ 0 → Polynomial.aeval real.op p u₁ ≠ 0) ∧
+      LinearIndependent ℝ (fun n : ℕ => (real.op ^ n) u₁) ∧
+      ¬ Module.Finite ℝ (Submodule.span ℝ (Set.range fun n : ℕ => (real.op ^ n) u₁)) := by
+  classical
+  intro hm hM U_plus U E hU_plus hG α_opt Δ_opt B_opt N_0 Φ_opt J_opt D_opt
+    hrec_0 hrec_succ hα_pos ⟨y, hy1, hN_lt⟩
+  set Ω_0 : Matrix (Fin m × Fin N) (Fin m × Fin N) ℝ := 1 - U * Uᵀ - N_0 * N_0ᵀ
+  set φ_end : Fin m × Fin N → ℝ := (U_plus * bp.blockInclNat k) *ᵥ y
+  have hpref_orth : (prefixIncl hM)ᵀ * bp.blockInclNat k = 0 := by
+    ext c d
+    simp only [Matrix.mul_apply, Matrix.transpose_apply, prefixIncl, BlockPartition.blockInclNat,
+      Matrix.of_apply, Matrix.zero_apply]
+    refine Finset.sum_eq_zero fun r _ => ?_
+    by_cases h1 : r.1 = c.1
+    · have hc := c.2
+      have h2 : c.1 ≠ bp.offset k + d.1 := by omega
+      simp [h1, h2]
+    · simp [h1]
+  have hU_end : Uᵀ *ᵥ φ_end = 0 := by
+    dsimp only [U, φ_end]
+    rw [Matrix.mulVec_mulVec, Matrix.transpose_mul, Matrix.mul_assoc,
+      ← Matrix.mul_assoc U_plusᵀ U_plus, hU_plus, Matrix.one_mul,
+      hpref_orth, Matrix.zero_mulVec]
+  have hφ_end_unit : φ_end ⬝ᵥ φ_end = 1 := by
+    dsimp only [φ_end]
+    rw [dotProduct_mulVec_self, Matrix.transpose_mul, Matrix.mul_assoc,
+      ← Matrix.mul_assoc U_plusᵀ U_plus, hU_plus, Matrix.one_mul,
+      bp.blockInclNat_transpose_mul (by omega : k < m), Matrix.one_mulVec, hy1]
+  have hΩ_end_pos : 0 < φ_end ⬝ᵥ (Ω_0 *ᵥ φ_end) := by
+    have hquad : φ_end ⬝ᵥ (Ω_0 *ᵥ φ_end) =
+        φ_end ⬝ᵥ φ_end - (Uᵀ *ᵥ φ_end) ⬝ᵥ (Uᵀ *ᵥ φ_end) -
+          (N_0ᵀ *ᵥ φ_end) ⬝ᵥ (N_0ᵀ *ᵥ φ_end) := by
+      dsimp only [Ω_0]
+      rw [Matrix.sub_mulVec, Matrix.sub_mulVec, Matrix.one_mulVec, dotProduct_sub, dotProduct_sub]
+      have h1 : φ_end ⬝ᵥ ((U * Uᵀ) *ᵥ φ_end) = (Uᵀ *ᵥ φ_end) ⬝ᵥ (Uᵀ *ᵥ φ_end) := by
+        rw [← Matrix.mulVec_mulVec, dotProduct_comm, mulVec_dotProduct_transpose]
+      have h2 : φ_end ⬝ᵥ ((N_0 * N_0ᵀ) *ᵥ φ_end) = (N_0ᵀ *ᵥ φ_end) ⬝ᵥ (N_0ᵀ *ᵥ φ_end) := by
+        rw [← Matrix.mulVec_mulVec, dotProduct_comm, mulVec_dotProduct_transpose]
+      rw [h1, h2]
+    rw [hquad, hφ_end_unit, hU_end, dotProduct_zero, sub_zero]
+    linarith
+  have hΩ_end_ne : Ω_0 *ᵥ φ_end ≠ 0 := by
+    intro h0; rw [h0, dotProduct_zero] at hΩ_end_pos; exact lt_irrefl 0 hΩ_end_pos
+  have hreach := theorem_block_lift_krylov_reach k hmk bp B_opt U_plus T_diag B_sub B_pinv
+    hB_surj hrec_0 hrec_succ k le_rfl y
+  have hex_x0 : ∃ (d₀ : ℕ) (x₀ : Fin (bp.width 0) → ℝ),
+      Ω_0 *ᵥ ((B_opt ^ d₀) *ᵥ ((U_plus * bp.blockInclNat 0) *ᵥ x₀)) ≠ 0 := by
+    by_contra hall
+    push Not at hall
+    have hle : (⨆ d : ℕ, LinearMap.range ((B_opt ^ d * (U_plus * bp.blockInclNat 0)).mulVecLin)) ≤
+        LinearMap.ker Ω_0.mulVecLin := by
+      refine iSup_le fun d => ?_
+      rintro _ ⟨x₀, rfl⟩
+      rw [LinearMap.mem_ker]
+      change Ω_0 *ᵥ ((B_opt ^ d * (U_plus * bp.blockInclNat 0)) *ᵥ x₀) = 0
+      rw [← Matrix.mulVec_mulVec]
+      exact hall d x₀
+    exact hΩ_end_ne (LinearMap.mem_ker.mp (hle hreach))
+  obtain ⟨d₀, x₀, hx₀_ne⟩ := hex_x0
+  have hx₀_nz : x₀ ≠ 0 := by
+    intro h0; subst h0; simp at hx₀_ne
+  have hx₀_sq_pos : 0 < x₀ ⬝ᵥ x₀ := by
+    rw [dotProduct_self_eq_sum_sq]
+    have hnn : 0 ≤ ∑ i, x₀ i ^ 2 := Finset.sum_nonneg fun _ _ => sq_nonneg _
+    refine lt_of_le_of_ne hnn (Ne.symm fun h0 => hx₀_nz (funext fun i => ?_))
+    exact sq_eq_zero_iff.mp ((Finset.sum_eq_zero_iff_of_nonneg (fun j _ => sq_nonneg (x₀ j))).mp h0 i
+      (Finset.mem_univ i))
+  set r₀ : ℝ := Real.sqrt (x₀ ⬝ᵥ x₀)
+  have hr₀_pos : 0 < r₀ := Real.sqrt_pos.mpr hx₀_sq_pos
+  set x₁ : Fin (bp.width 0) → ℝ := r₀⁻¹ • x₀
+  have hx₁_unit : x₁ ⬝ᵥ x₁ = 1 := by
+    dsimp only [x₁]
+    rw [smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul]
+    have hsq : r₀ ^ 2 = x₀ ⬝ᵥ x₀ := Real.sq_sqrt hx₀_sq_pos.le
+    field_simp [hr₀_pos.ne']; linarith
+  set φ₁_fin : Fin m × Fin N → ℝ := (U_plus * bp.blockInclNat 0) *ᵥ x₁
+  have hescape : ∃ d₁ : ℕ, Ω_0 *ᵥ ((B_opt ^ d₁) *ᵥ φ₁_fin) ≠ 0 := by
+    refine ⟨d₀, ?_⟩
+    have hscale : Ω_0 *ᵥ ((B_opt ^ d₀) *ᵥ φ₁_fin) =
+        r₀⁻¹ • (Ω_0 *ᵥ ((B_opt ^ d₀) *ᵥ ((U_plus * bp.blockInclNat 0) *ᵥ x₀))) := by
+      dsimp only [φ₁_fin, x₁]
+      rw [Matrix.mulVec_smul, Matrix.mulVec_smul, Matrix.mulVec_smul]
+    rw [hscale]
+    exact smul_ne_zero (inv_ne_zero hr₀_pos.ne') hx₀_ne
+  set d := Nat.find hescape
+  set v_d := (B_opt ^ d) *ᵥ φ₁_fin
+  set ν_d := v_d ⬝ᵥ (Ω_0 *ᵥ v_d)
+  have hU_iso : Uᵀ * U = 1 := by
+    dsimp only [U]
+    rw [Matrix.transpose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc U_plusᵀ U_plus,
+      hU_plus, Matrix.one_mul, prefixIncl_transpose_mul hM]
+  have hΩ_t : Ω_0ᵀ = Ω_0 := by
+    dsimp only [Ω_0]; simp [Matrix.transpose_sub, Matrix.transpose_mul, Matrix.transpose_transpose]
+  have hΩ_psd : ∀ x : Fin m × Fin N → ℝ, 0 ≤ x ⬝ᵥ (Ω_0 *ᵥ x) := by
+    obtain ⟨_, hUN, hNnorm⟩ := davisN_properties hU_iso hG le_rfl
+    have hNtU : N_0ᵀ * U = 0 := by
+      have h := congrArg Matrix.transpose hUN
+      rwa [Matrix.transpose_mul, Matrix.transpose_transpose, Matrix.transpose_zero] at h
+    intro x
+    set ux := Uᵀ *ᵥ x
+    set x_perp := x - U *ᵥ ux
+    have hUxp : Uᵀ *ᵥ x_perp = 0 := by
+      dsimp only [x_perp, ux]
+      rw [Matrix.mulVec_sub, Matrix.mulVec_mulVec, hU_iso, Matrix.one_mulVec, sub_self]
+    have hpyth : x ⬝ᵥ x = ux ⬝ᵥ ux + x_perp ⬝ᵥ x_perp := by
+      have hx : x = U *ᵥ ux + x_perp := by simp [x_perp]
+      have horth : (U *ᵥ ux) ⬝ᵥ x_perp = 0 := by
+        rw [mulVec_dotProduct_transpose, hUxp, dotProduct_zero]
+      have hUu : (U *ᵥ ux) ⬝ᵥ (U *ᵥ ux) = ux ⬝ᵥ ux := by
+        rw [dotProduct_mulVec_self, hU_iso, Matrix.one_mulVec]
+      conv_lhs => rw [hx]
+      rw [add_dotProduct, dotProduct_add, dotProduct_add, hUu, horth,
+        dotProduct_comm x_perp _, horth, add_zero, zero_add]
+    have hNx : N_0ᵀ *ᵥ x = N_0ᵀ *ᵥ x_perp := by
+      have hx : x = U *ᵥ ux + x_perp := by simp [x_perp]
+      conv_lhs => rw [hx]
+      rw [Matrix.mulVec_add, Matrix.mulVec_mulVec, hNtU, Matrix.zero_mulVec, zero_add]
+    have hNle : (N_0ᵀ *ᵥ x_perp) ⬝ᵥ (N_0ᵀ *ᵥ x_perp) ≤ x_perp ⬝ᵥ x_perp := by
+      have hNt : ‖N_0ᵀ‖ ≤ 1 := by rwa [l2_opNorm_transpose]
+      simpa using (l2_opNorm_le_iff_dotProduct zero_le_one).mp hNt x_perp
+    have hquad : x ⬝ᵥ (Ω_0 *ᵥ x) = x ⬝ᵥ x - ux ⬝ᵥ ux - (N_0ᵀ *ᵥ x) ⬝ᵥ (N_0ᵀ *ᵥ x) := by
+      dsimp only [Ω_0]
+      rw [Matrix.sub_mulVec, Matrix.sub_mulVec, Matrix.one_mulVec, dotProduct_sub, dotProduct_sub]
+      have h1 : x ⬝ᵥ ((U * Uᵀ) *ᵥ x) = ux ⬝ᵥ ux := by
+        rw [← Matrix.mulVec_mulVec, dotProduct_comm, mulVec_dotProduct_transpose]
+      have h2 : x ⬝ᵥ ((N_0 * N_0ᵀ) *ᵥ x) = (N_0ᵀ *ᵥ x) ⬝ᵥ (N_0ᵀ *ᵥ x) := by
+        rw [← Matrix.mulVec_mulVec, dotProduct_comm, mulVec_dotProduct_transpose]
+      rw [h1, h2]
+    rw [hquad, hpyth, hNx]; linarith
+  have hν_pos : 0 < ν_d := psd_quad_pos_of_mulVec_ne_zero hΩ_t hΩ_psd (Nat.find_spec hescape)
+  set ω : ℝ := α_opt / Real.sqrt (2 * ν_d)
+  have h2ν_pos : 0 < 2 * ν_d := by linarith
+  have hω_ne : ω ≠ 0 := div_ne_zero hα_pos.ne' (Real.sqrt_pos.mpr h2ν_pos).ne'
+  have hω_cond : 2 * ω ^ 2 * ν_d ≤ α_opt ^ 2 := by
+    dsimp only [ω]
+    rw [div_pow, Real.sq_sqrt h2ν_pos.le]
+    have hEq : 2 * (α_opt ^ 2 / (2 * ν_d)) * ν_d = α_opt ^ 2 := by field_simp [hν_pos.ne']
+    exact hEq.le
+  obtain ⟨real, hΦ_eq, hD_eq, hB_norm, hspec, hpoly, hli, hinf⟩ :=
+    corollary_cont_spec_coupled_freeTail_nontermination hm hN hM sd hTk hGram hR φ₁_fin u hu
+      α_opt ω hα_pos hω_ne hα_pos hescape (Or.inr ⟨rfl, hω_cond⟩)
+  have hu₁_eq : Φ_opt (matCLM (bp.blockInclNat 0) (WithLp.toLp 2 x₁)) =
+      sheetEmbed m N (WithLp.toLp 2 φ₁_fin) := by
+    dsimp only [Φ_opt, φ₁_fin]
+    rw [ContinuousLinearMap.comp_apply]
+    congr 1; ext i
+    simp [matCLM_apply, Matrix.mulVec_mulVec]
+  have hu₁_norm : ‖Φ_opt (matCLM (bp.blockInclNat 0) (WithLp.toLp 2 x₁))‖ = 1 := by
+    rw [hu₁_eq, sheetEmbed_norm]
+    have hsq : ‖(WithLp.toLp 2 φ₁_fin : EuclideanSpace ℝ (Fin m × Fin N))‖ ^ 2 = 1 ^ 2 := by
+      rw [norm_toLp_sq]
+      dsimp only [φ₁_fin]
+      rw [dotProduct_mulVec_self, Matrix.transpose_mul, Matrix.mul_assoc,
+        ← Matrix.mul_assoc U_plusᵀ U_plus, hU_plus, Matrix.one_mul,
+        bp.blockInclNat_transpose_mul hm, Matrix.one_mulVec, hx₁_unit, one_pow]
+    exact (sq_eq_sq₀ (norm_nonneg _) zero_le_one).mp hsq
+  rw [← hu₁_eq] at hpoly hli hinf
+  exact ⟨x₁, real, hx₁_unit, hu₁_norm, hΦ_eq, hD_eq, hB_norm, hspec, hpoly, hli, hinf⟩
+
 /-- Product of the first `d` off-diagonal blocks `B_{d-1} ⋯ B_0 : ℝ^{p_0} → ℝ^{p_d}`
 (for `d ≤ k` in a `k`-step variable-block run with `m = k + 1` blocks). -/
 def blockSubdiagProd {m : ℕ} (bp : BlockPartition m)
