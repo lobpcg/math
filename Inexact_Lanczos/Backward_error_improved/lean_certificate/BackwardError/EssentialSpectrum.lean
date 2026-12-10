@@ -22,10 +22,11 @@ Self-contained Hilbert-space formalization of the essential spectrum over any `[
    `finiteRank_orthonormal_tendsto_zero`, `weylEssSpec_add_finiteRank`, `weylEssSpec_add_rankTwo`):
    for any finite-rank bounded operator `K` (`Module.Finite 𝕜 (LinearMap.range K.toLinearMap)`),
    `‖K (u n)‖ → 0` on every orthonormal sequence `u`, hence `weylEssSpec (T + K) = weylEssSpec T`.
-4. **Weyl–Fredholm equivalence for bounded self-adjoint operators** (`weylEssSpec_eq_fredholmEssSpec`,
-   `fredholmEssSpec_add_finiteRank`): for every bounded self-adjoint `T` on a Hilbert space `H`,
-   `weylEssSpec T = fredholmEssSpec T`, whence `fredholmEssSpec (T + K) = fredholmEssSpec T` for
-   every self-adjoint finite-rank `K`.
+4. **Weyl–Fredholm equivalence and spectral accumulation points (`weylEssSpec_eq_fredholmEssSpec`,
+   `fredholmEssSpec_add_finiteRank`, `weylEssSpec_of_accPt_spectrum`, `accPt_Icc_of_lt`)**: for
+   every bounded self-adjoint `T` on a Hilbert space `H`, `weylEssSpec T = fredholmEssSpec T`,
+   whence `fredholmEssSpec (T + K) = fredholmEssSpec T` for every self-adjoint finite-rank `K`,
+   and every accumulation point of `spectrum ℝ T` belongs to `weylEssSpec T = fredholmEssSpec T`.
 5. **Direct-sum calculus** (`weylEssSpec_prodDiagCLM`, `weylEssSpec_prodDiagCLM_finite_left`,
    `weylEssSpec_piDiagCLM`): exact essential spectrum of block-diagonal direct sums on
    `WithLp 2 (H₁ × H₂)` and `PiLp 2 (fun i : Fin s => H i)`, including dropping finite-dimensional
@@ -646,6 +647,131 @@ theorem fredholmEssSpec_add_finiteRank {𝕜 H : Type*} [RCLike 𝕜] [NormedAdd
   exact weylEssSpec_add_finiteRank T K hK
 
 end WeylFredholmEquivalence
+
+section AccumulationPoints
+
+/-- **Spectral accumulation points lie in the essential spectrum**:
+for any bounded real self-adjoint operator `T` on a Hilbert space `H`, every accumulation point
+`lam` of `spectrum ℝ T` belongs to `weylEssSpec T` (hence also to `fredholmEssSpec T`). -/
+theorem weylEssSpec_of_accPt_spectrum {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℝ H] [CompleteSpace H] (T : H →L[ℝ] H)
+    (hT : ∀ x y : H, ⟪T x, y⟫_ℝ = ⟪x, T y⟫_ℝ)
+    {lam : ℝ} (ha : AccPt lam (𝓟 (spectrum ℝ T))) : lam ∈ weylEssSpec T := by
+  classical
+  rw [weylEssSpec_eq_fredholmEssSpec T hT]
+  intro hf
+  let S : H →L[ℝ] H := T - lam • (1 : H →L[ℝ] H)
+  obtain ⟨hker_fin, hrange_closed⟩ := hf
+  let K : Submodule ℝ H := LinearMap.ker S.toLinearMap
+  let R : Submodule ℝ H := LinearMap.range S.toLinearMap
+  have : FiniteDimensional ℝ K := hker_fin
+  have : CompleteSpace K := K.isClosed_of_finiteDimensional.completeSpace_coe
+  have : CompleteSpace Kᗮ := (Submodule.isClosed_orthogonal K).completeSpace_coe
+  have : CompleteSpace R := hrange_closed.completeSpace_coe
+  -- Restrict `S` to a continuous linear bijection `Kᗮ ≃L[ℝ] R`
+  let S_res : Kᗮ →L[ℝ] R :=
+    S.codRestrict R (fun x => ⟨x, rfl⟩) |>.comp Kᗮ.subtypeL
+  have hinj : Function.Injective S_res := by
+    intro x y hxy
+    have h0 : S (x.1 - y.1) = 0 := by
+      rw [map_sub]
+      exact sub_eq_zero.mpr (congrArg Subtype.val hxy)
+    have hmemK : x.1 - y.1 ∈ K := h0
+    have hmemKperp : x.1 - y.1 ∈ Kᗮ := Kᗮ.sub_mem x.2 y.2
+    have hzero : x.1 - y.1 = 0 := by
+      have hdisj := K.orthogonal_disjoint
+      exact (Submodule.disjoint_def.mp hdisj) (x.1 - y.1) hmemK hmemKperp
+    exact Subtype.ext (sub_eq_zero.mp hzero)
+  have hsurj : Function.Surjective S_res := by
+    rintro ⟨y, x, rfl⟩
+    refine ⟨⟨x - K.starProjection x, K.sub_starProjection_mem_orthogonal x⟩, Subtype.ext ?_⟩
+    change S (x - K.starProjection x) = S x
+    have hSK : S (K.starProjection x) = 0 := K.starProjection_apply_mem x
+    rw [map_sub, hSK, sub_zero]
+  let e : Kᗮ ≃L[ℝ] R := ContinuousLinearEquiv.ofBijective S_res
+    (LinearMap.ker_eq_bot.mpr hinj) (LinearMap.range_eq_top.mpr hsurj)
+  set M : ℝ := ‖e.symm.toContinuousLinearMap‖ + 1
+  have hM_pos : 0 < M := by dsimp only [M]; positivity
+  have hlb : ∀ v : Kᗮ, ‖(v : H)‖ ≤ M * ‖S (v : H)‖ := fun v => by
+    have hinv : e.symm (S_res v) = v := e.symm_apply_apply v
+    have h1 : ‖v‖ = ‖e.symm (S_res v)‖ := by rw [hinv]
+    have h2 : ‖e.symm (S_res v)‖ ≤ ‖e.symm.toContinuousLinearMap‖ * ‖S_res v‖ :=
+      e.symm.toContinuousLinearMap.le_opNorm (S_res v)
+    have h3 : ‖e.symm.toContinuousLinearMap‖ * ‖S_res v‖ ≤ M * ‖S_res v‖ :=
+      mul_le_mul_of_nonneg_right (by dsimp only [M]; linarith) (norm_nonneg _)
+    exact (h1.trans_le h2).trans h3
+  have hSsa (x y : H) : ⟪S x, y⟫_ℝ = ⟪x, S y⟫_ℝ := by
+    change ⟪T x - lam • x, y⟫_ℝ = ⟪x, T y - lam • y⟫_ℝ
+    simp [inner_sub_left, inner_sub_right, real_inner_smul_left, real_inner_smul_right, hT]
+  have hpS (x : H) : K.starProjection (S x) = 0 := by
+    apply (Submodule.starProjection_apply_eq_zero_iff K).mpr
+    exact (Submodule.mem_orthogonal' K (S x)).mpr fun v hv => by
+      rw [hSsa, show S v = 0 from hv, inner_zero_right]
+  obtain ⟨r, ⟨hrdist, hrspec⟩, hrne⟩ :=
+    accPt_iff_nhds.mp ha _ (Metric.ball_mem_nhds lam (show 0 < 1 / (2 * M) by positivity))
+  let b : ℝ := r - lam
+  have hb : 0 < |b| := abs_pos.mpr (sub_ne_zero.mpr hrne)
+  have hd : |b| < 1 / (2 * M) := by simpa [Metric.mem_ball, Real.dist_eq, b] using hrdist
+  have hd' : M * |b| < 1 / 2 := by
+    have hh := (lt_div_iff₀ (show 0 < 2 * M by positivity)).mp hd
+    linarith
+  let V : H →L[ℝ] H := T - r • (1 : H →L[ℝ] H)
+  have hsplit (x : H) : V x = S x - b • x := by
+    change T x - r • x = T x - lam • x - (r - lam) • x
+    rw [sub_smul]; abel
+  have hVsa (x y : H) : ⟪V x, y⟫_ℝ = ⟪x, V y⟫_ℝ := by
+    change ⟪T x - r • x, y⟫_ℝ = ⟪x, T y - r • y⟫_ℝ
+    simp [inner_sub_left, inner_sub_right, real_inner_smul_left, real_inner_smul_right, hT]
+  have hU : IsUnit V := by
+    apply isUnit_of_selfAdj_bounded_below hVsa (c := (1 / 2) / (1 / |b| + M)) (by positivity)
+    intro x
+    have hpa := K.norm_starProjection_apply_le (V x)
+    rw [hsplit, map_sub, hpS, map_smul, zero_sub, norm_neg, norm_smul, Real.norm_eq_abs] at hpa
+    rw [← hsplit] at hpa
+    have hp : ‖K.starProjection x‖ ≤ ‖V x‖ / |b| := (le_div_iff₀ hb).mpr (by linarith)
+    have ho := hlb ⟨x - K.starProjection x, K.sub_starProjection_mem_orthogonal x⟩
+    change ‖x - K.starProjection x‖ ≤ M * ‖S (x - K.starProjection x)‖ at ho
+    rw [map_sub, show S (K.starProjection x) = 0 from K.starProjection_apply_mem x, sub_zero] at ho
+    have hsx : S x = V x + b • x := by rw [hsplit]; abel
+    have hs := norm_add_le (V x) (b • x)
+    rw [← hsx, norm_smul, Real.norm_eq_abs] at hs
+    have hsum := norm_add_le (x - K.starProjection x) (K.starProjection x)
+    rw [sub_add_cancel] at hsum
+    have hc : 0 < 1 / |b| + M := by positivity
+    rw [div_mul_eq_mul_div, div_le_iff₀ hc]
+    have hnn := mul_le_mul_of_nonneg_right hd'.le (norm_nonneg x)
+    have h2 := mul_le_mul_of_nonneg_left hs hM_pos.le
+    rw [div_eq_mul_inv] at hp
+    simp only [one_div] at *
+    nlinarith
+  rw [spectrum.mem_iff] at hrspec
+  apply hrspec
+  simpa [V, Algebra.algebraMap_eq_smul_one] using hU.neg
+
+/-- Every point of a nondegenerate closed real interval `[l, r]` (`l < r`) is an accumulation
+point of `[l, r]`. -/
+lemma accPt_Icc_of_lt {l r t : ℝ} (hlr : l < r) (ht : t ∈ Set.Icc l r) :
+    AccPt t (𝓟 (Set.Icc l r)) := by
+  rw [accPt_iff_nhds]
+  intro U hU
+  obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.mp hU
+  by_cases hr : t < r
+  · let d := min (ε / 2) ((r - t) / 2)
+    have hd : 0 < d := lt_min (by linarith) (by linarith)
+    have hdε : d ≤ ε / 2 := min_le_left _ _
+    have hdr : d ≤ (r - t) / 2 := min_le_right _ _
+    refine ⟨t + d, ⟨hball ?_, ?_⟩, by linarith⟩
+    · rw [Metric.mem_ball, Real.dist_eq, add_sub_cancel_left, abs_of_pos hd]; linarith
+    · constructor <;> linarith [ht.1]
+  · let d := min (ε / 2) ((t - l) / 2)
+    have hd : 0 < d := lt_min (by linarith) (by linarith [ht.2])
+    have hdε : d ≤ ε / 2 := min_le_left _ _
+    have hdl : d ≤ (t - l) / 2 := min_le_right _ _
+    refine ⟨t - d, ⟨hball ?_, by constructor <;> linarith [ht.2]⟩, by linarith⟩
+    rw [Metric.mem_ball, Real.dist_eq, show t - d - t = -d by ring, abs_neg, abs_of_pos hd]
+    linarith
+
+end AccumulationPoints
 
 section DirectSums
 

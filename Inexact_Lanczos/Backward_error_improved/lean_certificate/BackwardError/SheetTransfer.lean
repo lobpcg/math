@@ -45,7 +45,8 @@ arbitrary eigenvalue multiplicities `m_i = rank Π_i ≥ 1`:
    - `theorem_block_lift_sheet_prescribed_complete`: variable-block Theorem 6.1(i) fixed-`SheetSpace N` theorem.
 5. **Trajectory-Level Paper-Facing Assembly Theorems (`TrajectoryAssemblyTheorems`)**:
    - `mem_purePointSubspace_of_real_head_orbit` and `corollary_cont_spec_uncoupled_mem_purePoint`:
-     Corollary 3.3(i) uncoupled membership `toComplexSheet φ_1 ∈ purePointSubspace` alongside `spectrum ℝ real.op = Λ_{α_opt}`.
+     Corollary 3.3(i) uncoupled membership `toComplexSheet φ_1 ∈ purePointSubspace` alongside
+     `spectrum ℝ real.op = weylEssSpec real.op = fredholmEssSpec real.op = Λ_{α_opt}`.
    - `corollary_cont_spec_exact_alpha_iff`: Corollary 3.3(ii) exact fixed-frame minimal-norm equivalence
      (`∃` admissible exact-`α_opt` realization with `φ_1 ∉ H_pp` ↔ `K_0 ⊄ S_sat`).
    - `scalar_prefix_transfer` and `corollary_cont_spec_sheet_scalar_unsat_exact`: unreduced scalar
@@ -4681,9 +4682,10 @@ theorem mem_purePointSubspace_of_real_head_orbit {m N : ℕ}
   refine ⟨fun p => (v p : ℂ), ?_⟩
   rw [sheetEmbedℂLin_ofReal, ← hv, ← complexifySheetCLM_toComplexSheet, complexifySheetCLM_pow]
 
-/-- **Corollary 3.3(i) Uncoupled Pure-Point Membership (TeX 151)**:
+/-- **Corollary 3.3(i) Uncoupled Spectrum, Essential Spectrum, and Pure-Point Membership (TeX 151)**:
 For the uncoupled continuous-spectrum realization `A_cont = A₀ + Δ_opt ⊕ (α_opt T_tail ⊗ I_N)`
-with `‖B_cont‖ = 1` and `spectrum ℝ A_cont = Λ_{α_opt}`, every finite-head vector
+with `‖B_cont‖ = 1`, both the ordinary spectrum and the Weyl/Fredholm essential spectra equal
+`Λ_{α_opt} = ⋃ i, [λ_i - α_opt, λ_i + α_opt]`, while every finite-head vector
 `φ_sheet = sheetEmbed m N (WithLp.toLp 2 φ_fin)` (in particular `φ_1`) lies in the pure-point
 subspace `purePointSubspace (complexifySheetCLM real.op)`. -/
 theorem corollary_cont_spec_uncoupled_mem_purePoint {m N M_k M : ℕ}
@@ -4707,6 +4709,8 @@ theorem corollary_cont_spec_uncoupled_mem_purePoint {m N M_k M : ℕ}
     ∃ real : LiftedRealization hM sd T_under Q α_opt,
       real.Φ_plus = Φ_opt ∧ real.D = D_opt ∧ ‖real.B‖ = 1 ∧
       spectrum ℝ real.op = ⋃ i : Fin sd.s, Set.Icc (sd.lam i - α_opt) (sd.lam i + α_opt) ∧
+      weylEssSpec real.op = ⋃ i : Fin sd.s, Set.Icc (sd.lam i - α_opt) (sd.lam i + α_opt) ∧
+      fredholmEssSpec real.op = ⋃ i : Fin sd.s, Set.Icc (sd.lam i - α_opt) (sd.lam i + α_opt) ∧
       (∀ φ_fin : Fin m × Fin N → ℝ,
         toComplexSheet (sheetEmbed m N (WithLp.toLp 2 φ_fin)) ∈
           purePointSubspace (complexifySheetCLM real.op)) := by
@@ -4727,7 +4731,24 @@ theorem corollary_cont_spec_uncoupled_mem_purePoint {m N M_k M : ℕ}
       ⋃ i : Fin sd.s, Set.Icc (sd.lam i - α_opt) (sd.lam i + α_opt) := by
     rw [hop_eq]
     exact uncoupled_freeTail_spectrum_eq_Lambda hN sd hproj_ne (davisDelta U E hG α_opt) hα_pos hΔ_norm
-  refine ⟨real, hΦ_eq, hD_eq, by rwa [hB_eq], hspec_eq, fun φ_fin => ?_⟩
+  have hweyl_spec : weylEssSpec real.op = spectrum ℝ real.op := by
+    ext t
+    constructor
+    · exact fun ht => weylEssSpec_subset_spectrum real.op ht
+    · intro ht
+      apply weylEssSpec_of_accPt_spectrum real.op real.op_selfAdj
+      rw [hspec_eq] at ht ⊢
+      obtain ⟨i, hi⟩ := Set.mem_iUnion.mp ht
+      have hα : 0 < α_opt := hα_pos
+      exact (accPt_Icc_of_lt (by linarith : sd.lam i - α_opt < sd.lam i + α_opt) hi).mono
+        (Filter.principal_mono.mpr fun _ hz => Set.mem_iUnion.mpr ⟨i, hz⟩)
+  have hweyl_eq : weylEssSpec real.op =
+      ⋃ i : Fin sd.s, Set.Icc (sd.lam i - α_opt) (sd.lam i + α_opt) :=
+    hweyl_spec.trans hspec_eq
+  have hfred_eq : fredholmEssSpec real.op =
+      ⋃ i : Fin sd.s, Set.Icc (sd.lam i - α_opt) (sd.lam i + α_opt) :=
+    (weylEssSpec_eq_fredholmEssSpec real.op real.op_selfAdj).symm.trans hweyl_eq
+  refine ⟨real, hΦ_eq, hD_eq, by rwa [hB_eq], hspec_eq, hweyl_eq, hfred_eq, fun φ_fin => ?_⟩
   refine mem_purePointSubspace_of_real_head_orbit (m := m) real.op real.op_selfAdj _ fun ℓ => ?_
   refine ⟨(((matCLM (coreMatrix m A + davisDelta U E hG α_opt)) ^ ℓ) (WithLp.toLp 2 φ_fin)).ofLp, ?_⟩
   simpa using horbit ℓ (WithLp.toLp 2 φ_fin)

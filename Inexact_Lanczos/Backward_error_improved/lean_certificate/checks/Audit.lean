@@ -104,6 +104,7 @@ run_cmd do
     `BackwardError.weylEssSpec_add_rankTwo,
     `BackwardError.weylEssSpec_eq_fredholmEssSpec,
     `BackwardError.fredholmEssSpec_add_finiteRank,
+    `BackwardError.weylEssSpec_of_accPt_spectrum,
     `BackwardError.weylEssSpec_prodDiagCLM,
     `BackwardError.weylEssSpec_prodDiagCLM_finite_left,
     `BackwardError.weylEssSpec_piDiagCLM,
