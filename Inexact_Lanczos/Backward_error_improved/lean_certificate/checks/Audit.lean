@@ -123,6 +123,8 @@ run_cmd do
     `BackwardError.spectralMeasure_aeval_norm_sq,
     `BackwardError.spectralMeasure_singular_of_mem_purePoint,
     `BackwardError.not_mem_purePoint_and_nontermination_of_ac_pos,
+    `BackwardError.mem_purePointSubspace_of_finite_invariant_subspace,
+    `BackwardError.mem_purePointSubspace_of_orbit_subset_finite,
     `BackwardError.borelTransform_im_tendsto_rnDeriv_ae,
     `BackwardError.affine_sum_rnDeriv_ae,
     `BackwardError.diskPoisson_nontangential_tendsto_ae,
@@ -143,7 +145,16 @@ run_cmd do
     `BackwardError.sheet_prescribed_essSpec_and_full_width_eq,
     `BackwardError.corollary_cont_spec_sheet_prescribed_complete,
     `BackwardError.corollary_cont_spec_sheet_strict_alpha_complete,
-    `BackwardError.theorem_block_lift_sheet_prescribed_complete
+    `BackwardError.theorem_block_lift_sheet_prescribed_complete,
+    `BackwardError.mem_purePointSubspace_of_real_head_orbit,
+    `BackwardError.corollary_cont_spec_uncoupled_mem_purePoint,
+    `BackwardError.corollary_cont_spec_exact_alpha_iff,
+    `BackwardError.scalar_prefix_transfer,
+    `BackwardError.corollary_cont_spec_sheet_scalar_unsat_exact,
+    `BackwardError.corollary_cont_spec_sheet_scalar_strict_alpha,
+    `BackwardError.terminal_reach_implies_transfer,
+    `BackwardError.theorem_block_lift_sheet_general_escape,
+    `BackwardError.theorem_block_lift_sheet_strict_alpha
   ]
   for r in required do
     unless env.contains r do

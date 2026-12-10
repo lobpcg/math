@@ -33,7 +33,11 @@ For any bounded self-adjoint operator `T : H →L[ℂ] H` on a complex Hilbert s
 - `not_mem_purePoint_and_nontermination_of_ac_pos`: positive Lebesgue measure of
   `{lam : ℝ | 0 < ((spectralMeasure T hT φ).rnDeriv volume lam).toReal}` implies
   `φ ∉ purePointSubspace T`, `∀ p : Polynomial ℂ, p ≠ 0 → Polynomial.aeval T p φ ≠ 0`, and
-  `LinearIndependent ℂ (fun n : ℕ => (T ^ n) φ)`.
+  `LinearIndependent ℂ (fun n : ℕ => (T ^ n) φ)`;
+- `mem_purePointSubspace_of_finite_invariant_subspace` and
+  `mem_purePointSubspace_of_orbit_subset_finite`: any vector contained in a finite-dimensional
+  `T`-invariant subspace (in particular, any vector whose Krylov orbit `{(T ^ n) φ}` stays inside
+  a finite-dimensional subspace `W`) lies in `purePointSubspace T`.
 -/
 
 @[expose] public section
@@ -765,6 +769,68 @@ theorem not_mem_purePoint_and_nontermination_of_ac_pos (T : H →L[ℂ] H) (hT :
       rw [Finset.sum_congr rfl hterm, hsum]
     exact hpoly p hp_ne haeval
   exact ⟨hnot_pp, hpoly, hli⟩
+
+/-- **Finite-Dimensional Invariant Subspace Pure-Point Membership**:
+If `T : H →L[ℂ] H` is bounded self-adjoint and `K : Submodule ℂ H` is a finite-dimensional
+`T`-invariant subspace, then `K ≤ purePointSubspace T` (every `φ ∈ K` is a finite linear
+combination of real eigenvectors of `T`). -/
+theorem mem_purePointSubspace_of_finite_invariant_subspace (T : H →L[ℂ] H) (hT : IsSelfAdjoint T)
+    (K : Submodule ℂ H) [Module.Finite ℂ K]
+    (hK_inv : ∀ x ∈ K, T x ∈ K) {φ : H} (hφ : φ ∈ K) :
+    φ ∈ purePointSubspace T := by
+  have hT_inner : ∀ x y : H, ⟪T x, y⟫_ℂ = ⟪x, T y⟫_ℂ := fun x y => by
+    have h := ContinuousLinearMap.adjoint_inner_right T x y
+    have hadj : ContinuousLinearMap.adjoint T = T := hT
+    rw [hadj] at h
+    exact h.symm
+  let TK : K →ₗ[ℂ] K := T.toLinearMap.restrict hK_inv
+  have hTK_symm : TK.IsSymmetric := fun x y => hT_inner x.1 y.1
+  let d : ℕ := Module.finrank ℂ K
+  let b := hTK_symm.eigenvectorBasis (rfl : Module.finrank ℂ K = d)
+  have hφ_eq : (⟨φ, hφ⟩ : K) = ∑ i : Fin d, ⟪b i, (⟨φ, hφ⟩ : K)⟫_ℂ • b i :=
+    (b.sum_repr' ⟨φ, hφ⟩).symm
+  have hφ_H : φ = ∑ i : Fin d, ⟪b i, (⟨φ, hφ⟩ : K)⟫_ℂ • ((b i : K) : H) := by
+    have h := congrArg Subtype.val hφ_eq
+    simpa [Submodule.coe_sum, Submodule.coe_smul_of_tower] using h
+  have hspan : φ ∈ Submodule.span ℂ {v : H | ∃ lam : ℝ, T v = (lam : ℂ) • v} := by
+    rw [hφ_H]
+    refine Submodule.sum_mem _ fun i _ => Submodule.smul_mem _ _ ?_
+    refine Submodule.subset_span ⟨hTK_symm.eigenvalues (rfl : Module.finrank ℂ K = d) i, ?_⟩
+    have heig := hTK_symm.apply_eigenvectorBasis (rfl : Module.finrank ℂ K = d) i
+    have hval := congrArg Subtype.val heig
+    change T ((b i : K) : H) = hTK_symm.eigenvalues (rfl : Module.finrank ℂ K = d) i • ((b i : K) : H) at hval
+    rw [← Complex.coe_smul] at hval
+    exact hval
+  exact Submodule.le_topologicalClosure _ hspan
+
+/-- **Finite-Orbit Krylov Pure-Point Membership**:
+If `T : H →L[ℂ] H` is bounded self-adjoint and the entire Krylov orbit `{(T ^ n) φ : n ∈ ℕ}` lies
+inside some finite-dimensional subspace `W : Submodule ℂ H`, then `φ ∈ purePointSubspace T`. -/
+theorem mem_purePointSubspace_of_orbit_subset_finite (T : H →L[ℂ] H) (hT : IsSelfAdjoint T)
+    {φ : H} {W : Submodule ℂ H} [Module.Finite ℂ W]
+    (horbit : ∀ n : ℕ, (T ^ n) φ ∈ W) :
+    φ ∈ purePointSubspace T := by
+  let K : Submodule ℂ H := Submodule.span ℂ (Set.range fun n : ℕ => (T ^ n) φ)
+  have hKW : K ≤ W := by
+    rw [Submodule.span_le]
+    rintro _ ⟨n, rfl⟩
+    exact horbit n
+  have : Module.Finite ℂ K :=
+    Module.Finite.of_injective (Submodule.inclusion hKW) (Submodule.inclusion_injective hKW)
+  have hK_inv : ∀ x ∈ K, T x ∈ K := by
+    intro x hx
+    induction hx using Submodule.span_induction with
+    | mem y hy =>
+      rcases hy with ⟨n, rfl⟩
+      refine Submodule.subset_span ⟨n + 1, ?_⟩
+      dsimp only
+      rw [pow_succ']
+      rfl
+    | zero => rw [map_zero]; exact K.zero_mem
+    | add x y _ _ ihx ihy => rw [map_add]; exact K.add_mem ihx ihy
+    | smul c x _ ihx => rw [map_smul]; exact K.smul_mem c ihx
+  have hφK : φ ∈ K := Submodule.subset_span ⟨0, by simp⟩
+  exact mem_purePointSubspace_of_finite_invariant_subspace T hT K hK_inv hφK
 
 end SpectralMeasureCore
 

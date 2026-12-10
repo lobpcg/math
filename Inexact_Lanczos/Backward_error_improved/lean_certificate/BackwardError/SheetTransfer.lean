@@ -1,6 +1,7 @@
 module
 
 public import BackwardError.BoundaryDensity
+public import BackwardError.SpectralExtensions
 public import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
 public import Mathlib.MeasureTheory.Function.ContinuousMapDense
 public import Mathlib.Topology.ContinuousMap.Weierstrass
@@ -42,6 +43,21 @@ arbitrary eigenvalue multiplicities `m_i = rank Π_i ≥ 1`:
      real Lanczos nontermination.
    - `corollary_cont_spec_sheet_strict_alpha_complete`: strict-`α > α_opt` fixed-`SheetSpace N` theorem.
    - `theorem_block_lift_sheet_prescribed_complete`: variable-block Theorem 6.1(i) fixed-`SheetSpace N` theorem.
+5. **Trajectory-Level Paper-Facing Assembly Theorems (`TrajectoryAssemblyTheorems`)**:
+   - `mem_purePointSubspace_of_real_head_orbit` and `corollary_cont_spec_uncoupled_mem_purePoint`:
+     Corollary 3.3(i) uncoupled membership `toComplexSheet φ_1 ∈ purePointSubspace` alongside `spectrum ℝ real.op = Λ_{α_opt}`.
+   - `corollary_cont_spec_exact_alpha_iff`: Corollary 3.3(ii) exact fixed-frame minimal-norm equivalence
+     (`∃` admissible exact-`α_opt` realization with `φ_1 ∉ H_pp` ↔ `K_0 ⊄ S_sat`).
+   - `scalar_prefix_transfer` and `corollary_cont_spec_sheet_scalar_unsat_exact`: unreduced scalar
+     Lanczos prefix (`T_under = tridiagUnder a b`, `b_j > 0`) with `‖N_0ᵀ φ_m‖ < 1` forces minimal
+     escape at `d = k` and yields the complete fixed-`SheetSpace N` exact-`α_opt` realization.
+   - `corollary_cont_spec_sheet_scalar_strict_alpha`: scalar strict-slack specialization (`α > α_opt`)
+     with canonical `χ = φ_m`, vanishing moments for `d < k`, `k`-th moment `∏ b_j > 0`, and complete
+     fixed-`SheetSpace N` AC density & real/complex nontermination without assuming escape.
+   - `terminal_reach_implies_transfer`, `theorem_block_lift_sheet_general_escape`, and
+     `theorem_block_lift_sheet_strict_alpha`: Theorem 6.1(i) general exact-`α_opt` block-orbit escape
+     (`K_0(B_opt, ran Φ_{opt,[1]}) ⊄ S_sat`) and unconditional strict-slack (`α > α_opt`) variable-block
+     continuation on fixed `SheetSpace N`.
 -/
 
 @[expose] public section
@@ -4600,6 +4616,1402 @@ theorem theorem_block_lift_sheet_prescribed_complete {m k N : ℕ}
   exact ⟨hae_form, hν_vol, hν_mass, hnot_pp, hpolyℂ, hliℂ, hpolyℝ, hliℝ, hinfℝ⟩
 
 end HeadlineFixedSheetSpaceTheorems
+
+section TrajectoryAssemblyTheorems
+
+/-- Finite-dimensional complex linear embedding of `Fin m × Fin N → ℂ` onto sheets `0, …, m - 1`
+of `SheetSpaceℂ N`. -/
+private def sheetEmbedℂLin (m N : ℕ) : (Fin m × Fin N → ℂ) →ₗ[ℂ] SheetSpaceℂ N where
+  toFun c := ∑ p : Fin m × Fin N,
+    c p • toComplexSheet (sheetEmbed m N (WithLp.toLp 2 (Pi.single p (1 : ℝ))))
+  map_add' x y := by
+    simp only [Pi.add_apply, add_smul, Finset.sum_add_distrib]
+  map_smul' a x := by
+    simp only [Pi.smul_apply, smul_eq_mul, mul_smul, Finset.smul_sum, RingHom.id_apply]
+
+private lemma sheetEmbedℂLin_ofReal {m N : ℕ} (v : Fin m × Fin N → ℝ) :
+    sheetEmbedℂLin m N (fun p => (v p : ℂ)) =
+      toComplexSheet (sheetEmbed m N (WithLp.toLp 2 v)) := by
+  refine lp.ext (funext fun b => ?_)
+  ext j
+  have hsum_val : ∀ (s : Finset (Fin m × Fin N)) (f : Fin m × Fin N → SheetSpaceℂ N),
+      ((∑ p ∈ s, f p) b).ofLp j = ∑ p ∈ s, (f p b).ofLp j := by
+    intro s f
+    induction s using Finset.cons_induction with
+    | empty => simp
+    | cons a s ha ih =>
+      rw [Finset.sum_cons, Finset.sum_cons, lp.coeFn_add, Pi.add_apply, PiLp.add_apply, ih]
+  change ((∑ p : Fin m × Fin N,
+    (v p : ℂ) • toComplexSheet (sheetEmbed m N (WithLp.toLp 2 (Pi.single p (1 : ℝ))))) b).ofLp j = _
+  rw [hsum_val]
+  by_cases hbm : b < m
+  · rw [Finset.sum_eq_single ((⟨b, hbm⟩ : Fin m), j)]
+    · rw [lp.coeFn_smul, Pi.smul_apply, PiLp.smul_apply, smul_eq_mul,
+        toComplexSheet_apply, sheetEmbed_apply]
+      simp [hbm]
+    · intro p _ hp
+      rw [lp.coeFn_smul, Pi.smul_apply, PiLp.smul_apply, smul_eq_mul,
+        toComplexSheet_apply, sheetEmbed_apply]
+      have hne : ((⟨b, hbm⟩ : Fin m), j) ≠ p := Ne.symm hp
+      simp [hbm, Pi.single_eq_of_ne hne]
+    · simp
+  · rw [Finset.sum_eq_zero]
+    · simp [toComplexSheet_apply, sheetEmbed_apply, hbm]
+    · intro p _
+      rw [lp.coeFn_smul, Pi.smul_apply, PiLp.smul_apply, smul_eq_mul,
+        toComplexSheet_apply, sheetEmbed_apply]
+      simp [hbm]
+
+/-- **Finite-Head Real Orbit Pure-Point Membership**:
+If a bounded real self-adjoint operator `T` on `SheetSpace N` keeps the entire Krylov orbit
+`{(T ^ ℓ) φ : ℓ ∈ ℕ}` inside the finite `m`-sheet subspace `ran(sheetEmbed m N)`, then
+`toComplexSheet φ ∈ purePointSubspace (complexifySheetCLM T)`. -/
+theorem mem_purePointSubspace_of_real_head_orbit {m N : ℕ}
+    (T : SheetSpace N →L[ℝ] SheetSpace N) (hT : ∀ x y, ⟪T x, y⟫_ℝ = ⟪x, T y⟫_ℝ)
+    (φ : SheetSpace N)
+    (horbit : ∀ ℓ : ℕ, ∃ v : Fin m × Fin N → ℝ, (T ^ ℓ) φ = sheetEmbed m N (WithLp.toLp 2 v)) :
+    toComplexSheet φ ∈ purePointSubspace (complexifySheetCLM T) := by
+  have hT_sa : IsSelfAdjoint (complexifySheetCLM T) :=
+    isSelfAdjoint_of_inner_eq (complexifySheetCLM_selfAdj hT)
+  let W : Submodule ℂ (SheetSpaceℂ N) := LinearMap.range (sheetEmbedℂLin m N)
+  have : Module.Finite ℂ W := Module.Finite.range (sheetEmbedℂLin m N)
+  refine mem_purePointSubspace_of_orbit_subset_finite (complexifySheetCLM T) hT_sa (W := W) ?_
+  intro ℓ
+  obtain ⟨v, hv⟩ := horbit ℓ
+  refine ⟨fun p => (v p : ℂ), ?_⟩
+  rw [sheetEmbedℂLin_ofReal, ← hv, ← complexifySheetCLM_toComplexSheet, complexifySheetCLM_pow]
+
+/-- **Corollary 3.3(i) Uncoupled Pure-Point Membership (TeX 151)**:
+For the uncoupled continuous-spectrum realization `A_cont = A₀ + Δ_opt ⊕ (α_opt T_tail ⊗ I_N)`
+with `‖B_cont‖ = 1` and `spectrum ℝ A_cont = Λ_{α_opt}`, every finite-head vector
+`φ_sheet = sheetEmbed m N (WithLp.toLp 2 φ_fin)` (in particular `φ_1`) lies in the pure-point
+subspace `purePointSubspace (complexifySheetCLM real.op)`. -/
+theorem corollary_cont_spec_uncoupled_mem_purePoint {m N M_k M : ℕ}
+    (hm : 0 < m) (hN : 0 < N) (hM : M_k ≤ M)
+    {A : Matrix (Fin N) (Fin N) ℝ} (sd : SpectralData A)
+    (hproj_ne : ∀ i : Fin sd.s, sd.proj i ≠ 0)
+    {T_under : Matrix (Fin M) (Fin M_k) ℝ}
+    (hTk : ((prefixIncl hM)ᵀ * T_under).IsHermitian)
+    {Q : Matrix (Fin N) (Fin M) ℝ} {R : Matrix (Fin M) (Fin M) ℝ}
+    (hGram : Qᵀ * Q = 1 + R + Rᵀ) (hR : R ^ m = 0)
+    (hα_pos : 0 < ‖coreMatrix m A * (stackedLift m Q R * prefixIncl hM) -
+      stackedLift m Q R * T_under‖) :
+    let U_plus := stackedLift m Q R
+    let U := U_plus * prefixIncl hM
+    let E := coreMatrix m A * U - U_plus * T_under
+    let α_opt := ‖E‖
+    let Φ_opt : EuclideanSpace ℝ (Fin M) →L[ℝ] SheetSpace N := (sheetEmbed m N).comp (matCLM U_plus)
+    let J_opt : EuclideanSpace ℝ (Fin N) →L[ℝ] SheetSpace N :=
+      (sheetEmbed m N).comp (matCLM (diagIsometry m N))
+    let D_opt : SheetSpace N →L[ℝ] EuclideanSpace ℝ (Fin N) := Real.sqrt m • J_opt.adjoint
+    ∃ real : LiftedRealization hM sd T_under Q α_opt,
+      real.Φ_plus = Φ_opt ∧ real.D = D_opt ∧ ‖real.B‖ = 1 ∧
+      spectrum ℝ real.op = ⋃ i : Fin sd.s, Set.Icc (sd.lam i - α_opt) (sd.lam i + α_opt) ∧
+      (∀ φ_fin : Fin m × Fin N → ℝ,
+        toComplexSheet (sheetEmbed m N (WithLp.toLp 2 φ_fin)) ∈
+          purePointSubspace (complexifySheetCLM real.op)) := by
+  intro U_plus U E α_opt Φ_opt J_opt D_opt
+  have hU_plus := stackedLift_isometry hm hGram hR
+  have hG := compressedResidual_isHermitian hM sd.isHermitian hU_plus hTk
+  have hU_iso : Uᵀ * U = 1 := by
+    dsimp only [U]
+    rw [Matrix.transpose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc U_plusᵀ U_plus,
+      hU_plus, Matrix.one_mul, prefixIncl_transpose_mul hM]
+  obtain ⟨_, _, hΔ_norm, _⟩ := davisDelta_properties hU_iso hG le_rfl
+  obtain ⟨real, hB_eq, hΦ_eq, hD_eq, hB_norm, _, horbit⟩ :=
+    corollary_cont_spec_uncoupled hm hN hM sd hTk hGram hR hα_pos
+  have hop_eq : real.op = sheetMap A + sheetPadOp (davisDelta U E hG α_opt) + α_opt • tailCosine m N := by
+    change sheetMap A + α_opt • real.B = _
+    rw [hB_eq, smul_add, smul_smul, mul_inv_cancel₀ hα_pos.ne', one_smul, add_assoc]
+  have hspec_eq : spectrum ℝ real.op =
+      ⋃ i : Fin sd.s, Set.Icc (sd.lam i - α_opt) (sd.lam i + α_opt) := by
+    rw [hop_eq]
+    exact uncoupled_freeTail_spectrum_eq_Lambda hN sd hproj_ne (davisDelta U E hG α_opt) hα_pos hΔ_norm
+  refine ⟨real, hΦ_eq, hD_eq, by rwa [hB_eq], hspec_eq, fun φ_fin => ?_⟩
+  refine mem_purePointSubspace_of_real_head_orbit (m := m) real.op real.op_selfAdj _ fun ℓ => ?_
+  refine ⟨(((matCLM (coreMatrix m A + davisDelta U E hG α_opt)) ^ ℓ) (WithLp.toLp 2 φ_fin)).ofLp, ?_⟩
+  simpa using horbit ℓ (WithLp.toLp 2 φ_fin)
+
+/-- Helper: extract unit eigenvectors `u₀ i ∈ ran(sd.proj i)` from `∀ i, sd.proj i ≠ 0`. -/
+private lemma exists_unit_eigenvectors_of_proj_ne {N : ℕ} {A : Matrix (Fin N) (Fin N) ℝ}
+    (sd : SpectralData A) (hproj_ne : ∀ i : Fin sd.s, sd.proj i ≠ 0) :
+    ∃ u₀ : Fin sd.s → EuclideanSpace ℝ (Fin N),
+      (∀ i, matCLM (sd.proj i) (u₀ i) = u₀ i) ∧ (∀ i, ‖u₀ i‖ = 1) := by
+  classical
+  have hex : ∀ i : Fin sd.s, ∃ u : EuclideanSpace ℝ (Fin N),
+      matCLM (sd.proj i) u = u ∧ ‖u‖ = 1 := by
+    intro i
+    have hne : ∃ r c : Fin N, sd.proj i r c ≠ 0 := by
+      by_contra hall; push Not at hall
+      exact hproj_ne i (Matrix.ext fun r c => hall r c)
+    obtain ⟨r, c, hrc⟩ := hne
+    let v : EuclideanSpace ℝ (Fin N) := matCLM (sd.proj i) (WithLp.toLp 2 (Pi.single c (1 : ℝ)))
+    have hv_ne : v ≠ 0 := by
+      intro hv0
+      have hr : v.ofLp r = 0 := by rw [hv0]; rfl
+      have hval : v.ofLp r = sd.proj i r c := by
+        simp [v, matCLM_apply]
+      exact hrc (hval.symm.trans hr)
+    have hvn : 0 < ‖v‖ := norm_pos_iff.mpr hv_ne
+    refine ⟨‖v‖⁻¹ • v, ?_, ?_⟩
+    · rw [map_smul]
+      congr 1
+      dsimp only [v]
+      rw [← ContinuousLinearMap.comp_apply, matCLM_comp, sd.hproj_idem i]
+    · rw [norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hvn), inv_mul_cancel₀ hvn.ne']
+  choose u₀ hu₀_eig hu₀_norm using hex
+  exact ⟨u₀, hu₀_eig, hu₀_norm⟩
+
+/-- **Corollary 3.3(ii) Exact Fixed-Frame Minimal-Norm Equivalence (`cor:cont-spec`, TeX 152)**:
+On fixed `(Φ_opt, D_opt)` with `α_opt = ‖E‖ > 0` (and nonzero spectral projections `sd.proj i ≠ 0`),
+there exists an admissible realization `real : LiftedRealization hM sd T_under Q α_opt` with
+`real.Φ_plus = Φ_opt`, `real.D = D_opt`, and
+`toComplexSheet φ_sheet ∉ purePointSubspace (complexifySheetCLM real.op)`
+**if and only if** `K_0 ⊄ S_sat`, i.e., `∃ ℓ : ℕ, Ω_0 *ᵥ ((B_opt ^ ℓ) *ᵥ φ_fin) ≠ 0`. -/
+theorem corollary_cont_spec_exact_alpha_iff {m N M_k M : ℕ}
+    (hm : 0 < m) (hN : 0 < N) (hM : M_k ≤ M)
+    {A : Matrix (Fin N) (Fin N) ℝ} (sd : SpectralData A)
+    (hproj_ne : ∀ i : Fin sd.s, sd.proj i ≠ 0)
+    {T_under : Matrix (Fin M) (Fin M_k) ℝ}
+    (hTk : ((prefixIncl hM)ᵀ * T_under).IsHermitian)
+    {Q : Matrix (Fin N) (Fin M) ℝ} {R : Matrix (Fin M) (Fin M) ℝ}
+    (hGram : Qᵀ * Q = 1 + R + Rᵀ) (hR : R ^ m = 0)
+    (φ_fin : Fin m × Fin N → ℝ) :
+    let U_plus := stackedLift m Q R
+    let U := U_plus * prefixIncl hM
+    let E := coreMatrix m A * U - U_plus * T_under
+    let hU_plus := stackedLift_isometry hm hGram hR
+    let hG := compressedResidual_isHermitian hM sd.isHermitian hU_plus hTk
+    let α_opt := ‖E‖
+    let Δ_opt := davisDelta U E hG α_opt
+    let B_opt := coreMatrix m A + Δ_opt
+    let N_0 := davisN U E hG α_opt
+    let Ω_0 := (1 : Matrix (Fin m × Fin N) (Fin m × Fin N) ℝ) - U * Uᵀ - N_0 * N_0ᵀ
+    let Φ_opt : EuclideanSpace ℝ (Fin M) →L[ℝ] SheetSpace N := (sheetEmbed m N).comp (matCLM U_plus)
+    let J_opt : EuclideanSpace ℝ (Fin N) →L[ℝ] SheetSpace N :=
+      (sheetEmbed m N).comp (matCLM (diagIsometry m N))
+    let D_opt : SheetSpace N →L[ℝ] EuclideanSpace ℝ (Fin N) := Real.sqrt m • J_opt.adjoint
+    let φ_sheet : SheetSpace N := sheetEmbed m N (WithLp.toLp 2 φ_fin)
+    0 < α_opt →
+    ((∃ real : LiftedRealization hM sd T_under Q α_opt,
+        real.Φ_plus = Φ_opt ∧ real.D = D_opt ∧
+        toComplexSheet φ_sheet ∉ purePointSubspace (complexifySheetCLM real.op)) ↔
+     (∃ ℓ : ℕ, Ω_0 *ᵥ ((B_opt ^ ℓ) *ᵥ φ_fin) ≠ 0)) := by
+  classical
+  intro U_plus U E hU_plus hG α_opt Δ_opt B_opt N_0 Ω_0 Φ_opt J_opt D_opt φ_sheet hα_pos
+  have hU_iso : Uᵀ * U = 1 := by
+    dsimp only [U]
+    rw [Matrix.transpose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc U_plusᵀ U_plus,
+      hU_plus, Matrix.one_mul, prefixIncl_transpose_mul hM]
+  constructor
+  · -- Necessity (`→`): if `K_0 ⊆ S_sat`, every norm-`α_opt` realization traps `φ_sheet` in `H_pp`
+    rintro ⟨real, hΦ_eq, _, hnot_pp⟩
+    by_contra hsat
+    push Not at hsat
+    set Δ : SheetSpace N →L[ℝ] SheetSpace N := α_opt • real.B
+    have hΔ_sa : ∀ x y : SheetSpace N, ⟪Δ x, y⟫_ℝ = ⟪x, Δ y⟫_ℝ := fun x y => by
+      dsimp only [Δ]
+      simp only [smul_apply, inner_smul_left, inner_smul_right, RCLike.conj_to_real]
+      rw [real.hB_sa]
+    have hΔ_norm : ‖Δ‖ ≤ α_opt := by
+      dsimp only [Δ]
+      rw [norm_smul, Real.norm_eq_abs, abs_of_pos hα_pos]
+      calc α_opt * ‖real.B‖ ≤ α_opt * 1 := mul_le_mul_of_nonneg_left real.hB_norm hα_pos.le
+        _ = α_opt := mul_one _
+    have hΔ_interp : Δ.comp ((sheetEmbed m N).comp (matCLM U)) =
+        -((sheetEmbed m N).comp (matCLM E)) := by
+      have hrec := real.hrec
+      rw [hΦ_eq] at hrec
+      have hΦk_eq : Φ_opt.comp (matCLM (prefixIncl hM)) = (sheetEmbed m N).comp (matCLM U) := by
+        dsimp only [Φ_opt, U]
+        rw [ContinuousLinearMap.comp_assoc, matCLM_comp]
+      rw [hΦk_eq, ContinuousLinearMap.add_comp] at hrec
+      have hA_comp : (sheetMap A).comp ((sheetEmbed m N).comp (matCLM U)) =
+          (sheetEmbed m N).comp (matCLM (coreMatrix m A * U)) := by
+        rw [← ContinuousLinearMap.comp_assoc, sheetMap_comp_sheetEmbed,
+          ContinuousLinearMap.comp_assoc, matCLM_comp]
+      have hR_comp : Φ_opt.comp (matCLM T_under) = (sheetEmbed m N).comp (matCLM (U_plus * T_under)) := by
+        dsimp only [Φ_opt]; rw [ContinuousLinearMap.comp_assoc, matCLM_comp]
+      rw [hA_comp, hR_comp] at hrec
+      have hsub : Δ.comp ((sheetEmbed m N).comp (matCLM U)) =
+          (sheetEmbed m N).comp (matCLM (U_plus * T_under)) -
+            (sheetEmbed m N).comp (matCLM (coreMatrix m A * U)) := eq_sub_of_add_eq' hrec
+      rw [hsub]
+      ext1 x
+      simp only [sub_apply, neg_apply, ContinuousLinearMap.comp_apply, ← map_sub, ← map_neg]
+      congr 1
+      rw [map_neg]
+      change matCLM (U_plus * T_under) x - matCLM (coreMatrix m A * U) x =
+        -(matCLM (coreMatrix m A * U - U_plus * T_under) x)
+      rw [matCLM_sub, sub_apply]; abel
+    have horbit_all := (corollary_cont_spec_necessity hU_iso hG hα_pos hΔ_sa hΔ_norm hΔ_interp).2.2
+      φ_fin hsat
+    have hpp : toComplexSheet φ_sheet ∈ purePointSubspace (complexifySheetCLM real.op) := by
+      refine mem_purePointSubspace_of_real_head_orbit (m := m) real.op real.op_selfAdj φ_sheet fun ℓ => ?_
+      exact ⟨(B_opt ^ ℓ) *ᵥ φ_fin, horbit_all ℓ⟩
+    exact hnot_pp hpp
+  · -- Sufficiency (`←`): minimal escape index `d = Nat.find` + uniform probability channel on `[-1, 1]`
+    intro hesc
+    set d := Nat.find hesc
+    have hprev : ∀ ℓ : ℕ, ℓ < d → Ω_0 *ᵥ ((B_opt ^ ℓ) *ᵥ φ_fin) = 0 :=
+      fun ℓ hℓ => not_not.mp (Nat.find_min hesc hℓ)
+    have hvesc : Ω_0 *ᵥ ((B_opt ^ d) *ᵥ φ_fin) ≠ 0 := Nat.find_spec hesc
+    obtain ⟨u₀, hu₀_eig, hu₀_norm⟩ := exists_unit_eigenvectors_of_proj_ne sd hproj_ne
+    let μ₀ : Measure ℝ := (2 : ℝ≥0∞)⁻¹ • (volume.restrict (Set.Icc (-1 : ℝ) 1))
+    have hμ₀_prob : IsProbabilityMeasure μ₀ := by
+      refine ⟨?_⟩
+      dsimp only [μ₀]
+      rw [smul_apply, smul_eq_mul, Measure.restrict_apply_univ, Real.volume_Icc]
+      have h2 : ENNReal.ofReal ((1 : ℝ) - -1) = (2 : ℝ≥0∞) := by
+        rw [show (1 : ℝ) - -1 = 2 by norm_num]; norm_num
+      rw [h2]
+      exact ENNReal.inv_mul_cancel (by norm_num) (by norm_num)
+    have hμ₀_noAtoms : NoAtoms μ₀ := by
+      refine NoAtoms.mk' fun s hs hpos => ?_
+      set A : Set ℝ := s ∩ Set.Icc (-1 : ℝ) 1
+      have hA_le : volume A ≤ (2 : ℝ≥0∞) := by
+        calc volume A ≤ volume (Set.Icc (-1 : ℝ) 1) := measure_mono Set.inter_subset_right
+          _ = ENNReal.ofReal ((1 : ℝ) - -1) := Real.volume_Icc
+          _ = 2 := by rw [show (1 : ℝ) - -1 = 2 by norm_num]; norm_num
+      have hA_ne_top : volume A ≠ ⊤ := (lt_of_le_of_lt hA_le (by norm_num)).ne
+      have hμs_eq : μ₀ s = (2 : ℝ≥0∞)⁻¹ * volume A := by
+        dsimp only [μ₀, A]
+        rw [smul_apply, smul_eq_mul, Measure.restrict_apply hs]
+      have hA_pos : 0 < volume A := by
+        by_contra hle; push Not at hle
+        have h0 : volume A = 0 := le_antisymm hle bot_le
+        rw [hμs_eq, h0, mul_zero] at hpos
+        exact lt_irrefl 0 hpos
+      have hAr_pos : 0 < (volume A).toReal := ENNReal.toReal_pos hA_pos.ne' hA_ne_top
+      let g : ℝ → ℝ := fun x => (volume (A ∩ Set.Iic x)).toReal
+      have hg_mono_diff : ∀ {x y : ℝ}, x ≤ y → 0 ≤ g y - g x ∧ g y - g x ≤ y - x := by
+        intro x y hxy
+        have hsub : A ∩ Set.Iic x ⊆ A ∩ Set.Iic y :=
+          Set.inter_subset_inter_right A (Set.Iic_subset_Iic.mpr hxy)
+        have hle_top_y : volume (A ∩ Set.Iic y) ≠ ⊤ :=
+          ne_top_of_le_ne_top hA_ne_top (measure_mono Set.inter_subset_left)
+        have hle_top_x : volume (A ∩ Set.Iic x) ≠ ⊤ :=
+          ne_top_of_le_ne_top hA_ne_top (measure_mono Set.inter_subset_left)
+        have hmono : g x ≤ g y := ENNReal.toReal_mono hle_top_y (measure_mono hsub)
+        have hunion : A ∩ Set.Iic y ⊆ (A ∩ Set.Iic x) ∪ Set.Ioc x y := by
+          intro t ⟨htA, hty⟩
+          by_cases htx : t ≤ x
+          · exact Or.inl ⟨htA, htx⟩
+          · exact Or.inr ⟨lt_of_not_ge htx, hty⟩
+        have hvol_le : volume (A ∩ Set.Iic y) ≤ volume (A ∩ Set.Iic x) + ENNReal.ofReal (y - x) := by
+          calc volume (A ∩ Set.Iic y)
+              ≤ volume ((A ∩ Set.Iic x) ∪ Set.Ioc x y) := measure_mono hunion
+            _ ≤ volume (A ∩ Set.Iic x) + volume (Set.Ioc x y) := measure_union_le _ _
+            _ = volume (A ∩ Set.Iic x) + ENNReal.ofReal (y - x) := by rw [Real.volume_Ioc]
+        have htoReal_le : g y ≤ g x + (y - x) := by
+          have h1 := ENNReal.toReal_mono (ENNReal.add_ne_top.mpr ⟨hle_top_x, ENNReal.ofReal_ne_top⟩) hvol_le
+          rw [ENNReal.toReal_add hle_top_x ENNReal.ofReal_ne_top, ENNReal.toReal_ofReal (sub_nonneg.mpr hxy)] at h1
+          exact h1
+        exact ⟨sub_nonneg.mpr hmono, by linarith⟩
+      have hg_cont : Continuous g := by
+        rw [Metric.continuous_iff]
+        intro x ε hε
+        refine ⟨ε, hε, fun y hy => ?_⟩
+        rw [Real.dist_eq] at hy ⊢
+        rcases le_total x y with hxy | hyx
+        · have h := hg_mono_diff hxy
+          rw [abs_of_nonneg h.1]; rw [abs_of_nonneg (sub_nonneg.mpr hxy)] at hy; linarith
+        · have h := hg_mono_diff hyx
+          rw [abs_sub_comm, abs_of_nonneg h.1]; rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr hyx)] at hy; linarith
+      have hg_lo : g (-1) = 0 := by
+        have hsub : A ∩ Set.Iic (-1 : ℝ) ⊆ {(-1 : ℝ)} := fun t ⟨⟨_, hIcc⟩, hIic⟩ => by
+          have : t = -1 := le_antisymm hIic hIcc.1
+          simpa using this
+        have h0 : volume (A ∩ Set.Iic (-1 : ℝ)) = 0 := measure_mono_null hsub Real.volume_singleton
+        dsimp only [g]; rw [h0, ENNReal.toReal_zero]
+      have hg_hi : g 1 = (volume A).toReal := by
+        have heq : A ∩ Set.Iic (1 : ℝ) = A := Set.inter_eq_left.mpr fun t ⟨_, hIcc⟩ => hIcc.2
+        dsimp only [g]; rw [heq]
+      have hmid_mem : (volume A).toReal / 2 ∈ Set.Icc (g (-1)) (g 1) := by
+        rw [hg_lo, hg_hi]; exact ⟨by linarith, by linarith⟩
+      obtain ⟨c, _, hgc⟩ := intermediate_value_Icc (by norm_num : (-1 : ℝ) ≤ 1) hg_cont.continuousOn hmid_mem
+      have hμt_eq : μ₀ (s ∩ Set.Iic c) = (2 : ℝ≥0∞)⁻¹ * volume (A ∩ Set.Iic c) := by
+        dsimp only [μ₀]
+        rw [smul_apply, smul_eq_mul, Measure.restrict_apply (hs.inter measurableSet_Iic)]
+        have hset : (s ∩ Set.Iic c) ∩ Set.Icc (-1 : ℝ) 1 = A ∩ Set.Iic c := by
+          ext t; simp only [A, Set.mem_inter_iff]; tauto
+        rw [hset]
+      have hne_top_c : volume (A ∩ Set.Iic c) ≠ ⊤ :=
+        ne_top_of_le_ne_top hA_ne_top (measure_mono Set.inter_subset_left)
+      refine ⟨s ∩ Set.Iic c, Set.inter_subset_left, ?_, ?_⟩
+      · have hvol_pos : 0 < volume (A ∩ Set.Iic c) :=
+          (ENNReal.toReal_pos_iff.mp (by change 0 < g c; rw [hgc]; linarith)).1
+        rw [hμt_eq]
+        exact ENNReal.mul_pos (by norm_num) hvol_pos.ne'
+      · have hvol_lt : volume (A ∩ Set.Iic c) < volume A := by
+          rw [← ENNReal.toReal_lt_toReal hne_top_c hA_ne_top]
+          change g c < (volume A).toReal; rw [hgc]; linarith
+        rw [hμt_eq, hμs_eq, mul_comm (2 : ℝ≥0∞)⁻¹, mul_comm (2 : ℝ≥0∞)⁻¹]
+        exact ENNReal.mul_lt_mul_left (by norm_num) (by norm_num) hvol_lt
+    have hμ₀_supp : μ₀ (Set.Icc (-1 : ℝ) 1)ᶜ = 0 := by
+      dsimp only [μ₀]
+      rw [smul_apply, smul_eq_mul, Measure.restrict_apply measurableSet_Icc.compl,
+        Set.compl_inter_self, measure_empty, mul_zero]
+    have hμ₀_ac : μ₀ ≪ volume := by
+      intro s hs
+      dsimp only [μ₀]
+      rw [smul_apply, smul_eq_mul, Measure.restrict_apply' measurableSet_Icc,
+        measure_mono_null Set.inter_subset_left hs, mul_zero]
+    have hμ₀_pos : 0 < volume {t : ℝ | 0 < (μ₀.rnDeriv volume t).toReal} := by
+      by_contra h0
+      have hvol0 : volume {t : ℝ | 0 < (μ₀.rnDeriv volume t).toReal} = 0 :=
+        le_antisymm (not_lt.mp h0) bot_le
+      have hae0 : ∀ᵐ t ∂(volume : Measure ℝ), μ₀.rnDeriv volume t = 0 := by
+        filter_upwards [measure_eq_zero_iff_ae_notMem.mp hvol0, Measure.rnDeriv_lt_top μ₀ volume] with t ht hlt
+        have hle0 : (μ₀.rnDeriv volume t).toReal ≤ 0 := not_lt.mp ht
+        have heq0 : (μ₀.rnDeriv volume t).toReal = 0 := le_antisymm hle0 ENNReal.toReal_nonneg
+        exact (ENNReal.toReal_eq_zero_iff _).mp heq0 |>.resolve_right hlt.ne
+      have h1 : (1 : ℝ≥0∞) = μ₀ Set.univ := hμ₀_prob.measure_univ.symm
+      rw [← Measure.withDensity_rnDeriv_eq μ₀ volume hμ₀_ac, withDensity_apply _ MeasurableSet.univ,
+        setLIntegral_univ] at h1
+      have hlint0 : ∫⁻ t : ℝ, μ₀.rnDeriv volume t ∂volume = 0 := by
+        rw [lintegral_congr_ae hae0, lintegral_zero]
+      rw [hlint0] at h1
+      exact one_ne_zero h1
+    let μ : Fin sd.s → Measure ℝ := fun _ => μ₀
+    have : ∀ i : Fin sd.s, IsProbabilityMeasure (μ i) := fun _ => hμ₀_prob
+    have : ∀ i : Fin sd.s, NoAtoms (μ i) := fun _ => hμ₀_noAtoms
+    let i₀ : Fin sd.s := ⟨0, sd.hs⟩
+    let ξ : Fin sd.s → ℝ := Pi.single i₀ 1
+    have hξ : ∑ i : Fin sd.s, (ξ i) ^ 2 = 1 := by
+      rw [Finset.sum_eq_single i₀]
+      · simp [ξ]
+      · intro j _ hji; simp [ξ, Pi.single_eq_of_ne hji]
+      · simp
+    have hac_ch : ∃ i : Fin sd.s, ξ i ≠ 0 ∧
+        0 < volume {t : ℝ | 0 < ((μ i).rnDeriv volume t).toReal} :=
+      ⟨i₀, by simp [ξ], hμ₀_pos⟩
+    have hΩ_t : Ω_0ᵀ = Ω_0 := by
+      dsimp only [Ω_0]; simp [Matrix.transpose_sub, Matrix.transpose_mul, Matrix.transpose_transpose]
+    have hΩ_psd : ∀ x : Fin m × Fin N → ℝ, 0 ≤ x ⬝ᵥ (Ω_0 *ᵥ x) := by
+      obtain ⟨_, hUN, hNnorm⟩ := davisN_properties hU_iso hG le_rfl
+      have hNtU : N_0ᵀ * U = 0 := by
+        have h := congrArg Matrix.transpose hUN
+        rwa [Matrix.transpose_mul, Matrix.transpose_transpose, Matrix.transpose_zero] at h
+      intro x
+      set ux := Uᵀ *ᵥ x
+      set x_perp := x - U *ᵥ ux
+      have hUxp : Uᵀ *ᵥ x_perp = 0 := by
+        dsimp only [x_perp, ux]
+        rw [Matrix.mulVec_sub, Matrix.mulVec_mulVec, hU_iso, Matrix.one_mulVec, sub_self]
+      have hpyth : x ⬝ᵥ x = ux ⬝ᵥ ux + x_perp ⬝ᵥ x_perp := by
+        have hx : x = U *ᵥ ux + x_perp := by simp [x_perp]
+        have horth : (U *ᵥ ux) ⬝ᵥ x_perp = 0 := by
+          rw [mulVec_dotProduct_transpose, hUxp, dotProduct_zero]
+        have hUu : (U *ᵥ ux) ⬝ᵥ (U *ᵥ ux) = ux ⬝ᵥ ux := by
+          rw [dotProduct_mulVec_self, hU_iso, Matrix.one_mulVec]
+        conv_lhs => rw [hx]
+        rw [add_dotProduct, dotProduct_add, dotProduct_add, hUu, horth,
+          dotProduct_comm x_perp _, horth, add_zero, zero_add]
+      have hNx : N_0ᵀ *ᵥ x = N_0ᵀ *ᵥ x_perp := by
+        have hx : x = U *ᵥ ux + x_perp := by simp [x_perp]
+        conv_lhs => rw [hx]
+        rw [Matrix.mulVec_add, Matrix.mulVec_mulVec, hNtU, Matrix.zero_mulVec, zero_add]
+      have hNle : (N_0ᵀ *ᵥ x_perp) ⬝ᵥ (N_0ᵀ *ᵥ x_perp) ≤ x_perp ⬝ᵥ x_perp := by
+        have hNt : ‖N_0ᵀ‖ ≤ 1 := by rwa [l2_opNorm_transpose]
+        simpa using (l2_opNorm_le_iff_dotProduct zero_le_one).mp hNt x_perp
+      have hquad : x ⬝ᵥ (Ω_0 *ᵥ x) = x ⬝ᵥ x - ux ⬝ᵥ ux - (N_0ᵀ *ᵥ x) ⬝ᵥ (N_0ᵀ *ᵥ x) := by
+        dsimp only [Ω_0]
+        rw [Matrix.sub_mulVec, Matrix.sub_mulVec, Matrix.one_mulVec, dotProduct_sub, dotProduct_sub]
+        have h1 : x ⬝ᵥ ((U * Uᵀ) *ᵥ x) = ux ⬝ᵥ ux := by
+          rw [← Matrix.mulVec_mulVec, dotProduct_comm, mulVec_dotProduct_transpose]
+        have h2 : x ⬝ᵥ ((N_0 * N_0ᵀ) *ᵥ x) = (N_0ᵀ *ᵥ x) ⬝ᵥ (N_0ᵀ *ᵥ x) := by
+          rw [← Matrix.mulVec_mulVec, dotProduct_comm, mulVec_dotProduct_transpose]
+        rw [h1, h2]
+      rw [hquad, hpyth, hNx]; linarith
+    set ν_d := ((B_opt ^ d) *ᵥ φ_fin) ⬝ᵥ (Ω_0 *ᵥ ((B_opt ^ d) *ᵥ φ_fin))
+    have hν_pos : 0 < ν_d := psd_quad_pos_of_mulVec_ne_zero hΩ_t hΩ_psd hvesc
+    set α_tail := α_opt / 2
+    have hαt_pos : 0 < α_tail := by dsimp only [α_tail]; linarith
+    have hαt_lt : α_tail < α_opt := by dsimp only [α_tail]; linarith
+    set ω := Real.sqrt (α_opt * (α_opt - α_tail) / ν_d)
+    have hω_pos : 0 < ω := Real.sqrt_pos.mpr (div_pos (mul_pos hα_pos (sub_pos.mpr hαt_lt)) hν_pos)
+    have hω_sq : ω ^ 2 * ν_d ≤ α_opt * (α_opt - α_tail) := by
+      dsimp only [ω]
+      rw [Real.sq_sqrt (div_nonneg (mul_nonneg hα_pos.le (sub_pos.mpr hαt_lt).le) hν_pos.le),
+        div_mul_cancel₀ _ hν_pos.ne']
+    obtain ⟨real, _, _, hΦ_eq, hD_eq, _, _, _, _, _, _, _, hnot_pp, _, _, _, _, _⟩ :=
+      corollary_cont_spec_sheet_prescribed_complete hm hN hM sd hTk hGram hR φ_fin d
+        μ (fun _ => hμ₀_supp) u₀ hu₀_eig hu₀_norm ξ hξ hαt_pos hω_pos.ne' hac_ch hα_pos
+        hprev hvesc (Or.inl ⟨hαt_lt, hω_sq⟩)
+    exact ⟨real, hΦ_eq, hD_eq, hnot_pp⟩
+
+/-- **Scalar Prefix Transfer Theorem (`scalar_prefix_transfer`)**:
+For any matrix `B : Matrix I I ℝ`, orthonormal columns `U : Matrix I (Fin (k + 1)) ℝ`
+(`Uᵀ * U = 1`), and unreduced Hessenberg/tridiagonal matrix `Z : Matrix (Fin (k + 1)) (Fin (k + 1)) ℝ`
+whose first `k` columns satisfy `(B * U) i j = (U * Z) i j` (with the last column unrestricted)
+and positive subdiagonals `Z (j + 1) j = β j > 0`:
+1. `(B ^ d) *ᵥ (U *ᵥ e₀) = U *ᵥ ((Z ^ d) *ᵥ e₀)` for every `d ≤ k`;
+2. `(U *ᵥ e_k) ⬝ᵥ ((B ^ d) *ᵥ (U *ᵥ e₀)) = 0` for every `d < k`;
+3. `(U *ᵥ e_k) ⬝ᵥ ((B ^ k) *ᵥ (U *ᵥ e₀)) = ∏ j ∈ Finset.range k, β j > 0`. -/
+theorem scalar_prefix_transfer {k : ℕ} {I : Type*} [Fintype I] [DecidableEq I]
+    (B : Matrix I I ℝ) (U : Matrix I (Fin (k + 1)) ℝ)
+    (Z : Matrix (Fin (k + 1)) (Fin (k + 1)) ℝ) (β : ℕ → ℝ)
+    (hU : Uᵀ * U = 1)
+    (hrec : ∀ j : Fin (k + 1), j.1 < k → ∀ i : I, (B * U) i j = (U * Z) i j)
+    (hsub : ∀ r c : Fin (k + 1), c.1 + 1 < r.1 → Z r c = 0)
+    (hdiag : ∀ (j : ℕ) (hj : j + 1 < k + 1), Z ⟨j + 1, hj⟩ ⟨j, by omega⟩ = β j)
+    (hpos : ∀ j < k, 0 < β j) :
+    let e₀ : Fin (k + 1) → ℝ := Pi.single (0 : Fin (k + 1)) 1
+    let start := U *ᵥ e₀
+    let terminal := U *ᵥ Pi.single (Fin.last k) 1
+    (∀ d ≤ k, (B ^ d) *ᵥ start = U *ᵥ ((Z ^ d) *ᵥ e₀)) ∧
+    (∀ d < k, terminal ⬝ᵥ ((B ^ d) *ᵥ start) = 0) ∧
+    terminal ⬝ᵥ ((B ^ k) *ᵥ start) = ∏ j ∈ Finset.range k, β j ∧
+    0 < terminal ⬝ᵥ ((B ^ k) *ᵥ start) := by
+  classical
+  intro e₀ start terminal
+  have coord := tridiag_monic_poly_bottom_entry Z β hsub hdiag
+  have act : ∀ d ≤ k, (B ^ d) *ᵥ start = U *ᵥ ((Z ^ d) *ᵥ e₀) := by
+    intro d hd
+    induction d with
+    | zero => simp [start]
+    | succ d ih =>
+      have hd' : d < k := by omega
+      rw [pow_succ' B, ← Matrix.mulVec_mulVec, ih (by omega), pow_succ' Z,
+        ← Matrix.mulVec_mulVec, Matrix.mulVec_mulVec ((Z ^ d) *ᵥ e₀) B U,
+        Matrix.mulVec_mulVec ((Z ^ d) *ᵥ e₀) U Z]
+      ext i
+      change (∑ j, (B * U) i j * ((Z ^ d) *ᵥ e₀) j) = ∑ j, (U * Z) i j * ((Z ^ d) *ᵥ e₀) j
+      refine Finset.sum_congr rfl fun j _ => ?_
+      by_cases hj : j.1 < k
+      · rw [hrec j hj i]
+      · have hz : ((Z ^ d) *ᵥ e₀) j = 0 := (coord d (by omega)).1 j (by omega)
+        simp [hz]
+  have entry : ∀ d ≤ k, terminal ⬝ᵥ ((B ^ d) *ᵥ start) = ((Z ^ d) *ᵥ e₀) (Fin.last k) := fun d hd => by
+    dsimp only [terminal]
+    rw [act d hd, mulVec_dotProduct_transpose, Matrix.mulVec_mulVec, hU, Matrix.one_mulVec,
+      single_dotProduct, one_mul]
+  have hk : terminal ⬝ᵥ ((B ^ k) *ᵥ start) = ∏ j ∈ Finset.range k, β j :=
+    (entry k le_rfl).trans (coord k (by omega)).2
+  exact ⟨act,
+    fun d hd => (entry d hd.le).trans ((coord d (by omega)).1 (Fin.last k) hd),
+    hk,
+    hk ▸ Finset.prod_pos fun j hj => hpos j (Finset.mem_range.mp hj)⟩
+
+/-- Helper: leading `k × k` block of `tridiagUnder a b` is symmetric (`IsHermitian`). -/
+lemma prefixIncl_transpose_tridiagUnder_isHermitian {k : ℕ} (a b : Fin k → ℝ) :
+    ((prefixIncl (Nat.le_succ k))ᵀ * tridiagUnder a b).IsHermitian := by
+  have heq : (prefixIncl (Nat.le_succ k))ᵀ * tridiagUnder a b = tridiagMat a b := by
+    ext i j
+    simp only [Matrix.mul_apply, Matrix.transpose_apply, prefixIncl, Matrix.of_apply]
+    rw [Finset.sum_eq_single ⟨i.1, Nat.lt_succ_of_lt i.2⟩]
+    · simp only [↓reduceIte, one_mul, tridiagUnder, tridiagMat, Matrix.of_apply]
+    · intro r _ hr
+      have : r.1 ≠ i.1 := fun h => hr (Fin.ext h)
+      simp [this]
+    · simp
+  rw [heq, Matrix.IsHermitian, conjTranspose_eq_transpose_real]
+  ext i j
+  simp only [Matrix.transpose_apply, tridiagMat, Matrix.of_apply]
+  by_cases h1 : j.1 = i.1
+  · have hij : i = j := Fin.ext h1.symm
+    subst hij; simp
+  · split_ifs <;> first | rfl | omega
+
+/-- Helper: `tridiagPad a b * prefixIncl (Nat.le_succ k) = tridiagUnder a b`, plus Hessenberg and
+subdiagonal identities for `tridiagPad a b`. -/
+private lemma tridiagPad_properties {k : ℕ} (a b : Fin k → ℝ) :
+    let Z := tridiagPad a b
+    let β : ℕ → ℝ := fun j => if h : j < k then b ⟨j, h⟩ else 0
+    Z * prefixIncl (Nat.le_succ k) = tridiagUnder a b ∧
+    (∀ r c : Fin (k + 1), c.1 + 1 < r.1 → Z r c = 0) ∧
+    (∀ (j : ℕ) (hj : j + 1 < k + 1), Z ⟨j + 1, hj⟩ ⟨j, by omega⟩ = β j) := by
+  intro Z β
+  refine ⟨?_, ?_, ?_⟩
+  · ext i j
+    simp only [Matrix.mul_apply, prefixIncl, Matrix.of_apply]
+    rw [Finset.sum_eq_single ⟨j.1, Nat.lt_succ_of_lt j.2⟩]
+    · simp only [↓reduceIte, mul_one, Z, tridiagPad, tridiagMat, tridiagUnder, Matrix.of_apply]
+      split_ifs <;> first | rfl | omega
+    · intro r _ hr
+      have : r.1 ≠ j.1 := fun h => hr (Fin.ext h)
+      simp [this]
+    · simp
+  · intro r c hrc
+    simp only [Z, tridiagPad, tridiagMat, Matrix.of_apply]
+    split_ifs <;> first | rfl | omega
+  · intro j hj
+    have hjk : j < k := by omega
+    simp only [Z, β, tridiagPad, tridiagMat, Matrix.of_apply, hjk, ↓reduceDIte]
+    split_ifs <;> first | rfl | omega
+
+/-- **Corollary 3.3(ii) Scalar Unsaturated Exact-`α_opt` Theorem (`cor:cont-spec`, TeX 152)**:
+For any nonterminated scalar `k`-step Lanczos trajectory (`T_under = tridiagUnder a b`,
+`∀ j : Fin k, 0 < b j`, `m = k + 1`, `0 < α_opt`) whose terminal vector
+`φ_m = U_plus *ᵥ e_k` is strictly unsaturated (`(N_0ᵀ *ᵥ φ_m) ⬝ᵥ (N_0ᵀ *ᵥ φ_m) < 1`),
+proves that the minimal escape index of `φ_1 = U_plus *ᵥ e_0` is **literally `d = k`**
+(`∀ ℓ < k, Ω_0 *ᵥ (B_opt ^ ℓ *ᵥ φ_1) = 0` and `Ω_0 *ᵥ (B_opt ^ k *ᵥ φ_1) ≠ 0`),
+and produces the complete fixed-`SheetSpace N` exact-`α_opt` realization with exact `σ_ess`,
+Appendix A transformed AC density, positive AC mass, pure-point exclusion, and BOTH complex and
+real Lanczos nontermination (without assuming escape as a premise). -/
+theorem corollary_cont_spec_sheet_scalar_unsat_exact {k N : ℕ}
+    (hN : 0 < N) {A : Matrix (Fin N) (Fin N) ℝ} (sd : SpectralData A)
+    (a b : Fin k → ℝ) (hb_pos : ∀ j : Fin k, 0 < b j)
+    {Q : Matrix (Fin N) (Fin (k + 1)) ℝ} {R : Matrix (Fin (k + 1)) (Fin (k + 1)) ℝ}
+    (hGram : Qᵀ * Q = 1 + R + Rᵀ) (hR : R ^ (k + 1) = 0)
+    (μ : Fin sd.s → Measure ℝ) [∀ i, IsProbabilityMeasure (μ i)] [∀ i, NoAtoms (μ i)]
+    (hsupp : ∀ i, μ i (Set.Icc (-1 : ℝ) 1)ᶜ = 0)
+    (u₀ : Fin sd.s → EuclideanSpace ℝ (Fin N))
+    (hu₀_eig : ∀ i, matCLM (sd.proj i) (u₀ i) = u₀ i)
+    (hu₀_norm : ∀ i, ‖u₀ i‖ = 1)
+    (ξ : Fin sd.s → ℝ) (hξ : ∑ i : Fin sd.s, (ξ i) ^ 2 = 1)
+    {α_tail ω : ℝ} (hαt_pos : 0 < α_tail) (hω : ω ≠ 0)
+    (hac_ch : ∃ i : Fin sd.s, ξ i ≠ 0 ∧ 0 < volume {t : ℝ | 0 < ((μ i).rnDeriv volume t).toReal}) :
+    let hm : 0 < k + 1 := Nat.succ_pos k
+    let hM : k ≤ k + 1 := Nat.le_succ k
+    let T_under := tridiagUnder a b
+    let hTk := prefixIncl_transpose_tridiagUnder_isHermitian a b
+    let U_plus := stackedLift (k + 1) Q R
+    let U := U_plus * prefixIncl hM
+    let E := coreMatrix (k + 1) A * U - U_plus * T_under
+    let hU_plus := stackedLift_isometry hm hGram hR
+    let hG := compressedResidual_isHermitian hM sd.isHermitian hU_plus hTk
+    let α_opt := ‖E‖
+    let Δ_opt := davisDelta U E hG α_opt
+    let B_opt := coreMatrix (k + 1) A + Δ_opt
+    let N_0 := davisN U E hG α_opt
+    let Ω_0 := (1 : Matrix (Fin (k + 1) × Fin N) (Fin (k + 1) × Fin N) ℝ) - U * Uᵀ - N_0 * N_0ᵀ
+    let φ₁_fin : Fin (k + 1) × Fin N → ℝ := U_plus *ᵥ Pi.single (0 : Fin (k + 1)) 1
+    let φm_fin : Fin (k + 1) × Fin N → ℝ := U_plus *ᵥ Pi.single (Fin.last k) 1
+    let v_k := (B_opt ^ k) *ᵥ φ₁_fin
+    let χ_fin := Ω_0 *ᵥ v_k
+    let ν_k := v_k ⬝ᵥ χ_fin
+    let Φ_opt : EuclideanSpace ℝ (Fin (k + 1)) →L[ℝ] SheetSpace N :=
+      (sheetEmbed (k + 1) N).comp (matCLM U_plus)
+    let J_opt : EuclideanSpace ℝ (Fin N) →L[ℝ] SheetSpace N :=
+      (sheetEmbed (k + 1) N).comp (matCLM (diagIsometry (k + 1) N))
+    let D_opt : SheetSpace N →L[ℝ] EuclideanSpace ℝ (Fin N) :=
+      Real.sqrt ((k + 1 : ℕ) : ℝ) • J_opt.adjoint
+    let φ₁_sheet : SheetSpace N := Φ_opt (WithLp.toLp 2 (Pi.single (0 : Fin (k + 1)) 1))
+    let w_tilde := channelTailDensity sd.lam ξ μ α_tail
+    let M_tail : ℂ → ℂ := fun z =>
+      ∑ i : Fin sd.s, (((ξ i) ^ 2 : ℝ) : ℂ) *
+        ∫ t : ℝ, (((sd.lam i + α_tail * t : ℝ) : ℂ) - z)⁻¹ ∂(μ i)
+    0 < α_opt →
+    (N_0ᵀ *ᵥ φm_fin) ⬝ᵥ (N_0ᵀ *ᵥ φm_fin) < 1 →
+    ((α_tail < α_opt ∧ ω ^ 2 * ν_k ≤ α_opt * (α_opt - α_tail)) ∨
+     (α_tail = α_opt ∧ ∃ C_μ : Fin sd.s → ℝ, (∀ i, 0 ≤ C_μ i) ∧
+       (∀ σ : ℝ, σ ^ 2 = 1 → ∀ i : Fin sd.s,
+         Integrable (fun t : ℝ => (1 - σ * t)⁻¹) (μ i) ∧
+         ∫ t : ℝ, (1 - σ * t)⁻¹ ∂(μ i) ≤ C_μ i) ∧
+       ω ^ 2 * ν_k * (∑ i : Fin sd.s, (ξ i) ^ 2 * C_μ i) ≤ α_opt ^ 2)) →
+    (∀ ℓ < k, Ω_0 *ᵥ ((B_opt ^ ℓ) *ᵥ φ₁_fin) = 0) ∧
+    Ω_0 *ᵥ v_k ≠ 0 ∧
+    ∃ (real : LiftedRealization hM sd T_under Q α_opt)
+      (hA_sa : IsSelfAdjoint (complexifySheetCLM real.op))
+      (hB_herm : B_opt.IsHermitian),
+      let ν_sheet : Measure ℝ := spectralMeasure (complexifySheetCLM real.op) hA_sa (toComplexSheet φ₁_sheet)
+      let φ_1_real : ℝ → ℝ := fun lam =>
+        ∑ j : Fin (k + 1) × Fin N,
+          (((hB_herm.eigenvectorBasis j).ofLp ⬝ᵥ χ_fin) *
+            ((hB_herm.eigenvectorBasis j).ofLp ⬝ᵥ φ₁_fin)) / (hB_herm.eigenvalues j - lam)
+      let φ_2_real : ℝ → ℝ := fun lam =>
+        ∑ j : Fin (k + 1) × Fin N,
+          (((hB_herm.eigenvectorBasis j).ofLp ⬝ᵥ χ_fin) *
+            ((hB_herm.eigenvectorBasis j).ofLp ⬝ᵥ χ_fin)) / (hB_herm.eigenvalues j - lam)
+      real.Φ_plus = Φ_opt ∧ real.D = D_opt ∧ ‖real.B‖ = 1 ∧
+      (∀ lam ∈ spectrum ℝ real.op, ∃ i : Fin sd.s, |lam - sd.lam i| ≤ α_opt) ∧
+      weylEssSpec real.op = ⋃ i : Fin sd.s, (fun t => sd.lam i + α_tail * t) '' (μ i).support ∧
+      fredholmEssSpec real.op = ⋃ i : Fin sd.s, (fun t => sd.lam i + α_tail * t) '' (μ i).support ∧
+      (∀ᵐ (lam : ℝ) ∂(volume : Measure ℝ), 0 < w_tilde lam →
+        ∃ m_re : ℝ,
+          Tendsto (fun y : ℝ => (M_tail ((lam : ℂ) + (y : ℂ) * Complex.I)).re) (𝓝[>] 0) (𝓝 m_re) ∧
+          φ_1_real lam ≠ 0 ∧
+          (ν_sheet.rnDeriv volume lam).toReal =
+            (ω ^ 2 * (φ_1_real lam) ^ 2 * w_tilde lam) /
+              ((1 - ω ^ 2 * φ_2_real lam * m_re) ^ 2 +
+                (Real.pi * ω ^ 2 * φ_2_real lam * w_tilde lam) ^ 2) ∧
+          0 < (ν_sheet.rnDeriv volume lam).toReal) ∧
+      0 < volume {lam : ℝ | 0 < (ν_sheet.rnDeriv volume lam).toReal} ∧
+      0 < (volume.withDensity (ν_sheet.rnDeriv volume)) Set.univ ∧
+      toComplexSheet φ₁_sheet ∉ purePointSubspace (complexifySheetCLM real.op) ∧
+      (∀ p : Polynomial ℂ, p ≠ 0 → Polynomial.aeval (complexifySheetCLM real.op) p (toComplexSheet φ₁_sheet) ≠ 0) ∧
+      LinearIndependent ℂ (fun n : ℕ => ((complexifySheetCLM real.op) ^ n) (toComplexSheet φ₁_sheet)) ∧
+      (∀ p : Polynomial ℝ, p ≠ 0 → Polynomial.aeval real.op p φ₁_sheet ≠ 0) ∧
+      LinearIndependent ℝ (fun n : ℕ => (real.op ^ n) φ₁_sheet) ∧
+      ¬ Module.Finite ℝ (Submodule.span ℝ (Set.range fun n : ℕ => (real.op ^ n) φ₁_sheet)) := by
+  classical
+  intro hm hM T_under hTk U_plus U E hU_plus hG α_opt Δ_opt B_opt N_0 Ω_0 φ₁_fin φm_fin
+    v_k χ_fin ν_k Φ_opt J_opt D_opt φ₁_sheet w_tilde M_tail hα_pos hN_lt hω_cond
+  have hU_iso : Uᵀ * U = 1 := by
+    dsimp only [U]
+    rw [Matrix.transpose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc U_plusᵀ U_plus,
+      hU_plus, Matrix.one_mul, prefixIncl_transpose_mul hM]
+  obtain ⟨_, hΔU, _, _⟩ := davisDelta_properties hU_iso hG le_rfl
+  obtain ⟨_, hUN, _⟩ := davisN_properties hU_iso hG le_rfl
+  have hNtU : N_0ᵀ * U = 0 := by
+    have h := congrArg Matrix.transpose hUN
+    rwa [Matrix.transpose_mul, Matrix.transpose_transpose, Matrix.transpose_zero] at h
+  have hΩU : Ω_0 * U = 0 := by
+    dsimp only [Ω_0]
+    rw [Matrix.sub_mul, Matrix.sub_mul, Matrix.one_mul, Matrix.mul_assoc, hU_iso, Matrix.mul_one,
+      sub_self, zero_sub, Matrix.mul_assoc, hNtU, Matrix.mul_zero, neg_zero]
+  have hBU : B_opt * U = U_plus * T_under := by
+    dsimp only [B_opt]
+    rw [Matrix.add_mul, hΔU]
+    abel
+  set Z := tridiagPad a b
+  set β : ℕ → ℝ := fun j => if h : j < k then b ⟨j, h⟩ else 0
+  obtain ⟨hZ_agree, hZ_sub, hZ_diag⟩ := tridiagPad_properties a b
+  have hrec : ∀ j : Fin (k + 1), j.1 < k → ∀ i : Fin (k + 1) × Fin N,
+      (B_opt * U_plus) i j = (U_plus * Z) i j := by
+    intro j hj i
+    have hcol : ∀ (M_mat : Matrix (Fin (k + 1) × Fin N) (Fin (k + 1)) ℝ),
+        (M_mat * prefixIncl hM) i ⟨j.1, hj⟩ = M_mat i j := fun M_mat => by
+      simp only [Matrix.mul_apply, prefixIncl, Matrix.of_apply]
+      rw [Finset.sum_eq_single j]
+      · simp
+      · intro r _ hr
+        have : r.1 ≠ j.1 := fun h => hr (Fin.ext h)
+        simp [this]
+      · simp
+    have h1 : (B_opt * U) i ⟨j.1, hj⟩ = (U_plus * T_under) i ⟨j.1, hj⟩ := by rw [hBU]
+    dsimp only [U, T_under] at h1
+    rw [← Matrix.mul_assoc, hcol (B_opt * U_plus), ← hZ_agree, ← Matrix.mul_assoc,
+      hcol (U_plus * Z)] at h1
+    exact h1
+  have hβ_pos : ∀ j < k, 0 < β j := fun j hj => by simp [β, hj, hb_pos ⟨j, hj⟩]
+  obtain ⟨hact, _, _, _⟩ := scalar_prefix_transfer B_opt U_plus Z β hU_plus hrec hZ_sub hZ_diag hβ_pos
+  have hcoord := tridiag_monic_poly_bottom_entry Z β hZ_sub hZ_diag
+  have hsplit_vec : ∀ w : Fin (k + 1) → ℝ,
+      U_plus *ᵥ w = U *ᵥ (fun j : Fin k => w ⟨j.1, Nat.lt_succ_of_lt j.2⟩) +
+        w (Fin.last k) • φm_fin := by
+    intro w
+    have hw : w = prefixIncl hM *ᵥ (fun j : Fin k => w ⟨j.1, Nat.lt_succ_of_lt j.2⟩) +
+        w (Fin.last k) • Pi.single (Fin.last k) (1 : ℝ) := by
+      ext r
+      simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Matrix.mulVec, dotProduct,
+        prefixIncl, Matrix.of_apply]
+      by_cases hr : r.1 < k
+      · rw [Finset.sum_eq_single ⟨r.1, hr⟩]
+        · have hne : r ≠ Fin.last k := fun h => by subst h; simp at hr
+          simp [Pi.single_eq_of_ne hne]
+        · intro j _ hj
+          have : r.1 ≠ j.1 := fun h => hj (Fin.ext h.symm)
+          simp [this]
+        · simp
+      · have hrl : r = Fin.last k := Fin.ext (by simp [Fin.last]; omega)
+        subst hrl
+        rw [Finset.sum_eq_zero]
+        · simp
+        · intro j _
+          have : k ≠ j.1 := by omega
+          simp [this]
+    conv_lhs => rw [hw]
+    rw [Matrix.mulVec_add, Matrix.mulVec_smul, Matrix.mulVec_mulVec]
+  have hprev_Ω : ∀ ℓ < k, Ω_0 *ᵥ ((B_opt ^ ℓ) *ᵥ φ₁_fin) = 0 := by
+    intro ℓ hℓ
+    have hlast0 : ((Z ^ ℓ) *ᵥ Pi.single (0 : Fin (k + 1)) 1) (Fin.last k) = 0 :=
+      (hcoord ℓ (by omega)).1 (Fin.last k) hℓ
+    rw [hact ℓ hℓ.le, hsplit_vec, hlast0, zero_smul, add_zero,
+      Matrix.mulVec_mulVec, hΩU, Matrix.zero_mulVec]
+  have hΩ_vk : Ω_0 *ᵥ v_k = (∏ j ∈ Finset.range k, β j) • (Ω_0 *ᵥ φm_fin) := by
+    dsimp only [v_k]
+    have hlastk : ((Z ^ k) *ᵥ Pi.single (0 : Fin (k + 1)) 1) (Fin.last k) = ∏ j ∈ Finset.range k, β j :=
+      (hcoord k (by omega)).2
+    rw [hact k le_rfl, hsplit_vec, hlastk, Matrix.mulVec_add,
+      Matrix.mulVec_mulVec, hΩU, Matrix.zero_mulVec, zero_add, Matrix.mulVec_smul]
+  have hU_φm : Uᵀ *ᵥ φm_fin = 0 := by
+    dsimp only [U, φm_fin]
+    rw [Matrix.mulVec_mulVec, Matrix.transpose_mul, Matrix.mul_assoc, hU_plus, Matrix.mul_one]
+    ext j
+    simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply, prefixIncl, Matrix.of_apply,
+      Pi.zero_apply]
+    rw [Finset.sum_eq_single (Fin.last k)]
+    · have : k ≠ j.1 := by omega
+      simp [this]
+    · intro r _ hr; simp [Pi.single_eq_of_ne hr]
+    · simp
+  have hφm_unit : φm_fin ⬝ᵥ φm_fin = 1 := by
+    dsimp only [φm_fin]
+    rw [dotProduct_mulVec_self, hU_plus, Matrix.one_mulVec, single_dotProduct, Pi.single_eq_same, mul_one]
+  have hΩ_φm_pos : 0 < φm_fin ⬝ᵥ (Ω_0 *ᵥ φm_fin) := by
+    have hquad : φm_fin ⬝ᵥ (Ω_0 *ᵥ φm_fin) =
+        φm_fin ⬝ᵥ φm_fin - (Uᵀ *ᵥ φm_fin) ⬝ᵥ (Uᵀ *ᵥ φm_fin) -
+          (N_0ᵀ *ᵥ φm_fin) ⬝ᵥ (N_0ᵀ *ᵥ φm_fin) := by
+      dsimp only [Ω_0]
+      rw [Matrix.sub_mulVec, Matrix.sub_mulVec, Matrix.one_mulVec, dotProduct_sub, dotProduct_sub]
+      have h1 : φm_fin ⬝ᵥ ((U * Uᵀ) *ᵥ φm_fin) = (Uᵀ *ᵥ φm_fin) ⬝ᵥ (Uᵀ *ᵥ φm_fin) := by
+        rw [← Matrix.mulVec_mulVec, dotProduct_comm, mulVec_dotProduct_transpose]
+      have h2 : φm_fin ⬝ᵥ ((N_0 * N_0ᵀ) *ᵥ φm_fin) = (N_0ᵀ *ᵥ φm_fin) ⬝ᵥ (N_0ᵀ *ᵥ φm_fin) := by
+        rw [← Matrix.mulVec_mulVec, dotProduct_comm, mulVec_dotProduct_transpose]
+      rw [h1, h2]
+    rw [hquad, hφm_unit, hU_φm, dotProduct_zero, sub_zero]; linarith
+  have hΩ_φm_ne : Ω_0 *ᵥ φm_fin ≠ 0 := fun h0 => by
+    rw [h0, dotProduct_zero] at hΩ_φm_pos; exact lt_irrefl 0 hΩ_φm_pos
+  have hprod_pos : 0 < ∏ j ∈ Finset.range k, β j :=
+    Finset.prod_pos fun j hj => hβ_pos j (Finset.mem_range.mp hj)
+  have hvesc : Ω_0 *ᵥ v_k ≠ 0 := by
+    rw [hΩ_vk]; exact smul_ne_zero hprod_pos.ne' hΩ_φm_ne
+  have hφ₁_eq : φ₁_sheet = sheetEmbed (k + 1) N (WithLp.toLp 2 φ₁_fin) := by
+    dsimp only [φ₁_sheet, Φ_opt, φ₁_fin]
+    rw [ContinuousLinearMap.comp_apply]; rfl
+  obtain ⟨real, hA_sa, hB_herm, hΦ_eq, hD_eq, hB_norm, hspecℝ, hweyl, hfred,
+    hae_form, hν_vol, hν_mass, hnot_pp, hpolyℂ, hliℂ, hpolyℝ, hliℝ, hinfℝ⟩ :=
+    corollary_cont_spec_sheet_prescribed_complete hm hN hM sd hTk hGram hR φ₁_fin k
+      μ hsupp u₀ hu₀_eig hu₀_norm ξ hξ hαt_pos hω hac_ch hα_pos hprev_Ω hvesc hω_cond
+  refine ⟨hprev_Ω, hvesc, real, hA_sa, hB_herm, hΦ_eq, hD_eq, hB_norm, hspecℝ, hweyl, hfred, ?_⟩
+  rw [hφ₁_eq]
+  exact ⟨hae_form, hν_vol, hν_mass, hnot_pp, hpolyℂ, hliℂ, hpolyℝ, hliℝ, hinfℝ⟩
+
+/-- **Corollary 3.3(ii) Scalar Strict-Slack Theorem (`cor:cont-spec`, TeX 159 & 521)**:
+For ANY nonterminated scalar `k`-step Lanczos trajectory (`T_under = tridiagUnder a b`,
+`∀ j : Fin k, 0 < b j`, `m = k + 1`) and ANY strict radius `α > α_opt = ‖E‖`, sets the canonical
+terminal coupling vector `χ_fin = φ_m = U_plus *ᵥ e_k` and starting vector `φ_1 = U_plus *ᵥ e_0`,
+derives directly (without any escape hypothesis) that:
+- `∀ d < k, φ_m ⬝ᵥ ((B_α ^ d) *ᵥ φ_1) = 0`, and
+- `φ_m ⬝ᵥ ((B_α ^ k) *ᵥ φ_1) = ∏ j : Fin k, b j > 0`,
+and certifies the complete fixed-`SheetSpace N` realization `real : LiftedRealization hM sd T_under Q α`
+with exact `σ_ess`, Appendix A transformed AC density, positive AC mass, pure-point exclusion, and
+BOTH complex and real Lanczos nontermination + infinite-dimensional real Krylov subspace. -/
+theorem corollary_cont_spec_sheet_scalar_strict_alpha {k N : ℕ}
+    (hN : 0 < N) {A : Matrix (Fin N) (Fin N) ℝ} (sd : SpectralData A)
+    (a b : Fin k → ℝ) (hb_pos : ∀ j : Fin k, 0 < b j)
+    {Q : Matrix (Fin N) (Fin (k + 1)) ℝ} {R : Matrix (Fin (k + 1)) (Fin (k + 1)) ℝ}
+    (hGram : Qᵀ * Q = 1 + R + Rᵀ) (hR : R ^ (k + 1) = 0)
+    (α : ℝ)
+    (μ : Fin sd.s → Measure ℝ) [∀ i, IsProbabilityMeasure (μ i)] [∀ i, NoAtoms (μ i)]
+    (hsupp : ∀ i, μ i (Set.Icc (-1 : ℝ) 1)ᶜ = 0)
+    (u₀ : Fin sd.s → EuclideanSpace ℝ (Fin N))
+    (hu₀_eig : ∀ i, matCLM (sd.proj i) (u₀ i) = u₀ i)
+    (hu₀_norm : ∀ i, ‖u₀ i‖ = 1)
+    (ξ : Fin sd.s → ℝ) (hξ : ∑ i : Fin sd.s, (ξ i) ^ 2 = 1)
+    {α_tail ω : ℝ} (hαt_pos : 0 < α_tail) (hω : ω ≠ 0)
+    (hac_ch : ∃ i : Fin sd.s, ξ i ≠ 0 ∧ 0 < volume {t : ℝ | 0 < ((μ i).rnDeriv volume t).toReal}) :
+    let hm : 0 < k + 1 := Nat.succ_pos k
+    let hM : k ≤ k + 1 := Nat.le_succ k
+    let T_under := tridiagUnder a b
+    let hTk := prefixIncl_transpose_tridiagUnder_isHermitian a b
+    let U_plus := stackedLift (k + 1) Q R
+    let U := U_plus * prefixIncl hM
+    let E := coreMatrix (k + 1) A * U - U_plus * T_under
+    let hU_plus := stackedLift_isometry hm hGram hR
+    let hG := compressedResidual_isHermitian hM sd.isHermitian hU_plus hTk
+    let Δ_α := davisDelta U E hG α
+    let B_α := coreMatrix (k + 1) A + Δ_α
+    let c_α := 1 - ‖E‖ ^ 2 / α ^ 2
+    let φ₁_fin : Fin (k + 1) × Fin N → ℝ := U_plus *ᵥ Pi.single (0 : Fin (k + 1)) 1
+    let φm_fin : Fin (k + 1) × Fin N → ℝ := U_plus *ᵥ Pi.single (Fin.last k) 1
+    let Φ_opt : EuclideanSpace ℝ (Fin (k + 1)) →L[ℝ] SheetSpace N :=
+      (sheetEmbed (k + 1) N).comp (matCLM U_plus)
+    let J_opt : EuclideanSpace ℝ (Fin N) →L[ℝ] SheetSpace N :=
+      (sheetEmbed (k + 1) N).comp (matCLM (diagIsometry (k + 1) N))
+    let D_opt : SheetSpace N →L[ℝ] EuclideanSpace ℝ (Fin N) :=
+      Real.sqrt ((k + 1 : ℕ) : ℝ) • J_opt.adjoint
+    let φ₁_sheet : SheetSpace N := Φ_opt (WithLp.toLp 2 (Pi.single (0 : Fin (k + 1)) 1))
+    let w_tilde := channelTailDensity sd.lam ξ μ α_tail
+    let M_tail : ℂ → ℂ := fun z =>
+      ∑ i : Fin sd.s, (((ξ i) ^ 2 : ℝ) : ℂ) *
+        ∫ t : ℝ, (((sd.lam i + α_tail * t : ℝ) : ℂ) - z)⁻¹ ∂(μ i)
+    ‖E‖ < α →
+    ((α_tail < α ∧ ω ^ 2 ≤ α * (α - α_tail) * c_α) ∨
+     (α_tail = α ∧ ∃ C_μ : Fin sd.s → ℝ, (∀ i, 0 ≤ C_μ i) ∧
+       (∀ σ : ℝ, σ ^ 2 = 1 → ∀ i : Fin sd.s,
+         Integrable (fun t : ℝ => (1 - σ * t)⁻¹) (μ i) ∧
+         ∫ t : ℝ, (1 - σ * t)⁻¹ ∂(μ i) ≤ C_μ i) ∧
+       ω ^ 2 * (∑ i : Fin sd.s, (ξ i) ^ 2 * C_μ i) ≤ α ^ 2 * c_α)) →
+    (∀ d < k, φm_fin ⬝ᵥ ((B_α ^ d) *ᵥ φ₁_fin) = 0) ∧
+    φm_fin ⬝ᵥ ((B_α ^ k) *ᵥ φ₁_fin) = ∏ j : Fin k, b j ∧
+    0 < φm_fin ⬝ᵥ ((B_α ^ k) *ᵥ φ₁_fin) ∧
+    ∃ (real : LiftedRealization hM sd T_under Q α)
+      (hA_sa : IsSelfAdjoint (complexifySheetCLM real.op))
+      (hB_herm : B_α.IsHermitian),
+      let ν_sheet : Measure ℝ := spectralMeasure (complexifySheetCLM real.op) hA_sa (toComplexSheet φ₁_sheet)
+      let φ_1_real : ℝ → ℝ := fun lam =>
+        ∑ j : Fin (k + 1) × Fin N,
+          (((hB_herm.eigenvectorBasis j).ofLp ⬝ᵥ φm_fin) *
+            ((hB_herm.eigenvectorBasis j).ofLp ⬝ᵥ φ₁_fin)) / (hB_herm.eigenvalues j - lam)
+      let φ_2_real : ℝ → ℝ := fun lam =>
+        ∑ j : Fin (k + 1) × Fin N,
+          (((hB_herm.eigenvectorBasis j).ofLp ⬝ᵥ φm_fin) *
+            ((hB_herm.eigenvectorBasis j).ofLp ⬝ᵥ φm_fin)) / (hB_herm.eigenvalues j - lam)
+      real.Φ_plus = Φ_opt ∧ real.D = D_opt ∧
+      (∀ lam ∈ spectrum ℝ real.op, ∃ i : Fin sd.s, |lam - sd.lam i| ≤ α) ∧
+      weylEssSpec real.op = ⋃ i : Fin sd.s, (fun t => sd.lam i + α_tail * t) '' (μ i).support ∧
+      fredholmEssSpec real.op = ⋃ i : Fin sd.s, (fun t => sd.lam i + α_tail * t) '' (μ i).support ∧
+      (∀ᵐ (lam : ℝ) ∂(volume : Measure ℝ), 0 < w_tilde lam →
+        ∃ m_re : ℝ,
+          Tendsto (fun y : ℝ => (M_tail ((lam : ℂ) + (y : ℂ) * Complex.I)).re) (𝓝[>] 0) (𝓝 m_re) ∧
+          φ_1_real lam ≠ 0 ∧
+          (ν_sheet.rnDeriv volume lam).toReal =
+            (ω ^ 2 * (φ_1_real lam) ^ 2 * w_tilde lam) /
+              ((1 - ω ^ 2 * φ_2_real lam * m_re) ^ 2 +
+                (Real.pi * ω ^ 2 * φ_2_real lam * w_tilde lam) ^ 2) ∧
+          0 < (ν_sheet.rnDeriv volume lam).toReal) ∧
+      0 < volume {lam : ℝ | 0 < (ν_sheet.rnDeriv volume lam).toReal} ∧
+      0 < (volume.withDensity (ν_sheet.rnDeriv volume)) Set.univ ∧
+      toComplexSheet φ₁_sheet ∉ purePointSubspace (complexifySheetCLM real.op) ∧
+      (∀ p : Polynomial ℂ, p ≠ 0 → Polynomial.aeval (complexifySheetCLM real.op) p (toComplexSheet φ₁_sheet) ≠ 0) ∧
+      LinearIndependent ℂ (fun n : ℕ => ((complexifySheetCLM real.op) ^ n) (toComplexSheet φ₁_sheet)) ∧
+      (∀ p : Polynomial ℝ, p ≠ 0 → Polynomial.aeval real.op p φ₁_sheet ≠ 0) ∧
+      LinearIndependent ℝ (fun n : ℕ => (real.op ^ n) φ₁_sheet) ∧
+      ¬ Module.Finite ℝ (Submodule.span ℝ (Set.range fun n : ℕ => (real.op ^ n) φ₁_sheet)) := by
+  classical
+  intro hm hM T_under hTk U_plus U E hU_plus hG Δ_α B_α c_α φ₁_fin φm_fin
+    Φ_opt J_opt D_opt φ₁_sheet w_tilde M_tail hα_gt hω_cond
+  have hU_iso : Uᵀ * U = 1 := by
+    dsimp only [U]
+    rw [Matrix.transpose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc U_plusᵀ U_plus,
+      hU_plus, Matrix.one_mul, prefixIncl_transpose_mul hM]
+  obtain ⟨_, hΔU, _, _⟩ := davisDelta_properties hU_iso hG hα_gt.le
+  have hBU : B_α * U = U_plus * T_under := by
+    dsimp only [B_α]
+    rw [Matrix.add_mul, hΔU]
+    abel
+  set Z := tridiagPad a b
+  set β : ℕ → ℝ := fun j => if h : j < k then b ⟨j, h⟩ else 0
+  obtain ⟨hZ_agree, hZ_sub, hZ_diag⟩ := tridiagPad_properties a b
+  have hrec : ∀ j : Fin (k + 1), j.1 < k → ∀ i : Fin (k + 1) × Fin N,
+      (B_α * U_plus) i j = (U_plus * Z) i j := by
+    intro j hj i
+    have hcol : ∀ (M_mat : Matrix (Fin (k + 1) × Fin N) (Fin (k + 1)) ℝ),
+        (M_mat * prefixIncl hM) i ⟨j.1, hj⟩ = M_mat i j := fun M_mat => by
+      simp only [Matrix.mul_apply, prefixIncl, Matrix.of_apply]
+      rw [Finset.sum_eq_single j]
+      · simp
+      · intro r _ hr
+        have : r.1 ≠ j.1 := fun h => hr (Fin.ext h)
+        simp [this]
+      · simp
+    have h1 : (B_α * U) i ⟨j.1, hj⟩ = (U_plus * T_under) i ⟨j.1, hj⟩ := by rw [hBU]
+    dsimp only [U, T_under] at h1
+    rw [← Matrix.mul_assoc, hcol (B_α * U_plus), ← hZ_agree, ← Matrix.mul_assoc,
+      hcol (U_plus * Z)] at h1
+    exact h1
+  have hβ_pos : ∀ j < k, 0 < β j := fun j hj => by simp [β, hj, hb_pos ⟨j, hj⟩]
+  obtain ⟨_, hlt_zero, hk_eq, hk_pos⟩ :=
+    scalar_prefix_transfer B_α U_plus Z β hU_plus hrec hZ_sub hZ_diag hβ_pos
+  have hprod_eq : ∏ j ∈ Finset.range k, β j = ∏ j : Fin k, b j := by
+    rw [← Fin.prod_univ_eq_prod_range (fun j => β j) k]
+    refine Finset.prod_congr rfl fun j _ => ?_
+    simp [β, j.2]
+  rw [hprod_eq] at hk_eq
+  have hU_φm : Uᵀ *ᵥ φm_fin = 0 := by
+    dsimp only [U, φm_fin]
+    rw [Matrix.mulVec_mulVec, Matrix.transpose_mul, Matrix.mul_assoc, hU_plus, Matrix.mul_one]
+    ext j
+    simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply, prefixIncl, Matrix.of_apply,
+      Pi.zero_apply]
+    rw [Finset.sum_eq_single (Fin.last k)]
+    · have : k ≠ j.1 := by omega
+      simp [this]
+    · intro r _ hr; simp [Pi.single_eq_of_ne hr]
+    · simp
+  have hφm_unit : φm_fin ⬝ᵥ φm_fin = 1 := by
+    dsimp only [φm_fin]
+    rw [dotProduct_mulVec_self, hU_plus, Matrix.one_mulVec, single_dotProduct, Pi.single_eq_same, mul_one]
+  have hφ₁_eq : φ₁_sheet = sheetEmbed (k + 1) N (WithLp.toLp 2 φ₁_fin) := by
+    dsimp only [φ₁_sheet, Φ_opt, φ₁_fin]
+    rw [ContinuousLinearMap.comp_apply]; rfl
+  obtain ⟨real, hA_sa, hB_herm, hΦ_eq, hD_eq, hspecℝ, hweyl, hfred,
+    hae_form, hν_vol, hν_mass, hnot_pp, hpolyℂ, hliℂ, hpolyℝ, hliℝ, hinfℝ⟩ :=
+    corollary_cont_spec_sheet_strict_alpha_complete hm hN hM sd hTk hGram hR α φm_fin φ₁_fin
+      μ hsupp u₀ hu₀_eig hu₀_norm ξ hξ hαt_pos hω hac_ch hα_gt hU_φm hφm_unit
+      ⟨k, hk_pos.ne'⟩ hω_cond
+  refine ⟨hlt_zero, hk_eq, hk_pos, real, hA_sa, hB_herm, hΦ_eq, hD_eq, hspecℝ, hweyl, hfred, ?_⟩
+  rw [hφ₁_eq]
+  exact ⟨hae_form, hν_vol, hν_mass, hnot_pp, hpolyℂ, hliℂ, hpolyℝ, hliℝ, hinfℝ⟩
+
+/-- **Block Krylov Reach Transfer Helper (`terminal_reach_implies_transfer`)**:
+If a unit vector `χ` lies in the block Krylov span `⨆ d, range (B ^ d * V)`, then some power `d`
+and starting coordinate `y` satisfy `χ ⬝ᵥ ((B ^ d) *ᵥ (V *ᵥ y)) ≠ 0`. -/
+theorem terminal_reach_implies_transfer {I J : Type*} [Fintype I] [DecidableEq I] [Fintype J]
+    (B : Matrix I I ℝ) (V : Matrix I J ℝ) (χ : I → ℝ) (hunit : χ ⬝ᵥ χ = 1)
+    (hreach : χ ∈ ⨆ d : ℕ, LinearMap.range ((B ^ d * V).mulVecLin)) :
+    ∃ (d : ℕ) (y : J → ℝ), χ ⬝ᵥ ((B ^ d) *ᵥ (V *ᵥ y)) ≠ 0 := by
+  classical
+  let L : (I → ℝ) →ₗ[ℝ] ℝ :=
+    { toFun := fun x => χ ⬝ᵥ x
+      map_add' := fun x y => dotProduct_add χ x y
+      map_smul' := fun r x => by simp [dotProduct_smul] }
+  by_contra h
+  push Not at h
+  have hker : (⨆ d : ℕ, LinearMap.range ((B ^ d * V).mulVecLin)) ≤ LinearMap.ker L := by
+    refine iSup_le fun d => ?_
+    rintro _ ⟨y, rfl⟩
+    change χ ⬝ᵥ ((B ^ d * V) *ᵥ y) = 0
+    rw [← Matrix.mulVec_mulVec]
+    exact h d y
+  have hz : χ ⬝ᵥ χ = 0 := LinearMap.mem_ker.mp (hker hreach)
+  linarith
+
+/-- **Theorem 6.1(i) General Exact-`α_opt` Variable-Block Continuation (`thm:block-lift`, TeX 353)**:
+Under the general block-orbit escape condition `K_0(B_opt, ran Φ_{opt,[1]}) ⊄ S_sat` (without
+requiring an unsaturated terminal vector), extracts a unit first-block starting direction `x₁`,
+coupling vector `χ_fin`, and `ω > 0`, and certifies the complete fixed-`SheetSpace N` realization
+`real : LiftedRealization hM sd T_under Q α_opt` with exact `σ_ess`, Appendix A transformed AC
+density, positive AC mass, `u₁ ∉ H_pp`, and complex + real nontermination (hence exact block
+Lanczos continuation never terminates, allowing individual directions to deflate). -/
+theorem theorem_block_lift_sheet_general_escape {m k N : ℕ}
+    (hmk : m = k + 1) (hN : 0 < N) (bp : BlockPartition m)
+    {A : Matrix (Fin N) (Fin N) ℝ} (sd : SpectralData A)
+    {T_under : Matrix (Fin bp.total) (Fin (bp.offset k)) ℝ}
+    (hTk : ((prefixIncl (bp.offset_le_total k (by omega)))ᵀ * T_under).IsHermitian)
+    {Q : Matrix (Fin N) (Fin bp.total) ℝ} {R : Matrix (Fin bp.total) (Fin bp.total) ℝ}
+    (hGram : Qᵀ * Q = 1 + R + Rᵀ) (hR : R ^ m = 0)
+    (μ : Fin sd.s → Measure ℝ) [∀ i, IsProbabilityMeasure (μ i)] [∀ i, NoAtoms (μ i)]
+    (hsupp : ∀ i, μ i (Set.Icc (-1 : ℝ) 1)ᶜ = 0)
+    (u₀ : Fin sd.s → EuclideanSpace ℝ (Fin N))
+    (hu₀_eig : ∀ i, matCLM (sd.proj i) (u₀ i) = u₀ i)
+    (hu₀_norm : ∀ i, ‖u₀ i‖ = 1)
+    (ξ : Fin sd.s → ℝ) (hξ : ∑ i : Fin sd.s, (ξ i) ^ 2 = 1)
+    {α_tail : ℝ} (hαt_pos : 0 < α_tail)
+    (hac_ch : ∃ i : Fin sd.s, ξ i ≠ 0 ∧ 0 < volume {t : ℝ | 0 < ((μ i).rnDeriv volume t).toReal}) :
+    let hm : 0 < m := by omega
+    let hM : bp.offset k ≤ bp.total := bp.offset_le_total k (by omega)
+    let U_plus := stackedLift m Q R
+    let U := U_plus * prefixIncl hM
+    let E := coreMatrix m A * U - U_plus * T_under
+    let hU_plus := stackedLift_isometry hm hGram hR
+    let hG := compressedResidual_isHermitian hM sd.isHermitian hU_plus hTk
+    let α_opt := ‖E‖
+    let Δ_opt := davisDelta U E hG α_opt
+    let B_opt := coreMatrix m A + Δ_opt
+    let N_0 := davisN U E hG α_opt
+    let Ω_0 := (1 : Matrix (Fin m × Fin N) (Fin m × Fin N) ℝ) - U * Uᵀ - N_0 * N_0ᵀ
+    let Φ_opt : EuclideanSpace ℝ (Fin bp.total) →L[ℝ] SheetSpace N := (sheetEmbed m N).comp (matCLM U_plus)
+    let J_opt : EuclideanSpace ℝ (Fin N) →L[ℝ] SheetSpace N :=
+      (sheetEmbed m N).comp (matCLM (diagIsometry m N))
+    let D_opt : SheetSpace N →L[ℝ] EuclideanSpace ℝ (Fin N) := Real.sqrt m • J_opt.adjoint
+    let w_tilde := channelTailDensity sd.lam ξ μ α_tail
+    let M_tail : ℂ → ℂ := fun z =>
+      ∑ i : Fin sd.s, (((ξ i) ^ 2 : ℝ) : ℂ) *
+        ∫ t : ℝ, (((sd.lam i + α_tail * t : ℝ) : ℂ) - z)⁻¹ ∂(μ i)
+    0 < α_opt →
+    (∃ (d₀ : ℕ) (x₀ : Fin (bp.width 0) → ℝ),
+      Ω_0 *ᵥ ((B_opt ^ d₀) *ᵥ ((U_plus * bp.blockInclNat 0) *ᵥ x₀)) ≠ 0) →
+    (α_tail < α_opt ∨
+      (α_tail = α_opt ∧ ∃ C_μ : Fin sd.s → ℝ, (∀ i, 0 ≤ C_μ i) ∧
+        (∀ σ : ℝ, σ ^ 2 = 1 → ∀ i : Fin sd.s,
+          Integrable (fun t : ℝ => (1 - σ * t)⁻¹) (μ i) ∧
+          ∫ t : ℝ, (1 - σ * t)⁻¹ ∂(μ i) ≤ C_μ i))) →
+    ∃ (x₁ : Fin (bp.width 0) → ℝ) (χ_fin : Fin m × Fin N → ℝ) (ω : ℝ)
+      (real : LiftedRealization hM sd T_under Q α_opt)
+      (hA_sa : IsSelfAdjoint (complexifySheetCLM real.op))
+      (hB_herm : B_opt.IsHermitian),
+      let u₁ : SheetSpace N := Φ_opt (matCLM (bp.blockInclNat 0) (WithLp.toLp 2 x₁))
+      let φ₁_fin : Fin m × Fin N → ℝ := (U_plus * bp.blockInclNat 0) *ᵥ x₁
+      let ν_u₁ : Measure ℝ := spectralMeasure (complexifySheetCLM real.op) hA_sa (toComplexSheet u₁)
+      let φ_1_real : ℝ → ℝ := fun lam =>
+        ∑ j : Fin m × Fin N,
+          (((hB_herm.eigenvectorBasis j).ofLp ⬝ᵥ χ_fin) *
+            ((hB_herm.eigenvectorBasis j).ofLp ⬝ᵥ φ₁_fin)) / (hB_herm.eigenvalues j - lam)
+      let φ_2_real : ℝ → ℝ := fun lam =>
+        ∑ j : Fin m × Fin N,
+          (((hB_herm.eigenvectorBasis j).ofLp ⬝ᵥ χ_fin) *
+            ((hB_herm.eigenvectorBasis j).ofLp ⬝ᵥ χ_fin)) / (hB_herm.eigenvalues j - lam)
+      x₁ ⬝ᵥ x₁ = 1 ∧ ‖u₁‖ = 1 ∧ 0 < ω ∧
+      real.Φ_plus = Φ_opt ∧ real.D = D_opt ∧ ‖real.B‖ = 1 ∧
+      (∀ lam ∈ spectrum ℝ real.op, ∃ i : Fin sd.s, |lam - sd.lam i| ≤ α_opt) ∧
+      weylEssSpec real.op = ⋃ i : Fin sd.s, (fun t => sd.lam i + α_tail * t) '' (μ i).support ∧
+      fredholmEssSpec real.op = ⋃ i : Fin sd.s, (fun t => sd.lam i + α_tail * t) '' (μ i).support ∧
+      (∀ᵐ (lam : ℝ) ∂(volume : Measure ℝ), 0 < w_tilde lam →
+        ∃ m_re : ℝ,
+          Tendsto (fun y : ℝ => (M_tail ((lam : ℂ) + (y : ℂ) * Complex.I)).re) (𝓝[>] 0) (𝓝 m_re) ∧
+          φ_1_real lam ≠ 0 ∧
+          (ν_u₁.rnDeriv volume lam).toReal =
+            (ω ^ 2 * (φ_1_real lam) ^ 2 * w_tilde lam) /
+              ((1 - ω ^ 2 * φ_2_real lam * m_re) ^ 2 +
+                (Real.pi * ω ^ 2 * φ_2_real lam * w_tilde lam) ^ 2) ∧
+          0 < (ν_u₁.rnDeriv volume lam).toReal) ∧
+      0 < volume {lam : ℝ | 0 < (ν_u₁.rnDeriv volume lam).toReal} ∧
+      0 < (volume.withDensity (ν_u₁.rnDeriv volume)) Set.univ ∧
+      toComplexSheet u₁ ∉ purePointSubspace (complexifySheetCLM real.op) ∧
+      (∀ p : Polynomial ℂ, p ≠ 0 → Polynomial.aeval (complexifySheetCLM real.op) p (toComplexSheet u₁) ≠ 0) ∧
+      LinearIndependent ℂ (fun n : ℕ => ((complexifySheetCLM real.op) ^ n) (toComplexSheet u₁)) ∧
+      (∀ p : Polynomial ℝ, p ≠ 0 → Polynomial.aeval real.op p u₁ ≠ 0) ∧
+      LinearIndependent ℝ (fun n : ℕ => (real.op ^ n) u₁) ∧
+      ¬ Module.Finite ℝ (Submodule.span ℝ (Set.range fun n : ℕ => (real.op ^ n) u₁)) := by
+  classical
+  intro hm hM U_plus U E hU_plus hG α_opt Δ_opt B_opt N_0 Ω_0 Φ_opt J_opt D_opt w_tilde M_tail
+    hα_pos ⟨d₀, x₀, hx₀_ne⟩ hwidth
+  have hx₀_nz : x₀ ≠ 0 := by intro h0; subst h0; simp at hx₀_ne
+  have hx₀_sq_pos : 0 < x₀ ⬝ᵥ x₀ := by
+    rw [dotProduct_self_eq_sum_sq]
+    have hnn : 0 ≤ ∑ i, x₀ i ^ 2 := Finset.sum_nonneg fun _ _ => sq_nonneg _
+    refine lt_of_le_of_ne hnn (Ne.symm fun h0 => hx₀_nz (funext fun i => ?_))
+    exact sq_eq_zero_iff.mp ((Finset.sum_eq_zero_iff_of_nonneg (fun j _ => sq_nonneg (x₀ j))).mp h0 i
+      (Finset.mem_univ i))
+  set r₀ : ℝ := Real.sqrt (x₀ ⬝ᵥ x₀)
+  have hr₀_pos : 0 < r₀ := Real.sqrt_pos.mpr hx₀_sq_pos
+  set x₁ : Fin (bp.width 0) → ℝ := r₀⁻¹ • x₀
+  have hx₁_unit : x₁ ⬝ᵥ x₁ = 1 := by
+    dsimp only [x₁]
+    rw [smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul]
+    have hsq : r₀ ^ 2 = x₀ ⬝ᵥ x₀ := Real.sq_sqrt hx₀_sq_pos.le
+    field_simp [hr₀_pos.ne']; linarith
+  set φ₁_fin : Fin m × Fin N → ℝ := (U_plus * bp.blockInclNat 0) *ᵥ x₁
+  have hescape : ∃ d₁ : ℕ, Ω_0 *ᵥ ((B_opt ^ d₁) *ᵥ φ₁_fin) ≠ 0 := by
+    refine ⟨d₀, ?_⟩
+    have hscale : Ω_0 *ᵥ ((B_opt ^ d₀) *ᵥ φ₁_fin) =
+        r₀⁻¹ • (Ω_0 *ᵥ ((B_opt ^ d₀) *ᵥ ((U_plus * bp.blockInclNat 0) *ᵥ x₀))) := by
+      dsimp only [φ₁_fin, x₁]
+      rw [Matrix.mulVec_smul, Matrix.mulVec_smul, Matrix.mulVec_smul]
+    rw [hscale]
+    exact smul_ne_zero (inv_pos.mpr hr₀_pos).ne' hx₀_ne
+  set d := Nat.find hescape
+  set v_d := (B_opt ^ d) *ᵥ φ₁_fin
+  set χ_fin := Ω_0 *ᵥ v_d
+  set ν_d := v_d ⬝ᵥ χ_fin
+  have hU_iso : Uᵀ * U = 1 := by
+    dsimp only [U]
+    rw [Matrix.transpose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc U_plusᵀ U_plus,
+      hU_plus, Matrix.one_mul, prefixIncl_transpose_mul hM]
+  have hΩ_t : Ω_0ᵀ = Ω_0 := by
+    dsimp only [Ω_0]; simp [Matrix.transpose_sub, Matrix.transpose_mul, Matrix.transpose_transpose]
+  have hΩ_psd : ∀ x : Fin m × Fin N → ℝ, 0 ≤ x ⬝ᵥ (Ω_0 *ᵥ x) := by
+    obtain ⟨_, hUN, hNnorm⟩ := davisN_properties hU_iso hG le_rfl
+    have hNtU : N_0ᵀ * U = 0 := by
+      have h := congrArg Matrix.transpose hUN
+      rwa [Matrix.transpose_mul, Matrix.transpose_transpose, Matrix.transpose_zero] at h
+    intro x
+    set ux := Uᵀ *ᵥ x
+    set x_perp := x - U *ᵥ ux
+    have hUxp : Uᵀ *ᵥ x_perp = 0 := by
+      dsimp only [x_perp, ux]
+      rw [Matrix.mulVec_sub, Matrix.mulVec_mulVec, hU_iso, Matrix.one_mulVec, sub_self]
+    have hpyth : x ⬝ᵥ x = ux ⬝ᵥ ux + x_perp ⬝ᵥ x_perp := by
+      have hx : x = U *ᵥ ux + x_perp := by simp [x_perp]
+      have horth : (U *ᵥ ux) ⬝ᵥ x_perp = 0 := by
+        rw [mulVec_dotProduct_transpose, hUxp, dotProduct_zero]
+      have hUu : (U *ᵥ ux) ⬝ᵥ (U *ᵥ ux) = ux ⬝ᵥ ux := by
+        rw [dotProduct_mulVec_self, hU_iso, Matrix.one_mulVec]
+      conv_lhs => rw [hx]
+      rw [add_dotProduct, dotProduct_add, dotProduct_add, hUu, horth,
+        dotProduct_comm x_perp _, horth, add_zero, zero_add]
+    have hNx : N_0ᵀ *ᵥ x = N_0ᵀ *ᵥ x_perp := by
+      have hx : x = U *ᵥ ux + x_perp := by simp [x_perp]
+      conv_lhs => rw [hx]
+      rw [Matrix.mulVec_add, Matrix.mulVec_mulVec, hNtU, Matrix.zero_mulVec, zero_add]
+    have hNle : (N_0ᵀ *ᵥ x_perp) ⬝ᵥ (N_0ᵀ *ᵥ x_perp) ≤ x_perp ⬝ᵥ x_perp := by
+      have hNt : ‖N_0ᵀ‖ ≤ 1 := by rwa [l2_opNorm_transpose]
+      simpa using (l2_opNorm_le_iff_dotProduct zero_le_one).mp hNt x_perp
+    have hquad : x ⬝ᵥ (Ω_0 *ᵥ x) = x ⬝ᵥ x - ux ⬝ᵥ ux - (N_0ᵀ *ᵥ x) ⬝ᵥ (N_0ᵀ *ᵥ x) := by
+      dsimp only [Ω_0]
+      rw [Matrix.sub_mulVec, Matrix.sub_mulVec, Matrix.one_mulVec, dotProduct_sub, dotProduct_sub]
+      have h1 : x ⬝ᵥ ((U * Uᵀ) *ᵥ x) = ux ⬝ᵥ ux := by
+        rw [← Matrix.mulVec_mulVec, dotProduct_comm, mulVec_dotProduct_transpose]
+      have h2 : x ⬝ᵥ ((N_0 * N_0ᵀ) *ᵥ x) = (N_0ᵀ *ᵥ x) ⬝ᵥ (N_0ᵀ *ᵥ x) := by
+        rw [← Matrix.mulVec_mulVec, dotProduct_comm, mulVec_dotProduct_transpose]
+      rw [h1, h2]
+    rw [hquad, hpyth, hNx]; linarith
+  have hν_pos : 0 < ν_d := psd_quad_pos_of_mulVec_ne_zero hΩ_t hΩ_psd (Nat.find_spec hescape)
+  have hω_exists : ∃ ω : ℝ, 0 < ω ∧
+      ((α_tail < α_opt ∧ ω ^ 2 * ν_d ≤ α_opt * (α_opt - α_tail)) ∨
+       (α_tail = α_opt ∧ ∃ C_μ : Fin sd.s → ℝ, (∀ i, 0 ≤ C_μ i) ∧
+         (∀ σ : ℝ, σ ^ 2 = 1 → ∀ i : Fin sd.s,
+           Integrable (fun t : ℝ => (1 - σ * t)⁻¹) (μ i) ∧
+           ∫ t : ℝ, (1 - σ * t)⁻¹ ∂(μ i) ≤ C_μ i) ∧
+         ω ^ 2 * ν_d * (∑ i : Fin sd.s, (ξ i) ^ 2 * C_μ i) ≤ α_opt ^ 2)) := by
+    rcases hwidth with hlt | ⟨heq, C_μ, hC_nn, hC_mom⟩
+    · refine ⟨Real.sqrt (α_opt * (α_opt - α_tail) / ν_d),
+        Real.sqrt_pos.mpr (div_pos (mul_pos hα_pos (sub_pos.mpr hlt)) hν_pos), Or.inl ⟨hlt, ?_⟩⟩
+      rw [Real.sq_sqrt (div_nonneg (mul_nonneg hα_pos.le (sub_pos.mpr hlt).le) hν_pos.le),
+        div_mul_cancel₀ _ hν_pos.ne']
+    · set C_eff : ℝ := ∑ i : Fin sd.s, (ξ i) ^ 2 * C_μ i
+      have hC_eff_nn : 0 ≤ C_eff := Finset.sum_nonneg fun i _ => mul_nonneg (sq_nonneg _) (hC_nn i)
+      refine ⟨Real.sqrt (α_opt ^ 2 / (ν_d * (C_eff + 1))),
+        Real.sqrt_pos.mpr (div_pos (sq_pos_of_pos hα_pos) (mul_pos hν_pos (by linarith))),
+        Or.inr ⟨heq, C_μ, hC_nn, hC_mom, ?_⟩⟩
+      rw [Real.sq_sqrt (div_nonneg (sq_nonneg _) (mul_pos hν_pos (by linarith)).le)]
+      have hdenom_pos : 0 < ν_d * (C_eff + 1) := mul_pos hν_pos (by linarith)
+      have hle : α_opt ^ 2 / (ν_d * (C_eff + 1)) * ν_d * C_eff ≤
+          α_opt ^ 2 / (ν_d * (C_eff + 1)) * (ν_d * (C_eff + 1)) := by
+        have h1 : ν_d * C_eff ≤ ν_d * (C_eff + 1) := by nlinarith
+        have h2 := mul_le_mul_of_nonneg_left h1 (div_nonneg (sq_nonneg α_opt) hdenom_pos.le)
+        linarith
+      rwa [div_mul_cancel₀ _ hdenom_pos.ne'] at hle
+  obtain ⟨ω, hω_pos, hω_cond⟩ := hω_exists
+  obtain ⟨real, hA_sa, hB_herm, hΦ_eq, hD_eq, hB_norm, hspecℝ, hweyl, hfred,
+    hae_form, hν_vol, hν_mass, hnot_pp, hpolyℂ, hliℂ, hpolyℝ, hliℝ, hinfℝ⟩ :=
+    corollary_cont_spec_sheet_prescribed_complete hm hN hM sd hTk hGram hR φ₁_fin d
+      μ hsupp u₀ hu₀_eig hu₀_norm ξ hξ hαt_pos hω_pos.ne' hac_ch hα_pos
+      (fun ℓ hℓ => not_not.mp (Nat.find_min hescape hℓ)) (Nat.find_spec hescape) hω_cond
+  have hu₁_eq : Φ_opt (matCLM (bp.blockInclNat 0) (WithLp.toLp 2 x₁)) =
+      sheetEmbed m N (WithLp.toLp 2 φ₁_fin) := by
+    dsimp only [Φ_opt, φ₁_fin]
+    rw [ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.comp_apply (matCLM U_plus),
+      matCLM_comp]
+    congr 1
+  have hu₁_norm : ‖Φ_opt (matCLM (bp.blockInclNat 0) (WithLp.toLp 2 x₁))‖ = 1 := by
+    rw [hu₁_eq, sheetEmbed_norm]
+    have hsq : ‖WithLp.toLp 2 φ₁_fin‖ ^ 2 = 1 := by
+      rw [norm_sq_eq_dotProduct]
+      dsimp only [φ₁_fin]
+      rw [dotProduct_mulVec_self, Matrix.transpose_mul, Matrix.mul_assoc,
+        ← Matrix.mul_assoc U_plusᵀ U_plus, hU_plus, Matrix.one_mul,
+        bp.blockInclNat_transpose_mul hm, Matrix.one_mulVec, hx₁_unit]
+    exact (sq_eq_sq₀ (norm_nonneg _) zero_le_one).mp (by simpa using hsq)
+  refine ⟨x₁, χ_fin, ω, real, hA_sa, hB_herm, hx₁_unit, hu₁_norm, hω_pos,
+    hΦ_eq, hD_eq, hB_norm, hspecℝ, hweyl, hfred, ?_⟩
+  rw [hu₁_eq]
+  exact ⟨hae_form, hν_vol, hν_mass, hnot_pp, hpolyℂ, hliℂ, hpolyℝ, hliℝ, hinfℝ⟩
+
+/-- **Theorem 6.1(i) Unconditional Strict-Slack (`α > α_opt`) Variable-Block Continuation (`thm:block-lift`, TeX 353)**:
+For ANY nonterminated variable-block Lanczos recurrence (`B_sub j * B_pinv j = 1` for `j < k`) and
+ANY strict radius `α > α_opt = ‖E‖` (with ZERO saturation/escape hypotheses!), automatically transfers
+the prefix block recurrence from `B_opt` to `B_α`, applies `theorem_block_lift_krylov_reach` and
+`terminal_reach_implies_transfer` on a unit terminal direction `χ_fin ∈ ran(Φ_{opt,[m]})`, normalizes
+the selected first-block starting direction `x₁`, and certifies the complete fixed-`SheetSpace N`
+realization `real : LiftedRealization hM sd T_under Q α` with exact `σ_ess`, Appendix A transformed
+AC density, positive AC mass, `u₁ ∉ H_pp`, and complex + real nontermination (hence exact block
+Lanczos continuation never terminates, while allowing individual directions to deflate). -/
+theorem theorem_block_lift_sheet_strict_alpha {m k N : ℕ}
+    (hmk : m = k + 1) (hN : 0 < N) (bp : BlockPartition m)
+    {A : Matrix (Fin N) (Fin N) ℝ} (sd : SpectralData A)
+    {T_under : Matrix (Fin bp.total) (Fin (bp.offset k)) ℝ}
+    (hTk : ((prefixIncl (bp.offset_le_total k (by omega)))ᵀ * T_under).IsHermitian)
+    {Q : Matrix (Fin N) (Fin bp.total) ℝ} {R : Matrix (Fin bp.total) (Fin bp.total) ℝ}
+    (hGram : Qᵀ * Q = 1 + R + Rᵀ) (hR : R ^ m = 0)
+    (T_diag : ∀ j : ℕ, Matrix (Fin (bp.width j)) (Fin (bp.width j)) ℝ)
+    (B_sub : ∀ j : ℕ, Matrix (Fin (bp.width (j + 1))) (Fin (bp.width j)) ℝ)
+    (B_pinv : ∀ j : ℕ, Matrix (Fin (bp.width j)) (Fin (bp.width (j + 1))) ℝ)
+    (hB_surj : ∀ j : ℕ, j < k → B_sub j * B_pinv j = 1)
+    (α : ℝ)
+    (μ : Fin sd.s → Measure ℝ) [∀ i, IsProbabilityMeasure (μ i)] [∀ i, NoAtoms (μ i)]
+    (hsupp : ∀ i, μ i (Set.Icc (-1 : ℝ) 1)ᶜ = 0)
+    (u₀ : Fin sd.s → EuclideanSpace ℝ (Fin N))
+    (hu₀_eig : ∀ i, matCLM (sd.proj i) (u₀ i) = u₀ i)
+    (hu₀_norm : ∀ i, ‖u₀ i‖ = 1)
+    (ξ : Fin sd.s → ℝ) (hξ : ∑ i : Fin sd.s, (ξ i) ^ 2 = 1)
+    {α_tail : ℝ} (hαt_pos : 0 < α_tail)
+    (hac_ch : ∃ i : Fin sd.s, ξ i ≠ 0 ∧ 0 < volume {t : ℝ | 0 < ((μ i).rnDeriv volume t).toReal}) :
+    let hm : 0 < m := by omega
+    let hM : bp.offset k ≤ bp.total := bp.offset_le_total k (by omega)
+    let U_plus := stackedLift m Q R
+    let U := U_plus * prefixIncl hM
+    let E := coreMatrix m A * U - U_plus * T_under
+    let hU_plus := stackedLift_isometry hm hGram hR
+    let hG := compressedResidual_isHermitian hM sd.isHermitian hU_plus hTk
+    let Δ_opt := davisDelta U E hG ‖E‖
+    let B_opt := coreMatrix m A + Δ_opt
+    let Δ_α := davisDelta U E hG α
+    let B_α := coreMatrix m A + Δ_α
+    let Φ_opt : EuclideanSpace ℝ (Fin bp.total) →L[ℝ] SheetSpace N := (sheetEmbed m N).comp (matCLM U_plus)
+    let J_opt : EuclideanSpace ℝ (Fin N) →L[ℝ] SheetSpace N :=
+      (sheetEmbed m N).comp (matCLM (diagIsometry m N))
+    let D_opt : SheetSpace N →L[ℝ] EuclideanSpace ℝ (Fin N) := Real.sqrt m • J_opt.adjoint
+    let w_tilde := channelTailDensity sd.lam ξ μ α_tail
+    let M_tail : ℂ → ℂ := fun z =>
+      ∑ i : Fin sd.s, (((ξ i) ^ 2 : ℝ) : ℂ) *
+        ∫ t : ℝ, (((sd.lam i + α_tail * t : ℝ) : ℂ) - z)⁻¹ ∂(μ i)
+    (0 < k →
+      B_opt * (U_plus * bp.blockInclNat 0) =
+        (U_plus * bp.blockInclNat 0) * T_diag 0 + (U_plus * bp.blockInclNat 1) * B_sub 0) →
+    (∀ j : ℕ, j + 1 < k →
+      B_opt * (U_plus * bp.blockInclNat (j + 1)) =
+        (U_plus * bp.blockInclNat j) * (B_sub j)ᵀ +
+        (U_plus * bp.blockInclNat (j + 1)) * T_diag (j + 1) +
+        (U_plus * bp.blockInclNat (j + 2)) * B_sub (j + 1)) →
+    ‖E‖ < α →
+    (α_tail < α ∨
+      (α_tail = α ∧ ∃ C_μ : Fin sd.s → ℝ, (∀ i, 0 ≤ C_μ i) ∧
+        (∀ σ : ℝ, σ ^ 2 = 1 → ∀ i : Fin sd.s,
+          Integrable (fun t : ℝ => (1 - σ * t)⁻¹) (μ i) ∧
+          ∫ t : ℝ, (1 - σ * t)⁻¹ ∂(μ i) ≤ C_μ i))) →
+    ∃ (x₁ : Fin (bp.width 0) → ℝ) (χ_fin : Fin m × Fin N → ℝ) (ω : ℝ)
+      (real : LiftedRealization hM sd T_under Q α)
+      (hA_sa : IsSelfAdjoint (complexifySheetCLM real.op))
+      (hB_herm : B_α.IsHermitian),
+      let u₁ : SheetSpace N := Φ_opt (matCLM (bp.blockInclNat 0) (WithLp.toLp 2 x₁))
+      let φ₁_fin : Fin m × Fin N → ℝ := (U_plus * bp.blockInclNat 0) *ᵥ x₁
+      let ν_u₁ : Measure ℝ := spectralMeasure (complexifySheetCLM real.op) hA_sa (toComplexSheet u₁)
+      let φ_1_real : ℝ → ℝ := fun lam =>
+        ∑ j : Fin m × Fin N,
+          (((hB_herm.eigenvectorBasis j).ofLp ⬝ᵥ χ_fin) *
+            ((hB_herm.eigenvectorBasis j).ofLp ⬝ᵥ φ₁_fin)) / (hB_herm.eigenvalues j - lam)
+      let φ_2_real : ℝ → ℝ := fun lam =>
+        ∑ j : Fin m × Fin N,
+          (((hB_herm.eigenvectorBasis j).ofLp ⬝ᵥ χ_fin) *
+            ((hB_herm.eigenvectorBasis j).ofLp ⬝ᵥ χ_fin)) / (hB_herm.eigenvalues j - lam)
+      x₁ ⬝ᵥ x₁ = 1 ∧ ‖u₁‖ = 1 ∧ 0 < ω ∧
+      real.Φ_plus = Φ_opt ∧ real.D = D_opt ∧
+      (∀ lam ∈ spectrum ℝ real.op, ∃ i : Fin sd.s, |lam - sd.lam i| ≤ α) ∧
+      weylEssSpec real.op = ⋃ i : Fin sd.s, (fun t => sd.lam i + α_tail * t) '' (μ i).support ∧
+      fredholmEssSpec real.op = ⋃ i : Fin sd.s, (fun t => sd.lam i + α_tail * t) '' (μ i).support ∧
+      (∀ᵐ (lam : ℝ) ∂(volume : Measure ℝ), 0 < w_tilde lam →
+        ∃ m_re : ℝ,
+          Tendsto (fun y : ℝ => (M_tail ((lam : ℂ) + (y : ℂ) * Complex.I)).re) (𝓝[>] 0) (𝓝 m_re) ∧
+          φ_1_real lam ≠ 0 ∧
+          (ν_u₁.rnDeriv volume lam).toReal =
+            (ω ^ 2 * (φ_1_real lam) ^ 2 * w_tilde lam) /
+              ((1 - ω ^ 2 * φ_2_real lam * m_re) ^ 2 +
+                (Real.pi * ω ^ 2 * φ_2_real lam * w_tilde lam) ^ 2) ∧
+          0 < (ν_u₁.rnDeriv volume lam).toReal) ∧
+      0 < volume {lam : ℝ | 0 < (ν_u₁.rnDeriv volume lam).toReal} ∧
+      0 < (volume.withDensity (ν_u₁.rnDeriv volume)) Set.univ ∧
+      toComplexSheet u₁ ∉ purePointSubspace (complexifySheetCLM real.op) ∧
+      (∀ p : Polynomial ℂ, p ≠ 0 → Polynomial.aeval (complexifySheetCLM real.op) p (toComplexSheet u₁) ≠ 0) ∧
+      LinearIndependent ℂ (fun n : ℕ => ((complexifySheetCLM real.op) ^ n) (toComplexSheet u₁)) ∧
+      (∀ p : Polynomial ℝ, p ≠ 0 → Polynomial.aeval real.op p u₁ ≠ 0) ∧
+      LinearIndependent ℝ (fun n : ℕ => (real.op ^ n) u₁) ∧
+      ¬ Module.Finite ℝ (Submodule.span ℝ (Set.range fun n : ℕ => (real.op ^ n) u₁)) := by
+  classical
+  intro hm hM U_plus U E hU_plus hG Δ_opt B_opt Δ_α B_α Φ_opt J_opt D_opt w_tilde M_tail
+    hrec_0 hrec_succ hα_gt hwidth
+  have hα_pos : 0 < α := lt_of_le_of_lt (norm_nonneg E) hα_gt
+  have hU_iso : Uᵀ * U = 1 := by
+    dsimp only [U]
+    rw [Matrix.transpose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc U_plusᵀ U_plus,
+      hU_plus, Matrix.one_mul, prefixIncl_transpose_mul hM]
+  obtain ⟨_, hΔoptU, _, _⟩ := davisDelta_properties hU_iso hG le_rfl
+  obtain ⟨_, hΔαU, _, _⟩ := davisDelta_properties hU_iso hG hα_gt.le
+  -- `B_α` and `B_opt` agree on every prefix block `j < k` because `blockInclNat j` factors through `prefixIncl hM`!
+  have hB_agree : ∀ j : ℕ, j < k →
+      B_α * (U_plus * bp.blockInclNat j) = B_opt * (U_plus * bp.blockInclNat j) := by
+    intro j hjk
+    let P_j : Matrix (Fin (bp.offset k)) (Fin (bp.width j)) ℝ :=
+      Matrix.of fun r c => if r.1 = bp.offset j + c.1 then 1 else 0
+    have hfac : prefixIncl hM * P_j = bp.blockInclNat j := by
+      ext r c
+      simp only [Matrix.mul_apply, prefixIncl, P_j, BlockPartition.blockInclNat, Matrix.of_apply]
+      by_cases hrc : r.1 = bp.offset j + c.1
+      · have hbound : bp.offset j + c.1 < bp.offset k := by
+          have h1 : bp.offset j + c.1 < bp.offset j + bp.width j := by omega
+          have h2 : bp.offset j + bp.width j = bp.offset (j + 1) :=
+            (bp.offset_succ_width (by omega : j < m)).symm
+          have h3 : bp.offset (j + 1) ≤ bp.offset k := bp.offset_mono (Nat.succ_le_of_lt hjk)
+          omega
+        rw [Finset.sum_eq_single ⟨r.1, by omega⟩]
+        · simp [hrc]
+        · intro t _ ht
+          have : r.1 ≠ t.1 := fun h => ht (Fin.ext h.symm)
+          simp [this]
+        · simp
+      · rw [Finset.sum_eq_zero]
+        · simp [hrc]
+        · intro t _
+          by_cases hrt : r.1 = t.1
+          · have : t.1 ≠ bp.offset j + c.1 := by omega
+            simp [hrt, this]
+          · simp [hrt]
+    rw [← hfac, ← Matrix.mul_assoc U_plus, show U_plus * prefixIncl hM = U from rfl,
+      ← Matrix.mul_assoc B_α, ← Matrix.mul_assoc B_opt]
+    have hBU_eq : B_α * U = B_opt * U := by
+      dsimp only [B_α, B_opt]; rw [Matrix.add_mul, Matrix.add_mul, hΔαU, hΔoptU]
+    rw [hBU_eq]
+  have hrec_0' : 0 < k →
+      B_α * (U_plus * bp.blockInclNat 0) =
+        (U_plus * bp.blockInclNat 0) * T_diag 0 + (U_plus * bp.blockInclNat 1) * B_sub 0 :=
+    fun hk => (hB_agree 0 hk).trans (hrec_0 hk)
+  have hrec_succ' : ∀ j : ℕ, j + 1 < k →
+      B_α * (U_plus * bp.blockInclNat (j + 1)) =
+        (U_plus * bp.blockInclNat j) * (B_sub j)ᵀ +
+        (U_plus * bp.blockInclNat (j + 1)) * T_diag (j + 1) +
+        (U_plus * bp.blockInclNat (j + 2)) * B_sub (j + 1) :=
+    fun j hj => (hB_agree (j + 1) hj).trans (hrec_succ j hj)
+  -- Pick canonical unit vector `y` in the terminal block `k` and lift to `χ_fin`
+  have hwk : 0 < bp.width k := bp.width_pos k
+  let y : Fin (bp.width k) → ℝ := Pi.single ⟨0, hwk⟩ 1
+  have hy1 : y ⬝ᵥ y = 1 := by simp [y]
+  set χ_fin : Fin m × Fin N → ℝ := (U_plus * bp.blockInclNat k) *ᵥ y
+  have hpref_orth : (prefixIncl hM)ᵀ * bp.blockInclNat k = 0 := by
+    ext c d
+    simp only [Matrix.mul_apply, Matrix.transpose_apply, prefixIncl, BlockPartition.blockInclNat,
+      Matrix.of_apply, Matrix.zero_apply]
+    refine Finset.sum_eq_zero fun r _ => ?_
+    by_cases h1 : r.1 = c.1
+    · have hc := c.2
+      have h2 : c.1 ≠ bp.offset k + d.1 := by omega
+      simp [h1, h2]
+    · simp [h1]
+  have hUχ : Uᵀ *ᵥ χ_fin = 0 := by
+    dsimp only [U, χ_fin]
+    rw [Matrix.mulVec_mulVec, Matrix.transpose_mul, Matrix.mul_assoc,
+      ← Matrix.mul_assoc U_plusᵀ U_plus, hU_plus, Matrix.one_mul,
+      hpref_orth, Matrix.zero_mulVec]
+  have hχ_unit : χ_fin ⬝ᵥ χ_fin = 1 := by
+    dsimp only [χ_fin]
+    rw [dotProduct_mulVec_self, Matrix.transpose_mul, Matrix.mul_assoc,
+      ← Matrix.mul_assoc U_plusᵀ U_plus, hU_plus, Matrix.one_mul,
+      bp.blockInclNat_transpose_mul (by omega : k < m), Matrix.one_mulVec, hy1]
+  have hreach := theorem_block_lift_krylov_reach k hmk bp B_α U_plus T_diag B_sub B_pinv
+    hB_surj hrec_0' hrec_succ' k le_rfl y
+  obtain ⟨d₀, x₀, hx₀_ne⟩ :=
+    terminal_reach_implies_transfer B_α (U_plus * bp.blockInclNat 0) χ_fin hχ_unit hreach
+  have hx₀_nz : x₀ ≠ 0 := by intro h0; subst h0; simp at hx₀_ne
+  have hx₀_sq_pos : 0 < x₀ ⬝ᵥ x₀ := by
+    rw [dotProduct_self_eq_sum_sq]
+    have hnn : 0 ≤ ∑ i, x₀ i ^ 2 := Finset.sum_nonneg fun _ _ => sq_nonneg _
+    refine lt_of_le_of_ne hnn (Ne.symm fun h0 => hx₀_nz (funext fun i => ?_))
+    exact sq_eq_zero_iff.mp ((Finset.sum_eq_zero_iff_of_nonneg (fun j _ => sq_nonneg (x₀ j))).mp h0 i
+      (Finset.mem_univ i))
+  set r₀ : ℝ := Real.sqrt (x₀ ⬝ᵥ x₀)
+  have hr₀_pos : 0 < r₀ := Real.sqrt_pos.mpr hx₀_sq_pos
+  set x₁ : Fin (bp.width 0) → ℝ := r₀⁻¹ • x₀
+  have hx₁_unit : x₁ ⬝ᵥ x₁ = 1 := by
+    dsimp only [x₁]
+    rw [smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul]
+    have hsq : r₀ ^ 2 = x₀ ⬝ᵥ x₀ := Real.sq_sqrt hx₀_sq_pos.le
+    field_simp [hr₀_pos.ne']; linarith
+  set φ₁_fin : Fin m × Fin N → ℝ := (U_plus * bp.blockInclNat 0) *ᵥ x₁
+  have hescape : ∃ d₁ : ℕ, χ_fin ⬝ᵥ ((B_α ^ d₁) *ᵥ φ₁_fin) ≠ 0 := by
+    refine ⟨d₀, ?_⟩
+    have hscale : χ_fin ⬝ᵥ ((B_α ^ d₀) *ᵥ φ₁_fin) =
+        r₀⁻¹ * (χ_fin ⬝ᵥ ((B_α ^ d₀) *ᵥ ((U_plus * bp.blockInclNat 0) *ᵥ x₀))) := by
+      dsimp only [φ₁_fin, x₁]
+      rw [Matrix.mulVec_smul, Matrix.mulVec_smul, dotProduct_smul, smul_eq_mul]
+    rw [hscale]
+    exact mul_ne_zero (inv_pos.mpr hr₀_pos).ne' hx₀_ne
+  set c_α : ℝ := 1 - ‖E‖ ^ 2 / α ^ 2
+  have hc_α_pos : 0 < c_α := by
+    dsimp only [c_α]
+    rw [sub_pos, div_lt_one (sq_pos_of_pos hα_pos)]
+    exact pow_lt_pow_left₀ hα_gt (norm_nonneg E) two_ne_zero
+  have hω_exists : ∃ ω : ℝ, 0 < ω ∧
+      ((α_tail < α ∧ ω ^ 2 ≤ α * (α - α_tail) * c_α) ∨
+       (α_tail = α ∧ ∃ C_μ : Fin sd.s → ℝ, (∀ i, 0 ≤ C_μ i) ∧
+         (∀ σ : ℝ, σ ^ 2 = 1 → ∀ i : Fin sd.s,
+           Integrable (fun t : ℝ => (1 - σ * t)⁻¹) (μ i) ∧
+           ∫ t : ℝ, (1 - σ * t)⁻¹ ∂(μ i) ≤ C_μ i) ∧
+         ω ^ 2 * (∑ i : Fin sd.s, (ξ i) ^ 2 * C_μ i) ≤ α ^ 2 * c_α)) := by
+    rcases hwidth with hlt | ⟨heq, C_μ, hC_nn, hC_mom⟩
+    · refine ⟨Real.sqrt (α * (α - α_tail) * c_α),
+        Real.sqrt_pos.mpr (mul_pos (mul_pos hα_pos (sub_pos.mpr hlt)) hc_α_pos), Or.inl ⟨hlt, ?_⟩⟩
+      rw [Real.sq_sqrt (mul_nonneg (mul_nonneg hα_pos.le (sub_pos.mpr hlt).le) hc_α_pos.le)]
+    · set C_eff : ℝ := ∑ i : Fin sd.s, (ξ i) ^ 2 * C_μ i
+      have hC_eff_nn : 0 ≤ C_eff := Finset.sum_nonneg fun i _ => mul_nonneg (sq_nonneg _) (hC_nn i)
+      refine ⟨Real.sqrt (α ^ 2 * c_α / (C_eff + 1)),
+        Real.sqrt_pos.mpr (div_pos (mul_pos (sq_pos_of_pos hα_pos) hc_α_pos) (by linarith)),
+        Or.inr ⟨heq, C_μ, hC_nn, hC_mom, ?_⟩⟩
+      rw [Real.sq_sqrt (div_nonneg (mul_nonneg (sq_nonneg _) hc_α_pos.le) (by linarith))]
+      have hdenom_pos : 0 < C_eff + 1 := by linarith
+      have hle : α ^ 2 * c_α / (C_eff + 1) * C_eff ≤ α ^ 2 * c_α / (C_eff + 1) * (C_eff + 1) :=
+        mul_le_mul_of_nonneg_left (by linarith)
+          (div_nonneg (mul_nonneg (sq_nonneg α) hc_α_pos.le) hdenom_pos.le)
+      rwa [div_mul_cancel₀ _ hdenom_pos.ne'] at hle
+  obtain ⟨ω, hω_pos, hω_cond⟩ := hω_exists
+  obtain ⟨real, hA_sa, hB_herm, hΦ_eq, hD_eq, hspecℝ, hweyl, hfred,
+    hae_form, hν_vol, hν_mass, hnot_pp, hpolyℂ, hliℂ, hpolyℝ, hliℝ, hinfℝ⟩ :=
+    corollary_cont_spec_sheet_strict_alpha_complete hm hN hM sd hTk hGram hR α χ_fin φ₁_fin
+      μ hsupp u₀ hu₀_eig hu₀_norm ξ hξ hαt_pos hω_pos.ne' hac_ch hα_gt hUχ hχ_unit hescape hω_cond
+  have hu₁_eq : Φ_opt (matCLM (bp.blockInclNat 0) (WithLp.toLp 2 x₁)) =
+      sheetEmbed m N (WithLp.toLp 2 φ₁_fin) := by
+    dsimp only [Φ_opt, φ₁_fin]
+    rw [ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.comp_apply (matCLM U_plus),
+      matCLM_comp]
+    congr 1
+  have hu₁_norm : ‖Φ_opt (matCLM (bp.blockInclNat 0) (WithLp.toLp 2 x₁))‖ = 1 := by
+    rw [hu₁_eq, sheetEmbed_norm]
+    have hsq : ‖WithLp.toLp 2 φ₁_fin‖ ^ 2 = 1 := by
+      rw [norm_sq_eq_dotProduct]
+      dsimp only [φ₁_fin]
+      rw [dotProduct_mulVec_self, Matrix.transpose_mul, Matrix.mul_assoc,
+        ← Matrix.mul_assoc U_plusᵀ U_plus, hU_plus, Matrix.one_mul,
+        bp.blockInclNat_transpose_mul hm, Matrix.one_mulVec, hx₁_unit]
+    exact (sq_eq_sq₀ (norm_nonneg _) zero_le_one).mp (by simpa using hsq)
+  refine ⟨x₁, χ_fin, ω, real, hA_sa, hB_herm, hx₁_unit, hu₁_norm, hω_pos,
+    hΦ_eq, hD_eq, hspecℝ, hweyl, hfred, ?_⟩
+  rw [hu₁_eq]
+  exact ⟨hae_form, hν_vol, hν_mass, hnot_pp, hpolyℂ, hliℂ, hpolyℝ, hliℝ, hinfℝ⟩
+
+end TrajectoryAssemblyTheorems
 
 end
 
