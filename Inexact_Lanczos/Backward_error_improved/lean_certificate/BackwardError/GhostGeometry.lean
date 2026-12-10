@@ -1671,10 +1671,11 @@ satisfying `∀ ψ, ‖(R.op - λ_i I) (E_i_A ψ)‖ ≤ α * ‖E_i_A ψ‖`, w
 2. `‖(1 - E_i^{(0)}) ∘ E_i_A‖ ≤ 2 α / g_i`,
 3. `‖(1 - Π_i) ∘ D ∘ E_i_A‖ ≤ 2 α ‖D‖ / g_i`.
 
-*(Record note — see `BackwardError.lean`, "Remaining Formalization Gaps in Lean (Not Paper Errors)":
-constructing the concrete separated-band Borel/CFC spectral projection
-`E_i(A) = 1_{[λ_i - α, λ_i + α]}(A)` on `SheetSpace N` and formalizing the perturbed Taylor
-expansion `E_i(A) p(A) φ_1` are left for future Mathlib/Lean work.)* -/
+*(Note: the concrete separated-band spectral projection `E_i(R.op)` on `SheetSpace N` under
+`0 < α < g_i / 2`, the contraction bound `‖H_i‖ ≤ 1`, and the exact projected Taylor expansion
+`E_i(R.op) p(R.op) φ` are now formally proved in `BackwardError.BandProjector` via
+`band_projector_of_isolated_band`, `projected_taylor_identity`, and
+`theorem_remark_ghost_birth_complete`.)* -/
 theorem remark_ghost_birth {N M_k M : ℕ} {hM : M_k ≤ M}
     {A : Matrix (Fin N) (Fin N) ℝ} {sd : SpectralData A} (hs : 1 < sd.s) (i : Fin sd.s)
     {T_under : Matrix (Fin M) (Fin M_k) ℝ} {Q : Matrix (Fin N) (Fin M) ℝ} {α : ℝ}

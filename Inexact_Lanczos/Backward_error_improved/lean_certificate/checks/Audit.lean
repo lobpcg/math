@@ -92,7 +92,29 @@ run_cmd do
     `BackwardError.uncoupled_freeTail_spectrum_eq_Lambda,
     `BackwardError.legendre_endpoint_inverse_moment_eq,
     `BackwardError.legendre_endpoint_inverse_moment_diverges,
-    `BackwardError.legendre_full_width_obstruction
+    `BackwardError.legendre_full_width_obstruction,
+    `BackwardError.polynomial_taylor_shifted,
+    `BackwardError.projected_taylor_identity,
+    `BackwardError.band_projector_of_isolated_band,
+    `BackwardError.theorem_remark_ghost_birth_complete,
+    `BackwardError.remark_greenbaum_cluster_band_identification,
+    `BackwardError.weylEssSpec_subset_spectrum,
+    `BackwardError.weylEssSpec_add_finiteRank,
+    `BackwardError.weylEssSpec_add_rankTwo,
+    `BackwardError.weylEssSpec_eq_fredholmEssSpec,
+    `BackwardError.fredholmEssSpec_add_finiteRank,
+    `BackwardError.weylEssSpec_prodDiagCLM,
+    `BackwardError.weylEssSpec_prodDiagCLM_finite_left,
+    `BackwardError.weylEssSpec_piDiagCLM,
+    `BackwardError.sheet_coupled_essSpec_eq,
+    `BackwardError.mulAffineCLM_essSpec_eq,
+    `BackwardError.mulAffineCLM_spectrum_eq,
+    `BackwardError.mulCoordCLM_endpoint_inverse_moment,
+    `BackwardError.channelModel_essSpec_eq,
+    `BackwardError.channelModel_full_width_spectrum_eq,
+    `BackwardError.channelModel_coupled_admissible,
+    `BackwardError.channelModel_upperHalfPlane_resolvent,
+    `BackwardError.channelModel_transfer_finite_zeros
   ]
   for r in required do
     unless env.contains r do

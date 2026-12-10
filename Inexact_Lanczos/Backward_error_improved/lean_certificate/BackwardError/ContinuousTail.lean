@@ -40,13 +40,16 @@ Clusters* on the genuine infinite-dimensional Hilbert space `SheetSpace N = ℓ�
   Krylov orbit `{real.op^n φ}` is linearly independent (exact Lanczos never terminates).
 
 *(Record note — see `BackwardError.lean`, "Remaining Formalization Gaps in Lean (Not Paper Errors)":
-linking arbitrary prescribed atom-free probability measures `{dμ_i}` on `[-1, 1]` (which may include
-a singular-continuous component alongside a nonzero AC part `w_i(t) dt`) via `L²([-1, 1], dμ_i)` /
-Jacobi realizations to `C_eff = ∑ ξ_i² C_{μ_i}`, complexifying the upper-half-plane resolvent of
-`A_coup`, proving Weyl's essential-spectrum invariance `σ_ess(A_coup) = ⋃ (λ_i + α_tail supp μ_i)`
-for coupled finite-rank perturbations, establishing a.e. non-tangential Stieltjes boundary limits
-identifying the positive AC spectral density of `φ_1` for that same coupled operator, and deducing
-`φ_1 ∉ H_pp(A_coup)` from its Borel spectral measure remain for future Mathlib/Lean work.)*
+prescribed-measure `L²(ℝ, dμ_i; ℂ)` channel realizations for arbitrary atom-free probability
+measures `{dμ_i}` on `[-1, 1]` (permitting singular-continuous components), `C_eff = ∑ ξ_i² C_{μ_i}`,
+Weyl/Fredholm essential-spectrum invariance `σ_ess(A_coup) = ⋃ (λ_i + α_tail supp μ_i)`, coupled
+full-width spectral equality `σ(A_coup) = Λ_{α_opt}`, the upper-half-plane Sherman–Morrison
+resolvent formula on that same coupled operator `A_coup`, and minimal-escape transfer zero
+finiteness are now formally proved in `BackwardError.EssentialSpectrum` and
+`BackwardError.ChannelModel`. Only Stage 2's a.e. vertical real-part limit
+`lim_{y ↓ 0} Re M_tail(λ + i y)` on `{w̃ > 0}`, vertical imaginary-part density theorem, and
+Stieltjes inversion identifying `dν_{φ_1}^{ac}/dλ > 0` and `φ_1 ∉ H_pp(A_coup)` from its Borel
+spectral measure remain for future Mathlib/Lean work.)*
 -/
 
 @[expose] public section
