@@ -19,12 +19,13 @@ levels, and general nonincreasing spectral-mass profiles, alongside a sharp com-
 panion test combining exact coercivities across multiple spectral caps; on an
 explicit matrix, two spectral levels certify a strictly smaller bound on the
 Moore–Penrose inverse norm than every individual capped cubic, even with
-exact coercivity for each cap. Third, low spectral mass in the adjoint con-
-straint range yields a sharp dual negative-side bound that stays independent
-of the leading norm whenever that mass is positive. In a high-contrast singular
-mixed Darcy discretization, combined caps approach the full-operator ceiling
-on the positive side, while an exact stiff-inclusion witness proves fixed-mesh
-inverse-contrast decay of the negative edge governing the inverse norm.
+exact coercivity for each cap. Third, we derive a sharp negative endpoint and
+a separate lower estimate independent of the leading norm. The latter is pos-
+itive when the low spectral projection has positive infimum on unit vectors
+in the adjoint constraint range. In a high-contrast singular mixed Darcy dis-
+cretization, combined caps approach the full-operator ceiling on the positive
+side, while an exact stiff-inclusion witness proves fixed-mesh inverse-contrast
+decay of the negative edge, which eventually governs the inverse norm.
 1. Introduction
 Consider real Hilbert spaces H and V, a bounded self-adjoint nonnegative op-
 erator A ≥0 on H, and a bounded constraint operator B : H →V. Write R(T),
@@ -36,11 +37,12 @@ B(σ −f) = 0,
 together with the full self-adjoint block operator
 (1.2)
 K =
-[︃A
+[
+A
 B∗
 B
 0
-]︃
+]
 : H ⊕V −→H ⊕V
 equipped with the Hilbert product norm. When A becomes singular or exhibits
 extreme coefficient contrast, classical spectral enclosures for K can collapse toward
@@ -48,6 +50,7 @@ zero even while the normal solution of (1.1) stays uniformly stable.
 2020 Mathematics Subject Classification. Primary 65F15, 65F20; Secondary 47A10, 65N12.
 Key words and phrases. Degenerate saddle point problem, minimum gap, Friedrichs angle,
 inf–sup condition, Moore–Penrose inverse, spectral enclosure.
+©XXXX American Mathematical Society
 1
 
 
@@ -60,8 +63,8 @@ B =
 1
 √
 2
-[︁1
-−1]︁
+[1
+−1]
 ,
 0 < ε < 1.
 Here ∥Aε∥= 1, the smallest nonzero singular value of B is ∥B†∥−1 = 1, and the
@@ -69,70 +72,73 @@ smallest positive eigenvalue of Aε is ∥A†
 ε∥−1 = ε. As ε ↓0, the best guaranteed
 positive lower bound from ∥A†
 ε∥−1, ∥B†∥−1, and the angle between R(Aε) and
-N(B) equals ε. Yet every unit vector x ∈N(B) = span{(1, 1)T /
+N(B) for ε > 0 equals ε. Yet every unit vector x ∈N(B) = span{(1, 1)T /
 √
-2} places half its
-squared norm in the eigenspace of Aε at 1; its Rayleigh quotient (Aεx, x) = (1+ε)/2
-stays above 1/2, and separating the spectrum of Aε at the spectral cutoff t = 1
-certifies a positive distance from zero to the spectrum of K exceeding 2/5 uniformly
-down to ε = 0 (exact positive eigenvalue 0.4030 . . . at ε = 0). Conversely, adjoining
-a stiff block with ∥A∥≫1 forces global-norm positive bounds such as the Krendl–
-Simoncini–Zulehner cubic [11, Theorem 2] below b
-√︁
-α/∥A∥and classical negative
-bounds below b2/∥A∥, driving both to zero when b2α/∥A∥→0 and b2/∥A∥→0
-even while both true edges stay well away from zero.
+2}
+places half its squared norm in the eigenspace of Aε at 1; its Rayleigh quotient
+(Aεx, x) = (1 + ε)/2 stays above 1/2, and separating the spectrum of Aε at the
+spectral cutoff t = 1 certifies a positive distance from zero to the spectrum of K ex-
+ceeding 2/5 uniformly down to ε = 0 (exact positive eigenvalue 0.4030 . . . at ε = 0).
+Conversely, write b for the reduced constraint gap and α for the reduced primal
+coercivity, as in (2.2) and (2.1). The Krendl–Simoncini–Zulehner cubic [11, Theo-
+rem 2] gives a positive lower bound at most b
+p
+α/∥A∥, and the classical negative
+gap is at most b2/∥A∥. Both guarantees can vanish as ∥A∥grows, even with fixed
+positive b, α. Section 5 illustrates the effect of a stiff block.
 Two distinct geometric mechanisms govern the nonzero spectrum of (1.2). After
 factoring out the common primal kernel S = N(A) ∩N(B) and redundant multi-
 pliers N(B∗), the positive spectral edge depends on how much of every unit vector
 in the reduced constraint kernel lies in upper spectral subspaces of A. By contrast,
-the negative spectral edge remains separated from zero as ∥A∥→∞whenever
-unit vectors in R(B∗) retain a positive component in a low spectral subspace of A.
-Together, the positive and negative distances from zero bound ∥K†∥, controlling
-perturbation amplification of the normal solution of (1.1) in the product norm, and
-provide the signed spectral endpoints entering two-interval convergence estimates
-for Krylov solvers such as MINRES and GMRES.
+the negative spectral edge remains separated from zero as ∥A∥→∞if the reduced
+constraint gap stays bounded below by a positive constant and, for a fixed low
+cutoff, the projected norms of all unit vectors in R(B∗) have a common positive
+lower bound. Together, the positive and negative distances from zero bound ∥K†∥,
+controlling perturbation amplification of the normal solution of (1.1) in the product
+norm, and provide the signed spectral endpoints entering two-interval convergence
+estimates for Krylov solvers such as MINRES and GMRES.
 Mixed formulations and corresponding saddle point problems are governed by the
 Ladyzhenskaya–Babuˇska–Brezzi inf–sup condition and coercivity on N(B). Build-
 ing on an algebraic projector reduction and subspace-invariant solver for saddle
 point systems [8, Sections 2–3, Theorems 2.2–2.3 and 3.1–3.2], the degenerate limit
-was investigated in [10] in the Special Issue Honoring the 80th Birthday of Pro-
-fessor Ivo Babuˇska of Computer Methods in Applied Mechanics and Engineering.
-Motivated by composite materials with extreme coefficient contrast, where A ≥0
-becomes singular, constraints may be redundant, and even K acquires a nontrivial
-kernel, eliminating the multiplier showed that coercivity of the compressed pri-
-mal operator is governed by a minimum gap between R(A) and N(B). The 2026
-centenary of Professor Babuˇska’s birth motivates revisiting this operator-theoretic
-framework and unifying it with the matrix-spectral literature developed over the
-past two decades.
+was investigated in [10, Theorem 4.4 and Lemma 4.6] in the Special Issue Honor-
+ing the 80th Birthday of Professor Ivo Babuˇska of Computer Methods in Applied
+Mechanics and Engineering. Motivated by composite materials with extreme coef-
+ficient contrast, where A ≥0 becomes singular, constraints may be redundant, and
+even K acquires a nontrivial kernel, eliminating the multiplier showed that coer-
+civity of the compressed primal operator is governed by the minimum gap between
+the closed range R(A) and N(B)⊥. The 2026 centenary of Professor Babuˇska’s
+birth motivates revisiting this operator-theoretic framework and unifying it with
+the matrix-spectral literature developed over the past two decades.
 Work in the literature has followed two largely separate tracks. Extending [10],
-Arias, Corach, and Gonzalez [1] characterized compatibility for (1.1) and expressed
-the normal primal load response via the generalized Bott–Duffin inverse, with-
-out bounding the spectrum of (1.2). On the matrix-spectral side, beginning with
-Rusten and Winther [13] and continuing through Gould and Simoncini [5], Krendl,
-Simoncini, and Zulehner [11], Herzog and Mach [6], Ruiz, Sartenaer, and Tan-
-nier [12], Bradley and Greif [2, 3], and Kaur and Lui [7], authors derived eigenvalue
-bounds via cubics, nonnegative splittings, low-eigenspace angles, and block aug-
-mentations. Most of these assume finite dimension, nonsingular K, or full-rank
+Arias, Corach, and Gonzalez [1] characterized solvability of the projected primal
+equation associated with (1.1) and expressed the normal primal load response
+via the generalized Bott–Duffin inverse, without bounding the spectrum of (1.2).
+On the matrix-spectral side, beginning with Rusten and Winther [13] and con-
+tinuing through Gould and Simoncini [5], Krendl, Simoncini, and Zulehner [11],
+Herzog and Mach [6], Ruiz, Sartenaer, and Tannier [12], Bradley and Greif [2, 3],
+and Kaur and Lui [7], authors derived eigenvalue bounds via cubics, nonnegative
 
 
 TWO-SIDED SPECTRAL BOUNDS FOR SADDLE POINT PROBLEMS
 3
-B, and none combines singular leading blocks, redundant constraints, continuous
-spectrum, and extreme contrast between ∥A†∥−1 and ∥A∥.
+splittings, low-eigenspace angles, and block augmentations. Most of these assume
+finite dimension, nonsingular K, or full-rank B, and our interest here is in the com-
+bination of singular leading blocks, redundant constraints, continuous spectrum,
+and extreme contrast between ∥A†∥−1 and ∥A∥.
 The minimum-gap estimate for the compressed primal equation in [10, Theo-
 rem 4.4 and eq. (21)] motivates determining how far from zero the nonzero spectrum
 of (1.2) must lie given the reduced block gaps and the position of the constraint
 kernel relative to the spectrum of A. Section 2 removes the common kernel and
-summarizes the recurring notation in Table 1. Section 3 proves a Hilbert-space com-
-parison lemma extending [11, Theorem 2] (distinct from its inf–sup counterpart [11,
-Theorem 1]) and strictly dominating [5, Proposition 2.2] and [6, Theorem 3.4 and
-Remark 3.5(1)] on nonnegative leading blocks, yielding a sharp one-angle two-sided
-enclosure attained in five dimensions.
-Section 4 develops the positive-side the-
-ory: one scalar integral test from the spectral-mass profile, single and combined
-spectral caps, sharp two-level, multilevel, and general-profile endpoints without re-
-quiring closed R(A), and strict separation examples against individual caps and
+summarizes the recurring notation in Table 1. Section 3 proves a Hilbert-space
+comparison lemma extending [11, Theorem 2] (distinct from its inf–sup counter-
+part [11, Theorem 1]) and improving the bounds in [5, Proposition 2.2] for singular
+nonnegative leading blocks and in [6, Theorem 3.4 and Remark 3.5(1)] for the
+splittings considered there. This yields a sharp one-angle two-sided enclosure at-
+tained in five dimensions. Section 4 develops the positive-side theory through one
+scalar integral test from the spectral-mass profile, single and combined spectral
+caps, a sharp two-level endpoint, multilevel and general-profile endpoints that al-
+low nonclosed R(A), and strict separation examples against individual caps and
 Herzog–Mach splittings. Section 5 derives the dual negative-side threshold bound
 and illustrates two-sided contrast-uniformity on a continuous-spectrum Galerkin
 family. Section 6 proves perturbation stability for approximate spectral subspaces,
@@ -146,11 +152,11 @@ separation to ∥K†∥. On the singular two-dimensional mixed Darcy discretiza
 Section 8, the ordering between single caps and two levels reverses while combined
 caps approach the full-operator ceiling, iterative LOBPCG certification is evaluated
 in floating-point arithmetic, and an exact stiff-inclusion witness proves fixed-mesh
-inverse-contrast decay of the negative edge governing ∥K†
-h∥. Section 9 relates our
-full-operator bounds to subspace-invariant Krylov convergence and summarizes the
-hierarchy of estimates, and Appendix A compares the two-threshold bound with
-normalized eigenspace-angle bounds [12, Theorem 4.1].
+inverse-contrast decay of the negative edge that eventually governs ∥K†
+h∥. Section 9
+relates our full-operator bounds to subspace-invariant Krylov convergence and sum-
+marizes the hierarchy of estimates, and Appendix A compares the two-threshold
+bound with normalized eigenspace-angle bounds [12, Theorem 4.1].
 2. Degenerate saddle point operators, exact reduction, and
 notation
 We do not assume any operator range is closed unless stated explicitly.
@@ -168,18 +174,19 @@ S = N(A) ∩N,
 H0 = S⊥,
 V0 = N(B∗)⊥,
 N0 = N ∩H0 = N ⊖S.
-As in [10, eq. (14)], we write AN = QA|N for the compressed primal operator (de-
-noted K in [10]). Orthogonality and norms on H ⊕V always refer to the original
-Hilbert product norm ∥(x, y)∥= (∥x∥2
-H + ∥y∥2
-V)1/2, and we omit space subscripts
+As in [10, eq. (14)], we write AN = QA|N for the compressed primal operator
+(denoted K in [10, eq. (14)]). Orthogonality and norms on H ⊕V always refer
 
 
 4
 ANDREW V. KNYAZEV
-on inner products and norms when clear from context. For real spaces, the spec-
-trum spec(K) is defined via the canonical complexification; since K is self-adjoint,
-spec(K) ⊂R and every shift criterion below is unchanged by complexification.
+to the original Hilbert product norm ∥(x, y)∥= (∥x∥2
+H + ∥y∥2
+V)1/2, and we omit
+space subscripts on inner products and norms when clear from context. For real
+spaces, the spectrum spec(K) is defined via the canonical complexification; since
+K is self-adjoint, spec(K) ⊂R and every shift criterion below is unchanged by
+complexification.
 Before bounding the spectrum, we need an exact kernel reduction for the cou-
 pled operator K. For finite-dimensional systems with g = 0 and injective B∗, the
 projector reduction and kernel identity N(QA) ∩N = N(A) ∩N were given in [8,
@@ -221,18 +228,11 @@ Bf ∈V0, and orthogonality to N(K) uniquely characterizes the normal least-norm
 solution.
 □
 For the original system (1.1), the construction gives z = Pf, normal primary
-solution σ = Pf + ψ with ψ ∈N0 solving ANψ = Q(g −APf), and normal
-multiplier u ∈V0 solving B∗u = P(g−Aσ), recovering [8, eqs. (2.3)–(2.4) and (3.1)]
-(for g = 0) and [10, eqs. (6)–(9)].
+solution σ = Pf+ψ with ψ ∈N0 solving ANψ = Q(g−APf), and normal multiplier
+u ∈V0 solving B∗u = P(g −Aσ), recovering [8, eqs. (2.3)–(2.4) and (3.1)] (in finite
+dimensions with g = 0 and injective B∗) and [10, eqs. (6)–(9)].
 We now record the optimal block constants in the nontrivial regime A ̸= 0,
 B ̸= 0, N0 ̸= {0}. When R(B) is closed, the Moore–Penrose pseudoinverse B† is
-bounded and the reduced inf–sup constant is
-(2.2)
-b = ∥B†∥−1 =
-inf
-x∈P
-∥x∥=1
-∥Bx∥> 0.
 
 
 TWO-SIDED SPECTRAL BOUNDS FOR SADDLE POINT PROBLEMS
@@ -250,6 +250,8 @@ AN, α
 Compressed primal operator QA|N and coercivity (2.1) (§2)
 b, ∥A†∥−1, D, D
 Inf–sup gap (2.2), leading gap (2.3), closed R(A), and PD (§2)
+Et, Gt, νt
+Projections 1[t,∞)(A), 1[0,t](A) on H0; inf∥x∥=1,x∈P ∥Gtx∥(§4, §5)
 κ, κt, γ(u)
 Infima inf ∥Dx∥, inf ∥Etx∥on N0; profile γ(u) = κ2
 u (§2, §4)
@@ -259,16 +261,14 @@ d−, d−(t, νt)
 Classical negative gap (3.3) and dual threshold gap (5.2) (§3, §5)
 At, αt, ct
 Capped operator min(A, tI), cap coercivity (4.2), two-angle bound (4.12) (§4)
-Et, Gt, νt
-Projections 1[t,∞)(A), 1[0,t](A) on H0; inf∥x∥=1,x∈P ∥Gtx∥(§4, §5)
 rcap, qj, ℓcomb
 Best cap cubic (4.10), cap slopes (4.13), combined-cap endpoint (§4)
 Fµ, ℓt, ℓt1,...,tk , ℓγ
 Scalar resolvent (4.6) and sharp positive endpoints (§4)
-ˆ︁
+b
 E, ζ, e
-Approximate low-subspace projector, ∥ˆ︁
-E|N0∥, ∥ˆ︁
+Low projector approximation and bounds on ∥b
+E|N0∥, ∥b
 E −(I −Et)∥(§6)
 L, W
 Full-A positive ceiling (7.1) and polar isometry Bext = bW P (§7)
@@ -276,6 +276,13 @@ h, J, ε, δ±(J)
 Mesh size 1/N, stiff/soft resistances, signed Darcy edges (§5, §8)
 cp, χz(s)
 Cosine of [12, Theorem 4.1] and Appendix A cubic (App. A)
+bounded and the reduced inf–sup constant is
+(2.2)
+b = ∥B†∥−1 =
+inf
+x∈P
+∥x∥=1
+∥Bx∥> 0.
 Similarly, for bounded A ≥0 with A ̸= 0, closedness of R(A) is equivalent to
 boundedness of A†; its leading spectral gap (least positive spectral value of A) is
 (2.3)
@@ -303,21 +310,21 @@ By duality, ∥PN(A)|N0∥equals the cosine of the Friedrichs angle between N(A)
 N after removing S (zero if one reduced space vanishes), whose sine is κ.
 Whenever we work on the reduced operator K0, we keep the same symbols
 A, B, P, Q for their restrictions; on H0, Q = PN0, and the nonzero spectral values
-of A, B∗B, and K are unchanged. Proposition 2.1 and Lemma 3.1 below require
-only b > 0 and α > 0, without closedness of R(A). Table 1 collects the principal
-notation used throughout the paper.
+of A, B∗B, and K are unchanged. Neither Proposition 2.1 nor Lemma 3.1 below
+requires closedness of R(A). Table 1 collects the principal notation used throughout
+the paper.
 3. Comparison principle and one-angle bounds
 Fix b = ∥B†∥−1 > 0. For any t > 0 and 0 < c ≤t, let r(t, c) denote the unique
 root on (0, min(t, b)] of the monic cubic
 (3.1)
 pt,c(s) = s3 −ts2 −b2s + b2c.
-Existence and uniqueness on (0, min(t, b)] follow directly from pt,c(0) = b2c > 0,
-pt,c(t) = b2(c−t) ≤0, pt,c(b) = b2(c−t) ≤0, and the fact that p′
-t,c(s) = 3s2−2ts−b2
 
 
 6
 ANDREW V. KNYAZEV
+Existence and uniqueness on (0, min(t, b)] follow directly from pt,c(0) = b2c > 0,
+pt,c(t) = b2(c−t) ≤0, pt,c(b) = b2(c−t) ≤0, and the fact that p′
+t,c(s) = 3s2−2ts−b2
 is strictly negative on (0, min(t, b)).
 By compactness and uniqueness, r(t, c) is
 jointly continuous on {(t, c) : 0 < c ≤t}, strictly increases with c at fixed t, and
@@ -338,7 +345,7 @@ H0. Because A ≥C and B∗B ≥b2P, it suffices to verify uniform positivity of
 sC + b2P −s2I. For 0 < s < r(t, c), set ∆s = b2 −s2 > 0 and T = ∆sI + sC, so
 that sC + b2P −s2I = T −b2Q; factoring out T 1/2 on both sides reduces uniform
 positivity to b2∥QT −1|N0∥< 1, since ∥T −1/2Q∥2 = ∥QT −1Q∥.
-On [0, t], convexity of λ ↦→(∆s + sλ)−1 yields the chord inequality
+On [0, t], convexity of λ 7→(∆s + sλ)−1 yields the chord inequality
 (∆s + sλ)−1 ≤∆−1
 s
 −
@@ -361,9 +368,9 @@ singular A ≥0, full-row-rank B, and α > 0, let gGS be the monic cubic of Goul
 and Simoncini [5, Proposition 2.2], which also covers indefinite A. With smallest
 eigenvalue λmin(A) = 0, subtraction against (3.1) yields
 p∥A∥,α(s) −gGS(s) = s
-[︁
+[
 ∥A∥2 −(∥A∥−α)s
-]︁
+]
 > 0
 (0 < s ≤∥A∥).
 At s = r(∥A∥, α) we thus have gGS(s) < 0 while gGS(0) = b2α > 0, proving that the
@@ -382,9 +389,9 @@ gHM(s) = t2s2 + 2s3(c −s) + (s2 −b2)(c −s)2 = 0.
 Dividing (3.2) by (c−s)2 gives t2[s/(c−s)]2 +2s3/(c−s)+s2 = b2, whose left-hand
 side increases strictly from 0 to ∞on (0, c) and forces s < b. Rearranging (3.2)
 yields
-(c −s) pt,c(s) = s2[︁
+(c −s) pt,c(s) = s2[
 t(t −c) + c2 + s(c −s) + s(t −s)
-]︁
+]
 > 0.
 Since s < min(t, b), the cubic sign test yields s < r(t, c) strictly for all 0 < c ≤t,
 b > 0. With zero penalty, the 3 × 3 witness in Theorem 3.2 below (with leading
@@ -410,12 +417,11 @@ B ̸= 0 have closed ranges with N0 ̸= {0}, b = ∥B†∥−1 > 0, ∥A†∥�
 as in (2.2)–(2.4). Set
 (3.3)
 r = r
-(︁
-∥A†∥−1, ∥A†∥−1κ2)︁
+(∥A†∥−1, ∥A†∥−1κ2)
 ,
 d−=
 2b2
-√︁
+p
 ∥A∥2 + 4b2 + ∥A∥
 .
 Then
@@ -451,7 +457,7 @@ and B1 = b(
 κ, realizing (2.4), and expanding det(sI −K1) reproduces the cubic (3.1) with root
 r. Next adjoin an independent scalar saddle pair (∥A∥, b) on R ⊕R; its eigenvalues
 are −d−and (∥A∥+
-√︁
+p
 ∥A∥2 + 4b2)/2 > ∥A∥≥r, and its primal direction belongs
 to neither N(A) nor N(B), leaving ∥A†∥−1, b, and κ unchanged while setting the
 leading norm to ∥A∥. By (3.4), no eigenvalue can lie closer to zero on either side.
@@ -460,8 +466,7 @@ full matrix with the same reduced constants and nonzero spectrum.
 □
 For compatible original data (g ⊥S), Theorem 3.2 yields
 ∥(σ, u)normal∥≤∥K†∥
-(︁
-∥g∥2 + ∥Bf∥2)︁1/2,
+(∥g∥2 + ∥Bf∥2)1/2,
 sharp in the norm of (g, Bf). At κ = 1 the positive endpoint is min(∥A†∥−1, b),
 while at fixed positive ∥A†∥−1 and b, (3.1) gives r/(∥A†∥−1κ2) →1 as κ ↓0, so
 small-angle loss on the positive side is quadratic in κ. In the exceptional cases: if
@@ -479,34 +484,34 @@ every subspace L′ ⊆D with dim L′ = dim N, orthogonality gives PDNx = Dx an
 ∥PL′x∥≤∥Dx∥. Because PL′|N and PN|L′ are adjoints between equal-dimensional
 spaces, they share the same least singular value, so L = DN maximizes that
 smallest-angle sine over all dim N-dimensional subspaces of D and attains κ, while
-not necessarily optimizing all factors of an arbitrary splitting.
-Substituting A1
-into [2, Theorem 11] (equivalently, applying Kaur and Lui [7, Theorem 3.1] to
-A + βB∗B inside [2, Theorem 4]) yields the augmentation bound
+not necessarily optimizing all factors of an arbitrary splitting. For related bounds on
+nonsingular sums and weighted augmentations, see Kaur and Lui [7, Theorem 3.1]
+and Bradley and Greif [2, Theorem 4], respectively. Substitution of A1 into [2,
+Theorem 11] gives
 min
-{︁
+{
 ∥A†∥−1δ, b
 √
 δ
-}︁
+}
 ,
 δ = 1 −
-√︁
+p
 1 −κ2.
-Evaluating this estimate on the 3×3 extremizer of Theorem 3.2 shows that r in (3.3)
-dominates this bound, with strict improvement on the matrix of Section 4.3, where
-min{δ,
+Evaluating this estimate on the 3 × 3 extremizer of Theorem 3.2 shows that r
+in (3.3) dominates this bound, with strict improvement on the matrix of Section 4.3,
+where min{δ,
 √
-δ} = 1−1/
+δ} = 1 −1/
 √
-3 lies below 1/2 while r > 1/2. Meanwhile, [7, Corollary 3.12]
-targets the smallest singular value (combining both signs) and [3, Theorem 3.4]
-clusters eigenvalues of an ideally preconditioned pencil.
+3 lies below 1/2 while r > 1/2. For invertible A, [7,
+Corollary 3.12] targets the smallest singular value (combining both signs) and [3,
+Theorem 3.4] clusters eigenvalues of an ideally preconditioned pencil.
 4. Positive spectral edge from caps and thresholds
 Work on the reduced spaces of Proposition 2.1, with A ≥0 bounded, ∥A∥> 0,
 b = ∥B†∥−1 > 0, and N0 ̸= {0}. For 0 < t ≤∥A∥, introduce the capped operator
 At = min(A, tI) by spectral calculus, corresponding to the eigenvalue function
-λ ↦→min(λ, t); it serves as a lower comparison for the original operator in the
+λ 7→min(λ, t); it serves as a lower comparison for the original operator in the
 original product norm. In (1.3), capping at t = 1 retains energy on every constraint-
 kernel vector even as the smallest leading eigenvalue ε ↓0.
 
@@ -550,20 +555,20 @@ b2∆s
 (∆s + su)2 .
 A sufficient condition for (0, s] ∩spec(K) = ∅is
 (4.4)
-∫︂∥A∥
+Z ∥A∥
 0
 ϕ′
 s(u) γ(u) du > s.
 Theorem 4.7 proves that (4.4) is sharp for every admissible left-continuous profile γ,
 not only for finite step functions. To see why (4.4) holds, write ϕs(λ) =
-∫︁λ
+R λ
 0 ϕ′
 s(u) du.
 Integrating against the spectral measure of a unit vector x ∈N0 and applying
 Tonelli’s theorem (as u = λ has measure zero) gives
 (4.5)
 (ϕs(A)x, x) =
-∫︂∥A∥
+Z ∥A∥
 0
 ϕ′
 s(u)∥Eux∥2 du.
@@ -579,41 +584,40 @@ on (0, Λ]) the unique Borel probability measure µ on [0, Λ] with closed upper
 µ([u, Λ]) = γ(u) for u ∈(0, Λ] (having atom 1 −γ(0+) at 0) and defining
 (4.6)
 Fµ(s) =
-∫︂
+Z
 [0,Λ]
 b2
 b2 −s2 + sλ dµ(λ),
 0 ≤s < b.
-Each positive integrand is strictly convex on [0, b): for ξ(s) = b2 + sλ −s2 > 0, its
-second derivative (1/ξ)′′ equals 2[(λ −2s)2 + ξ]/ξ3 > 0. Moreover, Fµ(0) = 1 and
-F ′
+Each integrand b2/ξ(s) is strictly convex on [0, b), since for ξ(s) = b2 + sλ −s2 > 0
+the second derivative (1/ξ)′′ equals 2[(λ −2s)2 + ξ]/ξ3 > 0. Moreover, Fµ(0) = 1
+and F ′
 µ(0) = −
-∫︁
-[0,Λ] λ dµ/b2 < 0 (differentiation under the integral sign is justified on
-compact subintervals since λ ∈[0, Λ]). Hence Fµ(s) = 1 has at most one solution
+R
+[0,Λ] λ dµ/b2 < 0 (differentiation under the integral sign is justified
+on compact subintervals since λ ∈[0, Λ]). Hence Fµ(s) = 1 has at most one solution
 in (0, b); define ℓγ to be that unique positive root if it exists and ℓγ = b otherwise,
 
 
 10
 ANDREW V. KNYAZEV
 so Fµ(s) < 1 on (0, ℓγ). Writing Iγ(s) =
-∫︁Λ
+R Λ
 0 ϕ′
 s(u) γ(u) du, Tonelli’s theorem gives
 Iγ(s) =
-∫︁
+R
 [0,Λ] ϕs(λ) dµ(λ), and direct algebra yields
 (4.7)
 Fµ(s) −1 =
 s
-(︁
-s −Iγ(s)
-)︁
+(s −Iγ(s)
+)
 b2 −s2
 .
 Since γ(u) = 0 for u > ∥A∥, any operator with ∥A∥≤Λ and γ ≥γ forces γ(u) = 0
 for u > ∥A∥; thus Fµ(s) < 1 on (0, ℓγ) implies Iγ(s) =
-∫︁∥A∥
+R ∥A∥
 0
 ϕ′
 s(u) γ(u) du > s,
@@ -621,17 +625,17 @@ and (4.4) excludes the entire interval (0, ℓγ) from spec(K).
 The spectral cap measures a different quantity.
 For 0 < t ≤∥A∥, writing
 min(λ, t) =
-∫︁t
+R t
 0 1[u,∞)(λ) du and integrating against the spectral measure gives
 (4.8) At = tEt + A(I −Et),
 αt =
 inf
 x∈N0
 ∥x∥=1
-∫︂t
+Z t
 0
 ∥Eux∥2 du ≥
-∫︂t
+Z t
 0
 γ(u) du ≥tκ2
 t.
@@ -646,13 +650,13 @@ j on (tj−1, tj] (vanishing above tk),
 for which (4.4) becomes
 (4.9)
 k
-∑︂
+X
 j=1
 κ2
 j
-[︁
+[
 ϕs(tj) −ϕs(tj−1)
-]︁
+]
 > s.
 For one step this reduces to s3 −t1s2 −b2s + b2t1κ2
 1 > 0 up to its first positive
@@ -684,11 +688,11 @@ and the left-hand side of (4.11) is concave in t.
 TWO-SIDED SPECTRAL BOUNDS FOR SADDLE POINT PROBLEMS
 11
 Proof. Since 0 ≤At ≤A and At ≤tI, Lemma 3.1 yields (0, r(t, αt))∩spec(K) = ∅.
-Both t ↦→At and t ↦→αt are 1-Lipschitz by functional calculus and (4.2), so (4.10) is
+Both t 7→At and t 7→αt are 1-Lipschitz by functional calculus and (4.2), so (4.10) is
 attained. The endpoint values follow from A∥A∥= A and A∥A†∥−1 = ∥A†∥−1D. For
 s ≤t and s < b, rearranging pt,αt(s) ≥0 produces (4.11), and monotonicity of pt,αt
 on (0, min(t, b)] gives the equivalence. Each Rayleigh quotient (Atx, x) integrates
-the concave function t ↦→min(λ, t) against a positive spectral measure, and taking
+the concave function t 7→min(λ, t) against a positive spectral measure, and taking
 the infimum preserves concavity.
 □
 Because spec(A) misses (0, ∥A†∥−1), comparing scalar functions on {0} and
@@ -696,20 +700,20 @@ Because spec(A) misses (0, ∥A†∥−1), comparing scalar functions on {0} an
 (4.12) At ≥∥A†∥−1D + (t −∥A†∥−1)Et,
 αt ≥ct := ∥A†∥−1κ2 + (t −∥A†∥−1)κ2
 t,
-so Lemma 3.1 certifies the positive spectral lower bound r(t, ct) using only ∥A†∥−1,
-t, κ, and κt (via (4.1)).
+so Lemma 3.1 certifies the positive spectral lower bound r(t, ct) using only b,
+∥A†∥−1, t, κ, and κt (via (4.1)).
 While Theorem 4.1 optimizes over the family of individual capped cubics, sam-
-pling αt at several thresholds 0 = t0 < t1 < · · · < tk ≤∥A∥supports a sharper
-combined test using the same data. Setting a0 = 0, given cap lower bounds aj ≤αtj
+pling αt at several thresholds 0 = t0 < t1 < · · · < tk ≤∥A∥supports a com-
+bined test using the same data. Setting a0 = 0, given cap lower bounds aj ≤αtj
 (1 ≤j ≤k), define the finite slopes and positive secant-difference weights
 (4.13)
 qj = aj −aj−1
 tj −tj−1
 ,
 θj =
-⎧
-⎨
-⎩
+
+
+
 ϕs(tj)−ϕs(tj−1)
 tj−tj−1
 −ϕs(tj+1)−ϕs(tj)
@@ -727,15 +731,15 @@ N0 ̸= {0}, A ≥0 is bounded, and 0 = t0 < t1 < · · · < tk ≤∥A∥. (i) F
 real lower bounds aj ≤αtj (1 ≤j ≤k, a0 = 0), if 0 < s < b satisfies
 (4.14)
 k
-∑︂
+X
 j=1
 qj
-[︁
+[
 ϕs(tj) −ϕs(tj−1)
-]︁
+]
 =
 k
-∑︂
+X
 j=1
 θjaj > s,
 then (0, s] ∩spec(K) = ∅. (ii) When the exact cap coercivities aj = αtj are pre-
@@ -746,46 +750,46 @@ satisfying (0, ℓcomb) ∩spec(K) = ∅and ℓcomb ≥max1≤j≤k r(tj, aj). O
 with 0 ≤A ≤tkI (in particular when tk = ∥A∥), ∥B†∥−1 = b, and αtj = aj, ℓcomb
 is attained by the (k+1)-primal, k-multiplier matrix with A = diag(0, t1, . . . , tk),
 v = (√1 −q1, √q1 −q2, . . . , √qk)T , and B = bPv⊥.
-Proof. For (i), the function ψs(λ) = ∑︁k
+Proof. For (i), the function ψs(λ) = Pk
 j=1 θj min(λ, tj) is continuous and piecewise
-linear on [0, ∞), vanishes at 0, has slope ∑︁k
+linear on [0, ∞), vanishes at 0, has slope Pk
 i=j θi = (ϕs(tj) −ϕs(tj−1))/(tj −tj−1)
 on [tj−1, tj], agrees with ϕs at each node tj, and stays constant at ϕs(tk) for λ ≥tk.
 Since ϕs is increasing and concave on [0, ∞), ψs(λ) ≤ϕs(λ) for all λ ≥0, giving
-the operator inequality ϕs(A) ≥∑︁k
+the operator inequality ϕs(A) ≥Pk
 j=1 θjAtj on H0. Taking the quadratic form at
 any unit x ∈N0 and using θj > 0 and summation by parts yields
 (ϕs(A)x, x) ≥
 k
-∑︂
+X
 j=1
 θjαtj ≥
 k
-∑︂
+X
 j=1
 θjaj =
 k
-∑︂
+X
 j=1
 qj
-[︁
+[
 ϕs(tj) −ϕs(tj−1)
-]︁
+]
 > s.
 
 
 12
 ANDREW V. KNYAZEV
 The Schur-complement factorization after (4.5) thus excludes (0, s] from spec(K).
-For (ii), concavity of t ↦→αt on (0, ∞) together with 0 ≤αt ≤t yields
+For (ii), concavity of t 7→αt on (0, ∞) together with 0 ≤αt ≤t yields
 1 ≥q1 ≥· · · ≥qk ≥0, so µcomb is a probability measure with positive mass
-above 0 (since ak = ∑︁k
+above 0 (since ak = Pk
 j=1 qj(tj −tj−1) > 0 implies q1 > 0). By (4.7), Fµcomb(s) < 1
 is equivalent to (4.14), so (i) excludes (0, ℓcomb). On the stated matrix, the unit
 vector v spans N0 (as q1 > 0 rules out v ∈N(A)), its exact capped energy at
-tm equals ∑︁k
+tm equals Pk
 i=0 v2
-i min(ti, tm), which sums by parts to ∑︁m
+i min(ti, tm), which sums by parts to Pm
 j=1 qj(tj −tj−1) = am
 for 1 ≤m ≤k, and the rank-one Schur determinant matches 1 −Fµcomb(s) (with
 the zero-level coordinate supplying the fallback eigenvalue b when q1 = 1 and no
@@ -802,22 +806,24 @@ q1 = 1/2 > 0 = κ2
 projector at t = 1 gives κ1 = 1 and the exact positive edge r(1, 1) = 1. Proposi-
 tion 4.2 operates directly on the integrated cap values rather than through (4.4).
 When cap values are uncertain, one substitutes rigorous lower bounds aj ≤αtj into
-the nonnegative combination ∑︁k
+the nonnegative combination Pk
 j=1 θjaj > s without requiring monotone slopes.
-Passing to the entire cap curve a(t) = αt on [0, ∥A∥] uses its nonincreasing left-
-continuous left derivative q(t) = a′
-−(t) ∈[0, 1], which satisfies αt =
-∫︁t
-0 q(u) du. The
-representation ϕs(λ) = ϕ′
-s(∥A∥)λ+
-∫︁∥A∥
+For the entire cap curve we use the operator class of Theorem 4.7, allowing nonclosed
+leading range for the realizing operator. Passing to the curve a(t) = αt on [0, ∥A∥]
+uses its nonincreasing left-continuous left derivative q(t) = a′
+−(t) ∈[0, 1], which sat-
+isfies αt =
+R t
+0 q(u) du. The identity ϕs(λ) = ϕ′
+s(∥A∥)λ +
+R ∥A∥
 0
 [−ϕ′′
-s(t)] min(λ, t) dt and Theorem 4.7 then
-yield the sharp full-curve endpoint, which dominates the exact-profile endpoint ℓγ
-because αt ≥
-∫︁t
+s(t)] min(λ, t) dt
+gives the test from the integrated data. The multiplication model of Theorem 4.7
+with upper tails q realizes the prescribed cap curve by (4.8), giving the sharp full-
+curve endpoint, which dominates ℓγ by αt ≥
+R t
 0 γ(u) du in (4.8).
 4.2. The sharp two-threshold positive endpoint. Specializing (4.6) to two
 levels 0 < ∥A†∥−1 < t ≤∥A∥with b > 0, 0 < κ ≤1, and 0 ≤κt ≤κ assigns weights
@@ -842,10 +848,9 @@ Theorem 4.3 (Sharp two-threshold positive endpoint). Under these assumptions,
 (4.17)
 (0, ℓt) ∩spec(K) = ∅,
 ℓt ≥max
-{︁
+{
 r(t, ct), r
-(︁
-∥A†∥−1, ∥A†∥−1κ2)︁}︁
+(∥A†∥−1, ∥A†∥−1κ2)}
 .
 For every admissible tuple (∥A†∥−1, t, b, κ, κt), ℓt is attained as the least positive
 eigenvalue of a saddle matrix with three primal and two multiplier coordinates. It
@@ -854,12 +859,12 @@ remains optimal when ∥A∥≥t is also prescribed, when the sharp negative end
 be singular.
 Proof. Because Ft is the discrete case (4.6) of the two-step profile, exclusion of
 (0, ℓt) follows directly from (4.7) and (4.4).
-For attainment, set H = R3, A = diag(0, ∥A†∥−1, t), v = (√w0, √w1, √w2)T ,
-and B = bPv⊥: R3 →v⊥∼= R2. Because w1 +w2 = κ2 > 0, the unit vector v spans
 
 
 TWO-SIDED SPECTRAL BOUNDS FOR SADDLE POINT PROBLEMS
 13
+For attainment, set H = R3, A = diag(0, ∥A†∥−1, t), v = (√w0, √w1, √w2)T ,
+and B = bPv⊥: R3 →v⊥∼= R2. Because w1 +w2 = κ2 > 0, the unit vector v spans
 N = N0, realizing ∥Dv∥= κ and ∥Etv∥= κt identically. For 0 < s < b, the Schur
 complement sA + b2Pv⊥−s2I = ((b2 −s2)I + sA) −b2vvT is singular if and only if
 b2(((b2 −s2)I +sA)−1v, v) = Ft(s) = 1. If no root exists in (0, b), then w0 = 0 (oth-
@@ -878,10 +883,9 @@ t , d−1
 −} gives a sharp bound on ∥K†∥over operators consistent
 with the prescribed two-threshold and block data (when the two levels coincide at
 t = ∥A†∥−1, we take the one-level value r(∥A†∥−1, ∥A†∥−1κ2)). The same three-
-level witness attains the primal coercivity bound of [10, Theorems 4.2–4.4] and
-the load-response bound (4.19) below for changes in the load in the generalized
-Bott–Duffin representation of Arias, Corach, and Gonzalez [1, Theorem 4.5 and
-Proposition 4.8].
+level witness attains the first inequality in (4.18) for the coercivity reciprocal of [10,
+eq. (16)] and the fixed-constraint load bound (4.19) in the generalized Bott–Duffin
+representation of Arias, Corach, and Gonzalez [1, Theorem 4.5 and Proposition 4.8].
 Corollary 4.4 (Primal and load-response stability). Under the hypotheses of Theo-
 rem 4.3, the optimal coercivity reciprocal ρ = α−1 in [10, Theorems 4.2–4.4] satisfies
 (4.18)
@@ -911,8 +915,10 @@ Proof. Since A ≥At, (4.12) yields α ≥αt ≥ct ≥∥A†∥−1κ2, giving
 (via [10, eq. (17)]) the primary norm estimate. By Proposition 2.1, subtracting
 two solutions with the same f yields AN|N0∆σ = PN0∆g, whose inverse has norm
 α−1 ≤c−1
-t . On the three-level extremizer of Theorem 4.3, (Av, v) = ct with v ∈N0
-unit, so α = ct and ∆g = v attains (4.18) and (4.19).
+t .
+On the three-level extremizer of Theorem 4.3, (Av, v) = ct with
+v ∈N0 unit, so α = ct gives equality in the first inequality of (4.18), and ∆g = v
+attains (4.19).
 □
 4.3. Strict separation from individual caps and non-cap comparison. The
 following exact rational examples show that Theorem 4.3 can strictly improve on
@@ -920,16 +926,16 @@ the optimal spectral cap rcap of Theorem 4.1 (and hence on [11, Theorem 2] and [
 Proposition 2.2]), as well as on every admissible penalty-free splitting of [6, The-
 orem 3.4 and Remark 3.5(1)], first for the positive spectral edge and then, by
 rescaling B, for the full pseudoinverse norm ∥K†∥.
+
+
+14
+ANDREW V. KNYAZEV
 First set A = diag(0, 1, 4), v = (1, 1, 1)T /
 √
 3, and B = Pv⊥: R3 →v⊥.
 Here N0 = span{v}, b = ∥A†∥−1 = 1, ∥A∥= 4, κ2 = 2/3, κ2
 4 = 1/3, and for
 every cap threshold u ∈[1, 4] the exact capped coercivity is αu = (1 + u)/3. (In
-
-
-14
-ANDREW V. KNYAZEV
 Corollary 4.4, the one-angle load sensitivity is 3/2, whereas the two-threshold sen-
 sitivity 3/5 is exact.) Direct rational evaluation at s = 3/5 gives
 pu,αu(3/5) = −19
@@ -941,11 +947,11 @@ capped-cubic family satisfies rcap < 3/5. By contrast, the two-threshold weights
 t = 4 are w0 = w1 = w2 = 1/3, giving
 F4(3/5) = 1
 3
-(︃25
+(25
 16 + 25
 31 + 25
 76
-)︃
+)
 = 8475
 9424 < 1,
 so ℓ4 > 3/5. Because this matrix is the extremizer of Theorem 4.3, ℓ4 is both the
@@ -984,10 +990,10 @@ d−=
 max
 1≤u≤4 pu,αu(4/3) = max
 1≤u≤4
-(︁20
+( 20
 9 u −260
 27
-)︁
+)
 = −20
 27 < 0,
 F4(4/3) = 20817
@@ -1006,15 +1012,15 @@ than against combined uses of multiple cap values.
 Non-cap comparison operators and Herzog–Mach splittings. Because the
 Loewner order is not a lattice, an admissible comparison operator 0 ≤C ≤A
 with C ≤tI need not satisfy C ≤At = min(A, tI), so separation from [6,
+
+
+TWO-SIDED SPECTRAL BOUNDS FOR SADDLE POINT PROBLEMS
+15
 Theorem 3.4 and Remark 3.5(1)] does not follow from rcap alone.
 Neverthe-
 less, every admissible splitting 0 ≤C ≤A with C ≤tI on A = diag(0, 1, 4)
 obeys 0 < c = (Cv, v) ≤min(t, 5/3) and t ≥c. By the strict monotonicity of
 gHM(s)/(c −s)2 + b2 established after (3.2), the unique root sHM ∈(0, min(c, b))
-
-
-TWO-SIDED SPECTRAL BOUNDS FOR SADDLE POINT PROBLEMS
-15
 satisfies sHM < s0 whenever c ≤s0 or gHM(s0) > 0. For s0 < c ≤5/3, replacing t2
 by c2 and writing x = c −s0 yields concave quadratics that remain strictly positive
 on (0, 5/3 −s0]: at b = 1 and s0 = 3/5, gHM(3/5) ≥−7
@@ -1032,21 +1038,21 @@ By contrast, Lemma 3.1 applied to a non-cap comparison operator C can strictly
 beat every spectral cap. On A = diag(0, 1, 4), consider the rational matrix
 C = diag(0, C0),
 C0 =
-[︃1/2
+[1/2
 3/4
 3/4
 11/4
-]︃
+]
 .
 Completing the square on the 2 × 2 block shows directly that 0 ≤C ≤A and
 C ≤3I, yet (Cv, v) = 19/12 > 4/3 = α3, so C ̸≤A3. Evaluating the cubic (3.1) at
 t = 3 and c = 19/12 gives
 p3,19/12(3/5)
-⃓⃓
+||
 b=1 = 179
 1500 > 0,
 p3,19/12(4/3)
-⃓⃓
+||
 b2=12 = 1
 27 > 0.
 By Lemma 3.1, r(3, 19/12) exceeds 3/5 > rcap at b = 1 and exceeds 4/3 > rcap
@@ -1071,7 +1077,7 @@ and the discrete case of (4.6),
 (4.22)
 Ft1,...,tk(s) =
 k
-∑︂
+X
 j=0
 b2wj
 b2 + stj −s2 ,
@@ -1086,22 +1092,22 @@ multiplier saddle matrix with
 A = diag(0, t1, . . . , tk),
 v = (√w0, . . . , √wk)T ,
 B = bPv⊥.
-Proof. Applying (4.7) to µ = ∑︁k
-j=0 wjδtj excludes (0, ℓt1,...,tk) from spec(K). On
-this witness, ∑︁k
-j=0 wj = 1 and ∑︁k
-i=j wi = κ2
-j for 1 ≤j ≤k, while ∑︁k
-j=1 wj = κ2
-1 > 0
 
 
 16
 ANDREW V. KNYAZEV
+Proof. Applying (4.7) to µ = Pk
+j=0 wjδtj excludes (0, ℓt1,...,tk) from spec(K). On
+this witness, Pk
+j=0 wj = 1 and Pk
+i=j wi = κ2
+j for 1 ≤j ≤k, while Pk
+j=1 wj = κ2
+1 > 0
 ensures N = N0 = span{v}. For 0 < s < b, the Schur complement is singular pre-
-cisely when Ft1,...,tk(s) = 1, which equals b2(((b2 −s2)I + sA)−1v, v); if no root lies
-in (0, b), then w0 = 0 and the first coordinate pairs with its multiplier to produce
-eigenvalues ±b.
+cisely when Ft1,...,tk(s) = b2(((b2 −s2)I + sA)−1v, v) = 1; if no root lies in (0, b),
+then w0 = 0 and the first coordinate pairs with its multiplier to produce eigenvalues
+±b.
 □
 Theorem 4.5 unifies the positive bounds of Theorem 3.2 (k = 1, t1 = ∥A†∥−1)
 and Theorem 4.3 (k = 2). For k = 1 with arbitrary t > 0, it also characterizes α > 0
@@ -1151,26 +1157,26 @@ T −1v ̸= 0 satisfies (T −b2vv∗)(T −1v) = (1 −Fµ(s))v = 0, giving an 
 ℓγ. Adjoining an independent scalar saddle pair (0, b) preserves N0 = span{v} and
 γ = γ, guarantees ∥B†∥−1 = b even if dim L2(µ) = 1, and supplies the eigenvalue b
 whenever no interior root exists. If ∥A∥= Λ is also prescribed, adjoining a second
+
+
+TWO-SIDED SPECTRAL BOUNDS FOR SADDLE POINT PROBLEMS
+17
 scalar saddle pair (Λ, b) attains ∥A∥= Λ, and its sole added positive eigenvalue is
 (Λ +
 √
 Λ2 + 4b2)/2 > b ≥ℓγ.
 □
-
-
-TWO-SIDED SPECTRAL BOUNDS FOR SADDLE POINT PROBLEMS
-17
 As a non-step example, take the linear profile γ(u) = 1 −u/Λ on (0, Λ]. Its
 extremal measure is the uniform distribution µ = Λ−1 dλ on [0, Λ], for which (4.6)
 evaluates in closed form to
 (4.23)
 Fµ(s) = b2
 sΛ log
-(︃
+(
 1 +
 sΛ
 b2 −s2
-)︃
+)
 ,
 0 < s < b.
 Although µ has no atom at 0, the logarithm diverges as s ↑b, so Fµ(s) = 1 always
@@ -1183,13 +1189,14 @@ whereas es0 > 1 + s0 + s2
 0/2 = 3/2 yields Fµ(s0) = log(3/2)/s0 < 1 and hence
 ℓγ > s0 (ℓγ ≈0.4617).
 5. Negative spectral edge and high-contrast Galerkin model
-While ℓt1,...,tk and ℓγ do not depend on ∥A∥, the classical negative endpoint d−
-of Rusten and Winther [13, Lemma 2.1] in (3.3) decays as b2/∥A∥. On the negative
-side, the Schur complement sI−B(A+sI)−1B∗acts on the reduced multiplier space
-V0, and its quadratic form evaluates (A+sI)−1 on vectors B∗y ∈P = R(B∗) = N⊥
-rather than on N0: if unit vectors in P retain a positive norm fraction in a low
-spectral subspace of A, the negative spectral gap stays bounded away from zero as
-∥A∥→∞.
+For fixed threshold or profile data and fixed b, the positive estimates ℓt1,...,tk
+and ℓγ require no further norm information.
+In contrast, the classical negative
+endpoint d−of Rusten and Winther [13, Lemma 2.1] in (3.3) is at most b2/∥A∥.
+On the negative side, the Schur complement sI −B(A + sI)−1B∗acts on the
+reduced multiplier space V0, and its quadratic form evaluates (A+sI)−1 on vectors
+B∗y ∈P = R(B∗) = N⊥rather than on N0. The uniformity conditions for the
+low spectral projection appear in Table 4.
 For any threshold 0 ≤t ≤∥A∥, let Gt = 1[0,t](A)|H0 be the orthogonal spectral
 projection of A|H0 onto [0, t]; algebraically, R(Gt) is the maximal closed A-invariant
 subspace of H0 on which (Ax, x) ≤t∥x∥2 (equivalently, the upper spectral cutoff
@@ -1205,73 +1212,73 @@ x∈P
 For b > 0, 0 ≤t ≤∥A∥, and 0 ≤νt ≤1, the right-hand side of
 (5.2)
 s = b2
-(︃ν2
+( ν2
 t
 t + s + 1 −ν2
 t
 ∥A∥+ s
-)︃
+)
 ,
 s > 0,
 is strictly positive and decreases strictly to 0 on (0, ∞) (with a finite positive limit
 at s = 0 whenever t > 0), defining a unique positive root d−(t, νt). Theorem 5.1
-provides the negative-side dual to Theorem 4.3 and upgrades [13, Lemma 2.1] to
-an ∥A∥-independent bound whenever νt > 0. In contrast to the simultaneous two-
-sided attainment of Theorems 3.2 and 4.3, sharpness in Theorem 5.1 is a separate
-negative-side optimality statement over operators consistent with (t, ∥A∥, νt, b).
+provides the negative-side dual to Theorem 4.3 and supplements [13, Lemma 2.1]
+with the norm-independent lower estimate in (5.3). In contrast to the simultane-
+ous two-sided attainment of Theorems 3.2 and 4.3, sharpness in Theorem 5.1 is a
+separate negative-side optimality statement over operators consistent with (t, ∥A∥,
+νt, b).
 Theorem 5.1 (Sharp dual negative-side threshold endpoint). Let A ≥0 be bounded
 with b = ∥B†∥−1 > 0, 0 ≤t ≤∥A∥, and νt defined by (5.1). Then
 (5.3)
 (−d−(t, νt), 0) ∩spec(K) = ∅,
 d−(t, νt) ≥
-√︁
+p
 t2 + 4b2ν2
 t −t
 2
 ,
+
+
+18
+ANDREW V. KNYAZEV
 and d−(t, 0) = d−. Whenever νt > 0, the lower bound in (5.3) is strictly positive
 and independent of ∥A∥. Moreover, for every admissible 0 ≤t ≤∥A∥, b > 0, and
 0 ≤νt ≤1 (requiring ν∥A∥= 1 when t = ∥A∥, since G∥A∥= I on H0), the endpoint
 −d−(t, νt) is attained as the negative eigenvalue closest to zero of the 3 × 3 saddle
 matrix with A = diag(t, ∥A∥) and B = b
-[︁
+[
 νt
-√︁
+p
 1 −ν2
 t
-]︁
+]
 .
-
-
-18
-ANDREW V. KNYAZEV
 Proof. Fix 0 < s < d−(t, νt). Because R(Gt) reduces A|H0, it reduces (A + sI)−1.
 On R(Gt) one has A ≤tI, and on its complement A ≤∥A∥I. Hence, for every
 y ∈V0, putting z = B∗y ∈P (which obeys ∥z∥≥b∥y∥and ∥Gtz∥≥νt∥z∥) gives
-(︁
-B(A + sI)−1B∗y, y
-)︁
+(B(A + sI)−1B∗y, y
+)
 ≥∥Gtz∥2
 t + s
 + ∥(I −Gt)z∥2
 ∥A∥+ s
 =
-(︃
+(
 1
 t + s −
 1
 ∥A∥+ s
-)︃
+)
 ∥Gtz∥2 +
 ∥z∥2
 ∥A∥+ s
 ≥b2
-(︃ν2
+( ν2
 t
 t + s + 1 −ν2
 t
 ∥A∥+ s
-)︃
+)
 ∥y∥2.
 Because s < d−(t, νt), this coefficient strictly exceeds s; hence sI −B(A + sI)−1B∗
 is uniformly negative on V0, proving (−d−(t, νt), 0) ∩spec(K) = ∅. Omitting the
@@ -1279,18 +1286,18 @@ second summand (1 −ν2
 t )/(∥A∥+ s) in (5.2) gives the ∥A∥-independent bound
 in (5.3), and setting νt = 0 recovers d−. On the 3×3 matrix with A = diag(t, ∥A∥)
 and B = b(νt,
-√︁
+p
 1 −ν2
 t ), direct expansion yields
 det(−sI −K) = −(t + s)(∥A∥+ s)
-[︃
+[
 s −b2
-(︃ν2
+( ν2
 t
 t + s + 1 −ν2
 t
 ∥A∥+ s
-)︃]︃
+)]
 ,
 whose unique positive root is d−(t, νt), proving sharpness.
 □
@@ -1299,20 +1306,16 @@ In particular, when the stiff spectral subspace above t decouples from P (so
 √
 t2 + 4b2 −t)/2 independently
 of ∥A∥, whereas νt = 0 recovers d−≤b2/∥A∥.
-The proof extends directly to
-multiple negative-side thresholds by the same summation-by-parts argument as
-Theorem 4.5.
 To demonstrate uniform two-sided stability on an infinite-dimensional problem
 and its Galerkin discretizations, put X = L2(0, 1), H = X5, V = X3, and take
 0 < ε < 1, J ≥2. Let TJ be multiplication by 1 + (J −1)x on X, and define
 (5.4)
 A = diag(0, εI, I, TJ, 0),
 Bσ =
-(︁
-σ1, (σ2 −σ3)/
+(σ1, (σ2 −σ3)/
 √
 2, 0
-)︁
+)
 .
 The fifth primal coordinate and third multiplier are undetermined, so K has an
 infinite-dimensional kernel; on X, TJ has continuous spectrum [1, J]. Let Xh be
@@ -1332,23 +1335,23 @@ h∥−1 = ε, κ = 1, κ2
 1 = 1/2 at t = 1, and c1 = (1 + ε)/2 (so Corollary 4.4
 gives exact load sensitivity 2/(1 + ε) < 2 vs. 1/ε from one angle). On the positive
 side, the KSZ cubic obeys r(∥Ah∥, c1) <
-√︁
+p
 c1/∥Ah∥(since p∥Ah∥,c1(s) = s3 −s < 0
 at s =
-√︁
+p
 c1/∥Ah∥< 1) and Theorem 3.2 gives r(ε, ε) = ε; along ε = 1/J →0,
 both collapse to zero. By contrast, p1,c1(2/5) = c1 −62/125 ≥1/250 > 0, so The-
 orem 4.3 and (4.12) certify ℓ1 ≥r(1, c1) > 2/5 uniformly in ε, J, and h. On the
 negative side, the fourth primal coordinate lies in N0 ⊥P, giving ν1 = 1 and the
+
+
+TWO-SIDED SPECTRAL BOUNDS FOR SADDLE POINT PROBLEMS
+19
 uniform negative gap d−(1, 1) = (
 √
 5 −1)/2 > 2/5 via Theorem 5.1. Consequently,
 ∥K†
 h∥≤5/2 uniformly in ε, J, and h, and the same enclosure holds on X.
-
-
-TWO-SIDED SPECTRAL BOUNDS FOR SADDLE POINT PROBLEMS
-19
 6. Certification from approximate subspaces
 In large-scale problems, exact projectors Et are rarely available, whereas low-
 dimensional subspaces approximating I−Et can be computed iteratively (for exam-
@@ -1358,8 +1361,8 @@ verts projector error bounds and conservative angle lower bounds directly into c
 ditional spectral enclosures, and proves that nonpositive angle inputs certify no
 positive universal bound.
 Proposition 6.1 (Inexact spectral-subspace certification). Suppose N0 ̸= {0},
-b = ∥B†∥−1 > 0, and 0 < ∥A†∥−1 < t ≤∥A∥. If a bounded operator ˆ︁E on H0
-approximates I −Et with ∥ˆ︁E −(I −Et)∥≤e and ∥ˆ︁E|N0∥≤ζ, then
+b = ∥B†∥−1 > 0, and 0 < ∥A†∥−1 < t ≤∥A∥. If a bounded operator bE on H0
+approximates I −Et with ∥bE −(I −Et)∥≤e and ∥bE|N0∥≤ζ, then
 (6.1)
 κ2
 t ≥1 −min(1, ζ + e)2.
@@ -1368,22 +1371,20 @@ and at = max{0, kt}. Whenever a > 0, evaluating (4.16) at (a, at) produces a val
 lower bound ℓt(a, at) ≤ℓt on the positive spectrum of K. Conversely, from the
 two raw angular lower bounds k ≤0 and kt ≤0 alone (without a subspace bound
 ζ + e < 1), no positive universal lower bound is certified.
-Proof. By the triangle inequality, ∥(I −Et)|N0∥≤∥ˆ︁E|N0∥+∥ˆ︁E −(I −Et)∥≤ζ +e;
+Proof. By the triangle inequality, ∥(I −Et)|N0∥≤∥bE|N0∥+∥bE −(I −Et)∥≤ζ +e;
 since ∥(I −Et)|N0∥≤1, substituting into (4.1) gives (6.1). Since 0 ≤κt ≤κ ≤1,
 we have 0 ≤at ≤κt and at ≤a ≤κ ≤1. On (0, b), setting ξλ = (b2 −s2 + sλ)−1
 and rewriting (4.16) as
-Ft(s) = b2(︂
+Ft(s) = b2(
 ξ0 −
-(︁
-ξ0 −ξ∥A†∥−1
-)︁
+(ξ0 −ξ∥A†∥−1
+)
 a2 −
-(︁
-ξ∥A†∥−1 −ξt
-)︁
+(ξ∥A†∥−1 −ξt
+)
 a2
 t
-)︂
+)
 shows that Ft(s) decreases monotonically as a or at increases; hence ℓt(a, at) ≤ℓt
 whenever a > 0. If k ≤0 and kt ≤0, then the three-level extremizer of Theorem 4.3
 with κt = 0 and arbitrarily small κ > 0 matches these bounds while its positive
@@ -1403,13 +1404,13 @@ Then every positive spectral value of K is at least L. Keeping A, N0, V0, and b
 fixed, there exists a constraint operator Bext for which L ∈spec(K) (whether as
 an eigenvalue or continuous spectrum), so L is the greatest positive lower bound
 guaranteed by these data.
-Proof. Define ϑ(s) = inf spec(A + b2P/s −sI) for s > 0. Then ϑ is continuous,
-obeys ϑ(s2) ≤ϑ(s1)−(s2 −s1) for s2 > s1 > 0, and satisfies ϑ(s) →−∞as s →∞.
-Applying the proof of Lemma 3.1 with C = A shows ϑ(s) > 0 for small s > 0, so
 
 
 20
 ANDREW V. KNYAZEV
+Proof. Define ϑ(s) = inf spec(A + b2P/s −sI) for s > 0. Then ϑ is continuous,
+obeys ϑ(s2) ≤ϑ(s1)−(s2 −s1) for s2 > s1 > 0, and satisfies ϑ(s) →−∞as s →∞.
+Applying the proof of Lemma 3.1 with C = A shows ϑ(s) > 0 for small s > 0, so
 ϑ has a unique positive zero, which equals the maximum (7.1). For 0 < s < L,
 A + B∗B/s −sI ≥A + b2P/s −sI is uniformly positive, excluding s from spec(K).
 Let W : P →V0 be the isometric isomorphism in the polar decomposition of
@@ -1429,17 +1430,17 @@ nels, consider two-dimensional mixed Darcy flow on Ω= (0, 1)2 with homoge-
 neous normal flux σ · n = 0 on ∂Ω, discretized on a uniform N × N square mesh
 (h = 1/N) by lowest-order Raviart–Thomas elements RT0 for flux σ and piecewise
 constants P0 for pressure u. The bilinear forms are a(σ, τ) =
-∫︁
+R
 Ωη(x) σ · τ dx and
 b(τ, u) = −
-∫︁
+R
 Ω(div τ) u dx, with three-zone resistance
 η(x) =
-⎧
-⎪
-⎨
-⎪
-⎩
+
+
+
+
+
 ε
 on Ω0 = [1/4, 1/2]2,
 J
@@ -1481,25 +1482,25 @@ sition 8.1 below, dim S = (N/4 −1)2 and dim N(Kh) = (N/4 −1)2 + 1 identi-
 cally for every J > 0.
 On N = 8, 12, 16, the full systems have 176, 408, and
 736 degrees of freedom with dim S = 1, 4, 9; in particular, on the N = 12 mesh
-(nσ = 264, np = 144) at J = 104 and t = 0.99, the geometric inputs are b = 3.151,
-∥A†
-h∥−1 = 0.490 (0.49047 . . .), κ = 0.699, and κ0.99 = 0.425 (inputs for all three
-meshes are recorded in the reproducibility archive). For the sampled cap bounds
 
 
 TWO-SIDED SPECTRAL BOUNDS FOR SADDLE POINT PROBLEMS
 21
-ˆ︁rcap and ˆ︁ℓcomb, we evaluate αt on the 56-point grid formed by taking 50 loga-
-rithmically spaced points spanning [∥A†
-h∥−1, ∥Ah∥] together with the six anchors
-{0.5, 0.75, 0.99, 1.0, 1.5, 2.0} (clipping anchors above ∥Ah∥when J = 1).
-On all
-three meshes, t ↦→r(t, αt) peaks sharply at the background-resistance spectral
-floor t = 1, matching continuous optimization of (4.10) to within 10−9 (whereas a
-pure geometric grid omitting t = 1 incurs a grid discrepancy of order 10−5–10−4).
+(nσ = 264, np = 144) at J = 104 and t = 0.99, the geometric inputs are b = 3.151,
+∥A†
+h∥−1 = 0.490 (0.49047 . . .), κ = 0.699, and κ0.99 = 0.425 (inputs for all three
+meshes are recorded in the reproducibility archive). For the sampled cap bounds
+brcap and bℓcomb, we evaluate αt at 50 geometrically spaced levels in [∥A†
+h∥−1, ∥Ah∥].
+We add each interior anchor u ∈{0.5, 0.75, 0.99, 1, 1.5, 2} whose distance to every
+geometric level exceeds 10−7u. This avoids near-coincident levels in floating-point
+secant slopes. At J = 104 the resulting grid has 56 points on each mesh. The
+largest sampled cubic occurs at t = 1 and agrees with a numerical search over the
+grid intervals to within 10−9. Omitting all six anchors reduces the sampled maxima
+by approximately 0.000624, 0.001129, and 0.001293 for N = 8, 12, 16, respectively.
 Table 2. Positive spectral lower bounds (floating-point evalua-
-tions of the Section 3 BG/KL bound, best sampled cap ˆ︁rcap, and
-combined-cap bound ˆ︁ℓcomb of Proposition 4.2), benchmark L, and
+tions of the Section 3 BG/KL bound, best sampled cap brcap, and
+combined-cap bound bℓcomb of Proposition 4.2), benchmark L, and
 positive edge λ+
 min(Kh) for 2D RT0–P0 Darcy (ε = 0, J = 104,
 t = 0.99; 56-point cap grid).
@@ -1508,8 +1509,8 @@ GS
 KSZ
 BG/KL 1-ang r
 ℓ0.99
-ˆ︁rcap
-ˆ︁ℓcomb
+brcap
+bℓcomb
 L
 λ+
 min(Kh)
@@ -1534,35 +1535,43 @@ norm (where b ≈3.15, ∥A†
 h∥−1 ≈0.47–0.50, κ ≈0.67–0.73, and κ0.99 ≈0.41–0.43
 vary mildly with N). The full-A benchmark L captures over 98% of λ+
 min(Kh), the
-sampled cap ˆ︁rcap captures 97%, and combining those 56 cap samples via Propo-
-sition 4.2 lifts ˆ︁ℓcomb to 0.3558 on N = 12 (within 1.5 × 10−4 of L = 0.3559 at
-negligible scalar cost), while ℓ0.99 reaches 85%–92% of λ+
-min(Kh) (over 16× above
-KSZ and 2.3× above BG/KL). Notably, ˆ︁ℓcomb > ˆ︁rcap > ℓ0.99 (hence rcap > ℓ0.99) on
-all three meshes, reversing the ordering between individual caps and two levels from
-Section 4.3. In Figure 1(a), sweeping J ∈[1, 106] at N = 12 drives Gould–Simoncini
-below b2α/J2 and KSZ below b
-√︁
+sampled cap brcap captures 97%, and combining those 56 cap samples via Proposi-
+tion 4.2 lifts bℓcomb to 0.3558 on N = 12 (about 0.000152 below L ≈0.3559), while
+ℓ0.99 reaches 85%–92% of λ+
+min(Kh) (over 16× above KSZ and 2.3× above BG/KL).
+Notably, bℓcomb > brcap > ℓ0.99 (hence rcap > ℓ0.99) on all three meshes, reversing the
+ordering between individual caps and two levels from Section 4.3. In Figure 1(a),
+sweeping J ∈[1, 106] at N = 12 drives Gould–Simoncini below b2α/J2 and KSZ be-
+low b
+p
 α/J (to 0.0019), while λ+
-min(Kh) (0.3605–0.3617),
-L (0.3549–0.3559), ˆ︁ℓcomb (0.3549–0.3558), ˆ︁rcap ≈0.3528, ℓ0.99 ≈0.3251, and
-r ≈0.2382 stay nearly constant across the tested contrasts.
+min(Kh) (0.3605–0.3617), L (0.3549–0.3559), bℓcomb
+(0.3549–0.3558), brcap ≈0.3528, ℓ0.99 ≈0.3251, and r ≈0.2382 stay nearly constant
+across the tested contrasts. The two vertical scales separate the estimates near the
+positive edge from the smaller bounds. The benchmark and combined estimate
+nearly coincide, with their values at J = 104 listed in Table 2.
 On the negative side, the 4 × 4 stiff inclusion on N ∈{12, 16} produces an
 exact geometric obstruction that both kills νt for every t < J and forces the actual
 negative spectral edge to decay inversely with J.
 Proposition 8.1 (Exact Darcy kernels and fixed-mesh inverse-contrast decay).
 Consider the RT0–P0 mixed Darcy operator Kh above with ε = 0 and J > 0.
 (i) For N ∈{8, 12, 16}, N(B∗
-h) = span{1} and S = N(Ah) ∩N(Bh) is spanned
-by the (N/4 −1)2 interior circulation loops supported strictly inside Ω0; hence
-dim S = (N/4 −1)2 and dim N(Kh) = (N/4 −1)2 + 1. (ii) Fix N ∈{12, 16} and
-J ≥1. On the 4×4 stiff block Ω1, let u be the P0 pressure ppT with p = (1, 5, 5, 1)T
-and zero outside, put y = PV0u, and set z = B∗
+h) = span{1} and S = N(Ah) ∩N(Bh) is spanned by
+the (N/4−1)2 interior circulation loops in Ω0 expressed in mass-scaled coordinates;
+hence dim S = (N/4 −1)2 and dim N(Kh) = (N/4 −1)2 + 1. (ii) Fix N ∈{12, 16}
+and J ≥1. On the 4 × 4 stiff block selected by the midpoint rule for Ω1, let u
+be the P0 pressure ppT with p = (1, 5, 5, 1)T and zero outside, put y = PV0u,
+and set z = B∗
 hu = B∗
-hy ∈P\{0}. Then Ahz = Jz,
-forcing Gtz = 0 and νt = 0 for every t < J. Moreover, with CN = ∥z∥2/∥y∥2 (ex-
-plicitly C12 = 1404/5 and C16 = 1277952/2623), the nearest negative and positive
-eigenvalue magnitudes δ−(J) = |λ−
+hy ∈P \ {0}.
+Then Ahz = Jz, forcing Gtz = 0 and
+
+
+22
+ANDREW V. KNYAZEV
+νt = 0 for every t < J. Moreover, with CN = ∥z∥2/∥y∥2 (explicitly C12 = 1404/5
+and C16 = 1277952/2623), the nearest negative and positive eigenvalue magnitudes
+δ−(J) = |λ−
 max(Kh)| and δ+(J) = λ+
 min(Kh) satisfy
 (8.1)
@@ -1575,10 +1584,6 @@ J + √J2 + 4CN
 ≤CN
 J ,
 δ+(J) ≥δ+(1) > 0.
-
-
-22
-ANDREW V. KNYAZEV
 Consequently, whenever J > CN/δ+(1), the negative edge governs the pseudoinverse
 norm and
 (8.2)
@@ -1609,8 +1614,8 @@ and Afemw = JMσw (supported inside Ω1); hence z = B∗
 hu = h−1M 1/2
 σ
 w ∈P\{0}
-obeys Ahz = Jz, forcing Gtz = 0 and νt = 0 for all t < J. Since ∑︁pi = 12,
-∑︁p2
+obeys Ahz = Jz, forcing Gtz = 0 and νt = 0 for all t < J. Since P pi = 12,
+P p2
 i = 52, and wT Mσw = 4992, direct summation yields ∥y∥2 = 2704 −20736/N 2
 and ∥z∥2 = 4992N 2, giving C12 and C16. Since 0 ≤Ah(1) ≤Ah(J) ≤JI, Theo-
 rem 3.2 gives 2b2/(J +
@@ -1623,7 +1628,7 @@ KhU = (−s∗z, CNy) ̸= 0,
 ∥KhU∥2 + s∗(KhU, U) ≤0.
 In an orthonormal eigenbasis of Kh, this quadratic form weights each eigenvalue λ
 by λ(λ + s∗), so KhU ̸= 0 forces an eigenvalue in [−s∗, 0). Thus δ−(J) ≤s∗, where
-s∗= 2CN/(J +√J2 + 4CN) obeys s∗≤CN/J. Because Ah(1) ≤Ah(J) with fixed
+s∗= 2CN/(J + √J2 + 4CN) obeys s∗≤CN/J. Because Ah(1) ≤Ah(J) with fixed
 N(Ah), the reduced Schur pencil sAh + B∗
 hBh −s2I from the proof of Lemma 3.1
 increases on H0 with J, giving δ+(J) ≥δ+(1) > 0. For J > CN/δ+(1), we have
@@ -1642,11 +1647,6 @@ h∥. Perturbing Ω0 to ε = ω > 0 also
 illustrates the invariance discussion in Section 9: every interior circulation loop
 v ∈S satisfies Ahv = ωv and Bhv = 0, forming an invariant subspace S ⊕{0} of
 the ω-eigenspace bypassed by exact-arithmetic MINRES for g = 0 and zero initial
-guess, while whether a particular full-block iteration sees the small negative edge
-also depends on its initial residual.
-Iterative LOBPCG certification. Figure 1(b) illustrates Proposition 6.1 on the
-408 × 408 singular matrix (N = 12, J = 104), where A0 = Ah|H0 (dim H0 = 260)
-has klow = 20 eigenvalues below the background floor 1 (eight zeros on Ω0 and
 
 
 TWO-SIDED SPECTRAL BOUNDS FOR SADDLE POINT PROBLEMS
@@ -1706,19 +1706,24 @@ h∥
 104
 106
 Stiff inclusion contrast J
-10−3
-10−2
-10−1
-Positive spectral bound
-(a) 2D RT0–P0 Darcy (N = 12, " = 0)
+0.0
+0.2
+0.4
+Positive bound
 ¸ +
-min (Kh)
+min(Kh)
 Benchmark L
+Combined b`comb
 Sampled brcap
 Two-thresh. `t
 One-angle r
 KSZ r(kAk; ®)
 Gould–Simoncini
+0.352
+0.356
+0.360
+Near edge
+(a) 2D RT0–P0 Darcy (N = 12, " = 0)
 10
 20
 30
@@ -1731,84 +1736,86 @@ LOBPCG maxiter parameter
 Computed positive gap
 (b) Inexact-subspace bounds (J = 104)
 ¸ +
-min (Kh)
+min(Kh)
 Exact `t
 One-angle r
 KSZ r(kAk; ®)
 Est. `t(∙; at)
-Est. r(t; ta 2
+Est. r(t; ta2
 t )
 Figure 1. Two-dimensional RT0–P0 mixed Darcy test with sin-
 gular inclusion Ω0 (ε = 0) and stiff inclusion Ω1 (contrast J).
 (a) Positive spectral lower bounds across J ∈[1, 106] at N = 12
-(dim S = 4, dim N(Kh) = 5).
-(b) Floating-point diagnostics
-for Proposition 6.1 using diagonal-preconditioned LOBPCG on
-A0 = Ah|H0 at J = 104.
+(dim S = 4, dim N(Kh) = 5), with separate vertical scales and a
+common contrast axis. (b) Floating-point diagnostics for Proposi-
+tion 6.1 using diagonal-preconditioned LOBPCG on A0 = Ah|H0
+at J = 104.
+guess, while whether a particular full-block iteration sees the small negative edge
+also depends on its initial residual.
+Iterative LOBPCG certification. Figure 1(b) illustrates Proposition 6.1 on the
+408 × 408 singular matrix (N = 12, J = 104), where A0 = Ah|H0 (dim H0 = 260)
+has klow = 20 eigenvalues below the background floor 1 (eight zeros on Ω0 and
 twelve interface modes lying approximately in [0.490, 0.510]); choosing t = 0.99
 yields separation near 0.48 without knowing J. Running diagonal-preconditioned
-SciPy LOBPCG [9, Section 5] on A0 with known low-subspace rank klow = 20
-produces an orthonormal basis ˆ︁V ∈R260×20, Rayleigh quotient H = ˆ︁V ∗A0 ˆ︁V , and
-residual R = A0 ˆ︁V −ˆ︁V H (implementation settings, preconditioner, and thread-
-count protocol appear in the reproducibility archive). Because every eigenvalue of
-A0 on R(Et) lies in [t, ∞) while every eigenvalue of H lies in (−∞, λmax(H)] with
-one-sided separation δgap = t −λmax(H) > 0, and ˆ︁V matches the known rank of
-I −Et, the equal-rank projector identity and the one-sided residual Davis–Kahan
+SciPy LOBPCG [9, Section 5] on A0 with rank klow = 20 taken from the dense
+reference spectrum produces an orthonormal basis bV ∈R260×20, Rayleigh quotient
 
 
 24
 ANDREW V. KNYAZEV
-sin Θ theorem [4, sin Θ Theorem, Section 2] yield, for ˆ︁E = ˆ︁V ˆ︁V ∗,
-∥ˆ︁E −(I −Et)∥2 = ∥sin Θ∥2 ≤∥R∥2/δgap = e,
-ζ = ∥ˆ︁E|N0∥2 = ∥ˆ︁V ∗VN0∥2,
+H = bV ∗A0 bV , and residual R = A0 bV −bV H (implementation settings, precon-
+ditioner, and thread-count protocol appear in the reproducibility archive).
+The
+spectrum of A0 on R(Et) lies in [t, ∞). The rank of bV equals that of I −Et. When
+δgap = t−λmax(H) > 0, the equal-rank projector identity and the one-sided residual
+Davis–Kahan sin Θ theorem [4, sin Θ Theorem, Section 2] yield, for bE = bV bV ∗,
+∥bE −(I −Et)∥2 = ∥sin Θ∥2 ≤∥R∥2/δgap = e,
+ζ = ∥bE|N0∥2 = ∥bV ∗VN0∥2,
 and (6.1) gives κt =
-√︁
+p
 max(0, 1 −min(1, ζ + e)2) (using reference b, VN0, and known
 rank klow, plus ∥A†
 h∥−1, κ for the two-threshold curve; the one-cut curve r(t, tκ2
 t)
-omits the latter two). While Proposition 6.1 is an exact conditional theorem, the
-curves in Figure 1(b) are IEEE-754 double-precision floating-point diagnostics with-
-out directed-rounding interval arithmetic, and iterative residuals vary mildly with
-BLAS thread count (recovering 96%–99% of ℓ0.99 across 1, 2, 4 OpenBLAS threads).
-On the reference two-thread run, excluding the shared dense setup (16 ms), 32 max-
-imum LOBPCG iterations (720 column applications of A0 including residual evalu-
-ation, 48 ms, e = 0.0065) give the computed lower estimate 0.3194 (98.3% of exact
-ℓ0.99 = 0.3251) and 0.1646 for the one-cut bound (8.9× above KSZ 0.0185), com-
-pared with 47 ms for the 56-point sampled and combined cap search (ˆ︁rcap = 0.3528,
-ˆ︁ℓcomb = 0.3558), 58 ms for benchmark rootfinding via Brent’s method (L = 0.3559),
-and 10 ms for a dense full eigensolve of Kh (λ+
-min = 0.3617). At 408 unknowns dense
-LAPACK is faster in wall-clock time, whereas LOBPCG needs only O(klow) oper-
-ator applications per iteration without diagonalizing A0.
+omits the latter two). At the first budget (maxiter = 2), the measured separation
+was about −0.0177, so the driver used e = 1 in place of the residual quotient.
+Whenever κt = 0, it plots zero for the one-cut estimate. While Proposition 6.1
+is an exact conditional theorem, the curves in Figure 1(b) are IEEE-754 double-
+precision floating-point diagnostics without directed-rounding interval arithmetic,
+and iterative residuals vary mildly with BLAS thread count (recovering 96%–99%
+of ℓ0.99 across 1, 2, 4 OpenBLAS threads). On the reference Windows two-thread
+run, excluding the timed assembly and reduction (16 ms), 32 maximum LOBPCG
+iterations (720 column applications of A0 including residual evaluation, 48 ms,
+e = 0.0065) give the computed lower estimate 0.3194 (98.3% of ℓ0.99 ≈0.3251)
+and 0.1646 for the one-cut bound (8.9× above KSZ 0.0185), compared with 47 ms
+for the 56-point sampled and combined cap search (brcap = 0.3528, bℓcomb = 0.3558),
+58 ms for benchmark rootfinding via Brent’s method (L = 0.3559), and 10 ms for a
+dense full eigensolve of Kh (λ+
+min = 0.3617). At 408 unknowns the dense eigensolve
+is faster. These iterative costs assume the reference inputs above.
 9. Discussion and conclusions
 The reduced minimum gap of [10, Theorem 4.4] and the block constants give
 a sharp two-sided enclosure for the coupled operator (Theorem 3.2). Additional
 positive-side information enters either as a lower bound γ on the spectral-mass
-profile of unit vectors in N0 or as exact coercivities across spectral caps: one inte-
-gral test (4.4) and one scalar resolvent (4.6) govern the sharp finite-step endpoints
+profile of unit vectors in N0 or as exact coercivities across spectral caps.
+The
+integral test (4.4) uses the profile, while Proposition 4.2 uses the integrated cap data
+directly. The common scalar resolvent (4.6) governs the sharp finite-step endpoints
 (Theorems 4.3 and 4.5), the sharp combined-cap endpoint (Proposition 4.2), and
-the general-profile L2(µ) extremizer (Theorem 4.7), while Theorem 7.1 supplies the
-positive-side ceiling L and Proposition 6.1 preserves conditional rigor under approx-
-imate subspaces. On the negative side, Theorem 5.1 uses low-subspace mass on P.
-Table 4 summarizes the data, extremizers, and contrast behavior of each estimate.
+the general-profile L2(µ) extremizer (Theorem 4.7), while Theorem 7.1 supplies
+the positive-side ceiling L and Proposition 6.1 preserves conditional rigor under
+approximate subspaces. On the negative side, Theorem 5.1 uses low-subspace mass
+on P. Table 4 summarizes the data, extremizers, and contrast behavior of each
+estimate.
 Subspace invariance and Krylov convergence. A complementary mechanism
-for bypassing small eigenvalues is exact subspace invariance. For A = AD + ωD⊥
-with closed D = R(AD), D = PD, AD ≥0, and 0 < ω ≤∥AD∥, assume
-ND = QD ̸= {0} and αD = inf∥v∥=1, v∈ND(ADv, v) > 0 (denoted κD in [8,
-eq. (3.12)]). It was proved in [8, Theorem 3.2, eqs. (3.11)–(3.12)] that ND is QA-
-invariant, contains −QAPf when g = 0, and yields ω-independent convergence
-of projected Richardson iteration [8, Section 3, eq. (3.2)] (applying P = B†B,
-which reduces to the full-rank formula of [8, Theorem 2.1] when B∗is injective,
-with q0 ∈ND, step 1/∥AD∥, and factor 1 −αD/∥AD∥; the estimate deteriorates
-if αD/∥AD∥→0). On (1.2), every z ∈SD = N(AD) ∩N obeys K(z, 0) = ω(z, 0),
-so by self-adjointness UD = S⊥
-D ⊕V0 is K-invariant; exact-arithmetic MINRES
-with initial residual in UD (in particular for g = 0 and zero initial guess) bypasses
-SD ⊕{0}, and Lemma 3.1 with C = AD|S⊥
-D yields the ω-independent positive
-bound r(∥AD∥, αD) on spec(K|UD). Because roundoff or general loads can excite
-SD ⊕{0} (no finite-precision analysis is given here), worst-case guarantees over
+for bypassing small eigenvalues is exact subspace invariance. Assume b > 0. For
+A = AD +ωD⊥with closed D = R(AD), D = PD, AD ≥0, and 0 < ω ≤∥AD∥, as-
+sume ND = QD ̸= {0} and αD = inf∥v∥=1, v∈ND(ADv, v) > 0 (κD in [8, eq. (3.12)]
+is an admissible lower bound). In Euclidean spaces with B∗injective, [8, Theo-
+rem 3.2, eqs. (3.11)–(3.12)] gives the projected iteration estimate. In the present set-
+ting ND is QA-invariant, contains −QAPf when g = 0, and yields ω-independent
+convergence of projected Richardson iteration [8, Section 3, eq. (3.2)] (applying
+P = B†B, which reduces to the full-rank formula of [8, Theorem 2.1] in that
 
 
 TWO-SIDED SPECTRAL BOUNDS FOR SADDLE POINT PROBLEMS
@@ -1818,13 +1825,13 @@ H⊕V, with b = ∥B†∥−1 ≥b0 > 0 and N0 = N(B)⊖S. Constants
 t0, k0, a, n0 > 0 and finite T are contrast-independent.
 Prescribed data
 Bound
-Extremizer
+Model
 Sufficient conditions or limiting behavior
 ∥A∥, α, b
 KSZ r(∥A∥, α)
 3 × 3
 r ≤b
-√︁
+p
 α/∥A∥; decays if b2α/∥A∥→0
 ∥A†∥−1, ∥A∥, b, κ (−d−, r) (Thm. 3.2) 5 × 5 joint
 r ≤∥A†∥−1κ2; d−≤b2/∥A∥
@@ -1836,18 +1843,18 @@ Unif. if some cap has t ≤T , αt ≥a
 j=1, b
 ℓcomb (Prop. 4.2)
 (2k+1)D
-Beats sampled cubics; unif. via any (tj, αtj )
+≥maxj r(tj, αtj ). Same cap condition
 ∥A†∥−1, t, κ, κt, b ℓt (Thm. 4.3)
-5 × 5 (7 × 7) Can beat rcap; unif. if t ≥t0, κt ≥k0
+5 × 5 (7 × 7)
+Can beat rcap; unif. if t ≥t0, κt ≥k0
 {tj, κtj }k
 j=1, b
 ℓt1,...,tk (Thm. 4.5)
 (2k+1)D
-Closed R(A) unnec.; unif. via one (tj, κj)
+Unif. if some tj ≥t0, κj ≥k0
 γ, Λ, b
 ℓγ (Thm. 4.7)
-L2(µ)
-Closed R(A) unnec.; strict test at b0
+L2(µ) + pairs (4.4) at fixed 0 < s < b0, b = b0
 t, ∥A∥, νt, b
 d−(t, νt) (Thm. 5.1)
 3 × 3
@@ -1856,23 +1863,33 @@ A|H0, N0, b
 L (Thm. 7.1)
 Bext = bW P
 Ceiling for positive lower bounds
-arbitrary data require our full-operator spectral enclosures; similarly, νt = 0 lim-
-its what Theorem 5.1 certifies, while whether a particular Krylov run sees a small
-negative edge also depends on its initial residual.
+finite-dimensional setting, with q0 ∈ND, step 1/∥AD∥, and factor 1 −αD/∥AD∥;
+the estimate deteriorates if αD/∥AD∥→0). For the block operator (1.2), every
+z ∈SD = N(AD)∩N obeys K(z, 0) = ω(z, 0), so by self-adjointness UD = S⊥
+D ⊕V0
+is K-invariant; exact-arithmetic MINRES with initial residual in UD (in partic-
+ular for g = 0 and zero initial guess) bypasses SD ⊕{0}, and Lemma 3.1 with
+C = AD|S⊥
+D yields the ω-independent positive bound r(∥AD∥, αD) on spec(K|UD).
+Because roundoff or general loads can excite SD ⊕{0} (no finite-precision analysis is
+given here), worst-case guarantees over arbitrary data require our full-operator spec-
+tral enclosures; similarly, νt = 0 limits what Theorem 5.1 certifies, while whether a
+particular Krylov run sees a small negative edge also depends on its initial residual.
 Choosing an estimate in practice.
 The right estimate depends on which
 geometric data can be obtained and which signed edge governs ∥K†∥.
 Exact
 cap coercivity αt retains joint information lost by pointwise projection infima (so
-ˆ︁ℓcomb > ˆ︁rcap > ℓ0.99 on Darcy, with combined caps nearly reaching L), whereas
+bℓcomb > brcap > ℓ0.99 on Darcy, with combined caps nearly reaching L), whereas
 multi-level resolvent bounds avoid compressing distinct spectral clusters into one
 cap (so ℓ4 strictly beats every individual capped cubic in Section 4.3, including
-for ∥K†∥) and need only low spectral subspaces computed iteratively by LOBPCG.
-Across high-contrast problems, contrast-uniform stability in the product norm re-
-quires both sides: the Galerkin family satisfies ν1 = 1 on P and admits a contrast-
-uniform two-sided bound, whereas on Darcy, Proposition 8.1 proves νtneg = 0 and
-fixed-mesh inverse-contrast decay of the negative edge governing ∥K†
-h∥.
+for ∥K†∥) and can use approximate low subspaces when the remaining inputs of
+Section 6 are available. Across high-contrast problems, contrast-uniform stability
+in the product norm requires both sides: the Galerkin family satisfies ν1 = 1 on P
+and admits a contrast-uniform two-sided bound, whereas on the N = 12, 16 Darcy
+meshes with J ≥1, Proposition 8.1 gives νt = 0 for t < J. The negative edge
+governs ∥K†
+h∥once J > CN/δ+(1), as in (8.2).
 Appendix A. Normalized eigenspace-angle comparison and the sharp
 constant 4/5
 To relate Theorem 4.3 directly to low-eigenspace angle bounds in the matrix
@@ -1887,24 +1904,23 @@ z∈U
 ∥z∥=1
 ∥Pz∥2 = 1 −∥Q|U∥2 = 1 −∥PU|N0∥2 = κ2
 t.
+
+
+26
+ANDREW V. KNYAZEV
 Setting t = λp+1 for any admissible p in [12, Theorem 4.1] gives R(I −Et) ⊆U
 (equality at a strict cut), hence cp ≤κt even across repeated eigenvalues.
 Writing z = κ2
 t and λ1 = ∥A†∥−1, clearing denominators in (4.16) for λ1 ≤s ≤t,
 s < 1 gives Ft(s) ≤1 if and only if (s −λ1)[1 + s(t −s)] ≤z(t −λ1).
 Since
-
-
-26
-ANDREW V. KNYAZEV
 s(t −s) ≤t2/4 ≤1/4, evaluating at s = λ1 + 4
 5z(t −λ1) satisfies it, yielding
 (A.2)
 ℓt ≥∥A†∥−1 + 4
 5κ2
 t
-(︁
-t −∥A†∥−1)︁
+(t −∥A†∥−1)
 ≥∥A†∥−1 + 4
 5c2
 pt
@@ -1914,14 +1930,15 @@ pt
 The rightmost expression is the second argument of the minimum in [12, eq. (4.1)],
 and the final inequality is strict whenever t > ∥A†∥−1 and cp > 0 (at a tied bottom
 cut t = ∥A†∥−1, we assign the one-level value r(∥A†∥−1, ∥A†∥−1) = ∥A†∥−1, which
-is at least their candidate). Maximizing over the same admissible indices therefore
-yields a bound at least as large as [12, Theorem 4.1], with strict improvement
-whenever a maximizing index of [12, eq. (4.1)] satisfies t > ∥A†∥−1 and cp > 0 (at
-the boundary cp = κt = 0, equality can occur: setting z = 0 in the family below
-gives A = diag(1/4, 1, 1, 1), B = [eT
+is at least their candidate). Maximizing over the same nonempty set of admissible
+indices therefore yields a bound at least as large as [12, Theorem 4.1], with strict
+improvement whenever a maximizing index of [12, eq. (4.1)] satisfies t > ∥A†∥−1
+and cp > 0 (at the boundary cp = κt = 0, equality can occur: setting z = 0
+in the family below gives A = diag(1/4, 1, 1, 1), B = [eT
 3 ; eT
-2 ], p = 1, t = 1, and common value 1/4),
-while also permitting singular A and K and admitting an exact extremizer.
+2 ], p = 1, t = 1, and
+common value 1/4), while also permitting singular A and K and admitting an exact
+extremizer.
 Moreover, in the normalized class A > 0, ∥A∥= 1, BB∗= I, 4/5 is the largest
 universal constant C such that ℓt ≥∥A†∥−1 + Cκ2
 t(t −∥A†∥−1). Indeed, with ej
@@ -1951,20 +1968,15 @@ malization, and Python scripts were prepared with assistance from Google Gemini
 (via Antigravity) and OpenAI ChatGPT under the author’s direction; the author
 verified and takes full responsibility for all results, proofs, code, and data.
 Code and data availability
-The source, Python scripts (run experiments.py), tests, SHA-256 manifest
-(SHA256SUMS.txt), and Lean 4 formalization (lean certificate/, containing 851
-kernel-checked theorems across 63 proof modules in stock Mathlib) are archived at
-github.com/lobpcg/math (archive revision verified by SHA256SUMS.txt). Specifi-
-cally, the formalization certifies Propositions 2.1, 4.2, and 6.1, Lemma 3.1, Corol-
-laries 4.4 and 4.6, and Theorems 3.2, 4.1, 4.3, 4.5, 4.7, 5.1, and 7.1 in general
-real Hilbert spaces (including the finite-dimensional matrix extremizers of Theo-
-rems 3.2, 4.3, 4.5, and 5.1 and Proposition 4.2, and the infinite-dimensional ℓ2
-and L2(µ) extremizers of Corollary 4.6 and Theorems 4.7 and 7.1), together with
-the finite-dimensional RT0–P0 witnesses and inverse-contrast growth bounds of
-Proposition 8.1, the exact rational examples of Sections 1 and 4.3, the subspace-
-invariance estimates of Section 9, and Appendix A; floating-point Darcy numerics
-and LOBPCG timings are verified solely by the Python scripts. Detailed declaration
-mappings and hypothesis checks are recorded in lean certificate/records/.
+The accompanying archive contains the source, vector figures, Python experi-
+ments, tests, and a SHA-256 manifest. The Lean 4 project contains 1089 theorems
+and one lemma in 107 proof modules. Its records map all 14 numbered results
+to checked declarations and record their hypotheses and scope. The formal proofs
+include the intrinsic data of the finite extremizers in Proposition 4.2 and Theo-
+rems 4.5 and 5.1. The proof of Theorem 4.7 uses an intrinsic approximation argu-
+ment. Theorem 7.1 concerns spectral attainment on the prescribed reduced spaces.
+The numerical results and timings in Section 8 are floating-point observations. The
+archive manifest identifies the files used for this version.
 
 
 TWO-SIDED SPECTRAL BOUNDS FOR SADDLE POINT PROBLEMS

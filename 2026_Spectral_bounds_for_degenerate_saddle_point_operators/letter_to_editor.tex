@@ -63,7 +63,7 @@
 \end{minipage}\hfill
 \begin{minipage}[t]{0.30\textwidth}
   \raggedleft
-  December 13, 2026
+  December 31, 2026
 \end{minipage}
 
 \vspace{5pt}
@@ -80,9 +80,9 @@ I~am pleased to submit the 27-page manuscript \emph{Sharp two-sided spectral bou
 
 This paper is dedicated to the centenary of Professor Ivo Babu\v{s}ka (born March~22, 1926). My 2007 paper~\cite{K07} honoring his 80th birthday identified the minimum-gap geometry controlling stability of the reduced primal equation. The~present paper determines what that geometry guarantees about the nonzero spectrum of the coupled operator.
 
-On~the positive side of the spectrum, a scalar integral test and resolvent \(F_\mu\) yield sharp two-level, multithreshold, and general-profile endpoints, while combining exact coercivities across multiple spectral caps yields a sharp companion test matching the same resolvent structure. On~an explicit matrix, two measurements of spectral mass (and equally the combined-cap test) recover the exact positive edge \(0.6824\), strictly beating every individual capped cubic~\cite{KSZ} (\(0.5661\)) and every admissible penalty-free splitting~\cite{HM} (with a rescaled companion separating the bound on the full Moore--Penrose inverse norm, alongside a rational non-cap comparison operator showing what Lemma~3.1 achieves when searching over operators). On~a singular mixed Darcy discretization, the ordering between individual caps and two levels reverses: the best sampled cap gives \(0.3528\) and combining those same cap samples lifts the estimate to \(0.3558\) (nearly matching the full-operator ceiling \(L=0.3559\)) against \(0.3251\) for the two-level bound. On~the negative side of the spectrum, a sharp dual threshold bound recovers~\cite{RW} and adds a norm-independent positive lower estimate when \(\nu_t>0\) (illustrated on a Galerkin family), whereas on the \(N=12\) and \(N=16\) Darcy meshes an exact \((1,5,5,1)\) stiff-inclusion witness forces \(\nu_t=0\) for all \(t<J\) and proves fixed-mesh inverse-contrast decay governing \(\|\K_h^\dagger\|\).
+On~the positive side of the spectrum, a scalar integral test and resolvent \(F_\mu\) yield sharp two-level, multithreshold, and general-profile endpoints, while combining exact coercivities across multiple spectral caps yields a sharp companion test matching the same resolvent structure. On~an explicit matrix, two measurements of spectral mass (and equally the combined-cap test) recover the positive edge \(\ell_4\approx0.68245\), strictly beating every individual cap evaluated by the cubic of~\cite{KSZ} (best value approximately \(0.5661\)) and every admissible penalty-free splitting~\cite{HM} (with a rescaled companion separating the bound on the full Moore--Penrose inverse norm, alongside a rational non-cap comparison operator showing what Lemma~3.1 achieves when searching over operators). On~a singular mixed Darcy discretization, the ordering between individual caps and two levels reverses: the best sampled cap gives \(0.3528\) and combining those same cap samples lifts the estimate to \(0.3558\) (nearly matching the full-operator ceiling \(L=0.3559\)) against \(0.3251\) for the two-level bound. On~the negative side of the spectrum, a sharp dual threshold bound recovers~\cite{RW} and adds a norm-independent positive lower estimate when \(\nu_t>0\) (illustrated on a Galerkin family), whereas on the \(N=12\) and \(N=16\) Darcy meshes an exact \((1,5,5,1)\) stiff-inclusion witness forces \(\nu_t=0\) for all \(t<J\) and proves fixed-mesh inverse-contrast decay eventually governing \(\|\K_h^\dagger\|\).
 
-The accompanying \href{https://github.com/lobpcg/math/tree/main/2026_Spectral_bounds_for_degenerate_saddle_point_operators/lean_certificate}{Lean~4 / Mathlib} repository contains 851 kernel-checked theorems across 63 proof modules with zero nonstandard axioms; its coverage and citation ledgers specify the formal hypotheses, proved components, and exact scope for all 14 numbered results and exact witnesses, archived with the Python code at \href{https://github.com/lobpcg/math/tree/main/2026_Spectral_bounds_for_degenerate_saddle_point_operators}{\texttt{github.com/\allowbreak lobpcg/\allowbreak math}}. The~manuscript is original, not submitted elsewhere, incorporates vector graphics, colorblind-aware styling, alt text, and clickable cross-references in the spirit of the AMS/EMS/LMS/SIAM Accessible Mathematics Guidelines, and complies with the MCOM AI-tool disclosure policy in the Acknowledgments. Page~2 provides a synchronized dependency and novelty map; Page~3 lists all cited references.
+The accompanying \href{https://github.com/lobpcg/math/tree/main/2026_Spectral_bounds_for_degenerate_saddle_point_operators/lean_certificate}{Lean~4 project} contains 1089 theorems and one lemma across 107 proof modules. Its records map the fourteen numbered results to formal statements and specify their scope. The proofs include the data and spectral endpoints of the finite extremizers. The Python experiments and timings are reported separately. The manuscript is original and is not under consideration elsewhere. It includes vector graphics, source-level alternative text, clickable cross-references, and an acknowledgment of AI assistance. Page~2 outlines the results and their connections. Page~3 lists the references.
 
 \vspace{8pt}
 Sincerely,\\*[14pt]
@@ -93,8 +93,8 @@ Sincerely,\\*[14pt]
 % -----------------------------------------------------------------------------
 \newpage
 \begin{center}
-  {\large\bfseries Logical Dependency and Novelty Map}\\[2pt]
-  {\footnotesize\color{NoteText} Synchronized with the 27-page MCOM manuscript (14 numbered results, 1 figure, 4 tables, App.~A; 63 Lean modules, 851 theorems)}
+  {\large\bfseries Results, Connections and Novelty}\\[2pt]
+  {\footnotesize\color{NoteText} Synchronized with the 27-page MCOM manuscript (14 numbered results, 1 figure, 4 tables, App.~A, 107 Lean modules, 1090 theorems and lemmas)}
 \end{center}
 
 \vspace{2pt}
@@ -131,7 +131,7 @@ Sincerely,\\*[14pt]
 \node[core] (P21) at (-5.60, 0.00) {%
   \textbf{Prop.~2.1} (Sec.~2)\\
   Reduction \(\K_0\) \& compatibility\\[-0.5pt]
-  {\scriptsize\itshape\color{NoteText} Synthesis of~\cite{K92,K07}; domain via~\cite{ACG}}%
+  {\scriptsize\itshape\color{NoteText} Synthesis of~\cite{K92,K07}; primal~\cite{ACG}}%
 };
 
 \node[core] (L31) at (0.00, 0.00) {%
@@ -143,7 +143,7 @@ Sincerely,\\*[14pt]
 \node[core] (T32) at (5.60, 0.00) {%
   \textbf{Thm.~3.2} (Sec.~3)\\
   Sharp 1-angle \((-d_-,r)\), 5D joint\\[-0.5pt]
-  {\scriptsize\itshape\color{NoteText} Lifts~\cite{K07}; recov.~\cite{RW}; vs.~\cite{BG,BG24,KL}}%
+  {\scriptsize\itshape\color{NoteText} Lifts~\cite{K07}; recov.~\cite{RW}; cf.~\cite{BG,BG24,KL}}%
 };
 
 % TIER 2 (y = -2.25): Caps, Combined Caps, Unifying Profile & Dual Negative
@@ -188,7 +188,7 @@ Sincerely,\\*[14pt]
 \node[wit] (C44) at (-6.15, -7.15) {%
   \textbf{Cor.~4.4} (Sec.~4.2)\\
   Load bound \(1/c_t\)\\[-0.5pt]
-  {\scriptsize\itshape\color{NoteText} Quantifies~\cite{ACG}; sharp.~\cite{K07}}%
+  {\scriptsize\itshape\color{NoteText} Load~\cite{ACG}, refines~\cite{K07}}%
 };
 
 \node[wit] (S43) at (-2.05, -7.15) {%
@@ -206,7 +206,7 @@ Sincerely,\\*[14pt]
 \node[leaf] (P49) at (6.15, -7.15) {%
   \textbf{Prop.~6.1 \& Sec.~9}\\
   Inexact \(\zeta{+}e\); invariance\\[-0.5pt]
-  {\scriptsize\itshape\color{NoteText} Rich.~\cite{K92} \& MINRES;~\cite{K01}}%
+  {\scriptsize\itshape\color{NoteText} Richardson~\cite{K92}, LOBPCG~\cite{K01}}%
 };
 
 % TIER 5 (y = -9.40): Appendix A, Benchmark, PDE & Galerkin Validation
@@ -225,7 +225,7 @@ Sincerely,\\*[14pt]
 \node[wit] (DARCY) at (2.05, -9.40) {%
   \textbf{Sec.~8 \& Prop.~8.1}\\
   2D Darcy (Tabs.~2--3)\\[-0.5pt]
-  {\scriptsize\itshape\color{NoteText} Exact dims, \(O(J^{-1})\);~\cite{DK,K01}}%
+  {\scriptsize\itshape\color{NoteText} Subspace estimates~\cite{DK,K01}}%
 };
 
 \node[wit] (GAL) at (6.15, -9.40) {%
@@ -234,7 +234,7 @@ Sincerely,\\*[14pt]
   {\scriptsize\itshape\color{NoteText} Satisfies \(\|\K_h^\dagger\|\le 5/2\)}%
 };
 
-% SOLID ARROWS: direct proof dependencies (all horizontal/vertical rails strictly separated)
+% SOLID ARROWS: connections among results (all horizontal/vertical rails strictly separated)
 \draw[arr] (P21.east) -- (L31.west);
 \draw[arr] (L31.east) -- (T32.west);
 
@@ -278,18 +278,18 @@ Sincerely,\\*[14pt]
   \textbf{Symbol} & \textbf{Role in manuscript} & \textbf{Representative items} & \textbf{Lean~4 formalization scope}\\
   \midrule
   \tikz[baseline=-0.5ex]\node[draw=FlagBorder,fill=FlagFill,double,rounded corners=1.5pt,minimum width=0.52cm,minimum height=0.24cm]{};
-  & Flagship sharp threshold / cap results & Prop.~4.2, Thms.~4.3, 4.5, 4.7, 5.1 & All 5 \texttt{PROVED} (intrinsic Thm.~4.7)\\
+  & Sharp threshold / cap results & Prop.~4.2, Thms.~4.3, 4.5, 4.7, 5.1 & Bounds and attaining examples\\
   \tikz[baseline=-0.5ex]\node[draw=CoreBorder,fill=CoreFill,rounded corners=1.5pt,minimum width=0.52cm,minimum height=0.24cm]{};
-  & Core engine \& unifying profile test & Prop.~2.1, Lem.~3.1, Thm.~3.2, Thm.~4.1, (4.4)--(4.7) & All 4 numbered \texttt{PROVED}\\
+  & Core engine \& unifying profile test & Prop.~2.1, Lem.~3.1, Thm.~3.2, Thm.~4.1, (4.4)--(4.7) & Reduction and comparison\\
   \tikz[baseline=-0.5ex]\node[draw=WitBorder,fill=WitFill,rounded corners=1.5pt,minimum width=0.52cm,minimum height=0.24cm]{};
-  & Corollaries, witnesses \& PDE models & Cor.~4.4, Sec.~4.3, Galerkin~(5.4), Prop.~8.1 & Cor.~4.4, Prop.~8.1, witnesses \texttt{PROVED}\\
+  & Corollaries, witnesses \& PDE models & Cor.~4.4, Sec.~4.3, Galerkin~(5.4), Prop.~8.1 & Load and Darcy bounds\\
   \tikz[baseline=-0.5ex]\node[draw=LeafBorder,fill=LeafFill,dashed,rounded corners=1.5pt,minimum width=0.52cm,minimum height=0.24cm]{};
-  & Self-contained extensions \& comparisons & Cor.~4.6, Prop.~6.1, Thm.~7.1, Sec.~9, App.~A & All 3 numbered \& App.~A \texttt{PROVED}\\
+  & Extensions \& comparisons & Cor.~4.6, Prop.~6.1, Thm.~7.1, Sec.~9, App.~A & All 3 numbered \& Selected comparisons\\
   \midrule
   \tikz[baseline=-0.5ex]\draw[->,>=Stealth,draw=EdgeColor,line width=0.75pt](0,0)--(0.56,0);
-  & Direct proof dependency & Upstream theorem, test, or witness invoked in proof & Verified along proof chain\\
+  & Link between results & Shared idea or earlier result & See the cited sections\\
   \tikz[baseline=-0.5ex]\draw[->,>=Stealth,draw=EdgeColor,line width=0.70pt,densely dashed](0,0)--(0.56,0);
-  & Model evaluation or instantiation & Bound or obstruction tested in Galerkin / Darcy & Exact algebra \texttt{PROVED}; floats \texttt{INTERP.}\\
+  & Model evaluation or instantiation & Bound or obstruction tested in Galerkin / Darcy & Numerics reported separately\\
   \bottomrule
 \end{tabular}
 \end{center}
@@ -298,8 +298,8 @@ Sincerely,\\*[14pt]
 {\footnotesize\color{NoteText}
 \textbf{Novelty summary for referees.}
 \textbf{(i)}~\emph{Unifying positive-spectrum theory:} Section~4 pairs one spectral-mass integral test~(4.4) and scalar resolvent~(4.6)--(4.7) with a sharp combined-cap test (Prop.~4.2), yielding sharp endpoints for two levels (Thm.~4.3), \(k\) levels without closed \(\R(A)\) (Thm.~4.5, Cor.~4.6), and arbitrary left-continuous profiles on \(L^2(\mu)\) (Thm.~4.7, linear example~(4.23)).
-\textbf{(ii)}~\emph{Cap separation and normalized comparisons:} Section~4.3 proves that \(\ell_4\) strictly beats every individual spectral-cap cubic (hence~\cite{GS,KSZ}) and directly beats every admissible~\cite{HM} splitting even for \(\|\K^\dagger\|\) on~(4.20), while Prop.~4.2 recovers \(\ell_4\) from combined cap samples and a rational non-cap matrix \(C\) shows that Lemma~3.1 can beat caps via operator search; Appendix~A establishes weak dominance over~\cite{RST} (strict when \(t>\|A^\dagger\|^{-1}\) and \(c_p>0\)) and the sharp universal constant~\(4/5\).
-\textbf{(iii)}~\emph{Two-sided contrast control:} Theorem~5.1 establishes the sharp dual negative-side bound on \(\PP=\R(B^*)\) recovering~\cite{RW} with a norm-independent positive lower estimate~(5.3) when \(\nu_t>0\); the Galerkin family~(5.4) satisfies \(\nu_1=1\) and \(\|\K_h^\dagger\|\le 5/2\) uniformly, whereas on the singular \(\mathrm{RT}_0\)--\(P_0\) Darcy mesh (Section~8) combined caps reach \(0.3558\) (vs.\ \(L=0.3559\) of Thm.~7.1) and Prop.~8.1 proves exact kernel dimensions, \(\nu_t=0\) for \(t<J\), and fixed-mesh \(O(J^{-1})\) decay of the negative edge on \(N=12,16\).}
+\textbf{(ii)}~\emph{Cap separation and normalized comparisons:} Section~4.3 proves that \(\ell_4\) strictly beats every individual spectral-cap cubic (hence~\cite{GS,KSZ}) and directly beats every admissible~\cite{HM} splitting even for \(\|\K^\dagger\|\) on~(4.20), while Prop.~4.2 recovers \(\ell_4\) from combined cap samples and a rational non-cap matrix \(C\) shows that Lemma~3.1 can beat caps via operator search; Appendix~A establishes weak dominance over~\cite{RST} (strict if a maximizing index \(p\) has \(t>\|A^\dagger\|^{-1}\) and \(c_p>0\)) and the sharp universal constant~\(4/5\).
+\textbf{(iii)}~\emph{Two-sided contrast control:} Theorem~5.1 establishes the sharp dual negative-side bound on \(\PP=\R(B^*)\) recovering~\cite{RW} with a norm-independent positive lower estimate~(5.3) when \(\nu_t>0\); the Galerkin family~(5.4) satisfies \(\nu_1=1\) and \(\|\K_h^\dagger\|\le 5/2\) uniformly, whereas on the singular \(\mathrm{RT}_0\)--\(P_0\) Darcy mesh (Section~8) combined caps reach \(0.3558\) (vs.\ \(L=0.3559\) of Thm.~7.1) and Prop.~8.1 proves exact kernel dimensions, \(\nu_t=0\) for \(t<J\), and the fixed-mesh bounds (8.1)--(8.2) on \(N=12,16\).}
 
 % -----------------------------------------------------------------------------
 % PAGE 3: SELF-CONTAINED REFERENCES

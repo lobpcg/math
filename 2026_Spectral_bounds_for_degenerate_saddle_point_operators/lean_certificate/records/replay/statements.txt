@@ -154,6 +154,34 @@ Saddle.finite_cap_profile_lipschitz.{u_1} {H : Type u_1} [NormedAddCommGroup H] 
 Saddle.finite_cap_profile_concave.{u_1} {H : Type u_1} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
   [FiniteDimensional ℝ H] (A : H →L[ℝ] H) (hA : A.IsPositive) (N : Submodule ℝ H) (v : ↥N) (hv : ‖v‖ = 1) :
   ConcaveOn ℝ Set.univ (Saddle.capProfile A hA N)
+CapSeparation.axis : DualReview.E
+CapSeparation.rowValue (x : DualReview.E) : (DualReview.row 2 0) x = 2 * x.ofLp 1
+CapSeparation.line : (↑(DualReview.row 2 0)).ker = ℝ ∙ CapSeparation.axis
+CapSeparation.unit : ‖CapSeparation.axis‖ = 1
+CapSeparation.axisEigen : (DualReview.lead 1 2) CapSeparation.axis = 1 • CapSeparation.axis
+CapSeparation.cap (ha : (DualReview.lead 1 2).IsPositive) (t : ℝ) (ht : 0 < t) :
+  Saddle.rayleighLower (Saddle.hilbertCap (DualReview.lead 1 2) ha t) (↑(DualReview.row 2 0)).ker = min 1 t
+CapSeparation.projection (ha : (DualReview.lead 1 2).IsPositive) (t : ℝ) (ht : 0 < t) :
+  Saddle.projectionGap (↑(DualReview.row 2 0)).ker (Saddle.powerThresholdSpace (DualReview.lead 1 2) t) =
+    if t ≤ 1 then 1 else 0
+CapSeparation.eigen : ∃ w, w ≠ 0 ∧ (Saddle.block (DualReview.lead 1 2) (DualReview.row 2 0)) w = 1 • w
+CapSeparation.roots : Saddle.cubic 2 2 1 1 = -1 ∧ Saddle.root 2 2 1 < 1 ∧ Saddle.root 2 1 1 = 1
+CapSeparation.realization :
+  have A := DualReview.lead 1 2;
+  have B := DualReview.row 2 0;
+  ∃ (ha : A.IsPositive),
+    ‖A‖ = 2 ∧
+      Saddle.constraintBlockGap B = 2 ∧
+        (↑A).ker ⊓ (↑B).ker = ⊥ ∧
+          (↑B).ker = ℝ ∙ CapSeparation.axis ∧
+            (have a := Saddle.rayleighLower (Saddle.hilbertCap A ha 2) (↑B).ker;
+              a = 1 ∧
+                a / 2 = 1 / 2 ∧
+                  Saddle.projectionGap (↑B).ker (Saddle.powerThresholdSpace A 2) = 0 ∧
+                    Saddle.projectionGap (↑B).ker (Saddle.powerThresholdSpace A 2) ^ 2 < a / 2 ∧
+                      Saddle.projectionGap (↑B).ker (Saddle.powerThresholdSpace A 1) = 1 ∧
+                        Saddle.cubic 2 2 a 1 = -1 ∧ Saddle.root 2 2 a < 1 ∧ Saddle.root 2 1 1 = 1) ∧
+              IsLeast {s | 0 < s ∧ s ∈ spectrum ℝ (Saddle.block A B)} 1
 Saddle.certifiedInputEdge (b m t k j : ℝ) : ℝ
 Saddle.clipped_angle_bounds {K J k j : ℝ} (hJ : 0 ≤ J) (hJK : J ≤ K) (hK : K ≤ 1) (hk : k ≤ K) (hj : j ≤ J) :
   0 ≤ max 0 j ∧ max 0 j ≤ J ∧ max 0 j ≤ max 0 (max k j) ∧ max 0 (max k j) ≤ K ∧ max 0 (max k j) ≤ 1
@@ -1739,6 +1767,69 @@ Saddle.joint_two_constraint_data {m t M b k j : ℝ} (hb : 0 < b) (hj : 0 ≤ j)
         {(k ^ 2, j ^ 2)}
 Saddle.joint_two_singular {m t M b k j : ℝ} (hj : 0 ≤ j) (hjk : j ≤ k) (hk1 : k ≤ 1) :
   0 ∈ spectrum ℝ (Saddle.jointTwoMatrix m t M b k j)
+VectorLaw.resolventIntegral.{u_1} {H : Type u_1} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  (A : H →L[ℝ] H) (ha : A.IsPositive) {M : ℝ} (hM : 0 < M) (hmax : ‖A‖ ≤ M) (x : H) (hx : ‖x‖ = 1)
+  (μ : MeasureTheory.Measure ℝ) [MeasureTheory.IsProbabilityMeasure μ] (hsupp : μ (Set.Icc 0 M)ᶜ = 0)
+  (htail : VectorLaw.Tail A ha x μ M) {d s : ℝ} (hd : 0 < d) (hs : 0 < s) (y : H) (hy : d • y + s • A y = x) :
+  inner ℝ y x = ∫ (w : ℝ), (d + s * w)⁻¹ ∂μ
+VectorLaw.capIdentity.{u_1} {H : Type u_1} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  (A : H →L[ℝ] H) (ha : A.IsPositive) (x : H) (hx : ‖x‖ = 1) (μ : MeasureTheory.Measure ℝ)
+  [MeasureTheory.IsProbabilityMeasure μ] {M : ℝ} (hsupp : μ (Set.Icc 0 M)ᶜ = 0) (htail : VectorLaw.Tail A ha x μ M)
+  {t : ℝ} (ht : t ∈ Set.Ioc 0 M) :
+  inner ℝ ((Saddle.hilbertCap A ha t) x) x = ∫ (u : ℝ) in Set.Ioc 0 t, μ.real (Set.Icc u M)
+VectorLaw.exactIncrement {D m : ℝ → ℝ} {M L : ℝ} (hM : 0 < M) (hL : 0 < L) (hm : ∀ u ∈ Set.Icc 0 M, 0 ≤ m u)
+  (hzero : m 0 = 1) (hd : ∀ (u v : ℝ), 0 ≤ u → u < v → v ≤ M → |D u - D v| ≤ L * (v - u) * (m u - m v)) : D 0 = D M
+VectorLaw.law0 (μ : MeasureTheory.Measure ℝ) [MeasureTheory.IsProbabilityMeasure μ] {M : ℝ}
+  (hsupp : μ (Set.Icc 0 M)ᶜ = 0) : μ.real (Set.Icc 0 M) = 1
+VectorLaw.Tail.{u_1} {H : Type u_1} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] (A : H →L[ℝ] H)
+  (ha : A.IsPositive) (x : H) (μ : MeasureTheory.Measure ℝ) (M : ℝ) : Prop
+VectorLaw.atNode.{u_1} {H : Type u_1} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] (A : H →L[ℝ] H)
+  (ha : A.IsPositive) (x : H) (hx : ‖x‖ = 1) (μ : MeasureTheory.Measure ℝ) [MeasureTheory.IsProbabilityMeasure μ]
+  {M : ℝ} (hsupp : μ (Set.Icc 0 M)ᶜ = 0) (htail : VectorLaw.Tail A ha x μ M) {u : ℝ} (hu : u ∈ Set.Icc 0 M) :
+  μ.real (Set.Icc u M) = ‖(Saddle.powerThresholdSpace A u).starProjection x‖ ^ 2
+VectorLaw.matchedForms {a b c d L : ℝ} (ha : c ≤ a) (hb : a ≤ d) (hc : c ≤ b) (hd : b ≤ d) (h : d - c ≤ L) : |a - b| ≤ L
+VectorLaw.phiIdentity.{u_1} {H : Type u_1} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  (A : H →L[ℝ] H) (ha : A.IsPositive) {M : ℝ} (hM : 0 < M) (hmax : ‖A‖ ≤ M) (x : H) (hx : ‖x‖ = 1)
+  (μ : MeasureTheory.Measure ℝ) [MeasureTheory.IsProbabilityMeasure μ] (hsupp : μ (Set.Icc 0 M)ᶜ = 0)
+  (htail : VectorLaw.Tail A ha x μ M) {b s : ℝ} (hs : 0 < s) (hsb : s < b) (y : H)
+  (hy : (b ^ 2 - s ^ 2) • y + s • A y = x) :
+  inner ℝ (b ^ 2 • A y) x = ∫ (w : ℝ), Saddle.profilePhi b s w ∂μ ∧
+    inner ℝ (b ^ 2 • A y) x = ∫ (u : ℝ) in Set.Ioc 0 M, Saddle.profilePhiDeriv b s u * Saddle.profileVectorTail A ha x u
+VectorLaw.vectorIdentities.{u_1} {H : Type u_1} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  (A : H →L[ℝ] H) (ha : A.IsPositive) {M : ℝ} (hM : 0 < M) (hmax : ‖A‖ ≤ M) (x : H) (hx : ‖x‖ = 1) :
+  ∃ μ,
+    MeasureTheory.IsProbabilityMeasure μ ∧
+      μ (Set.Icc 0 M)ᶜ = 0 ∧
+        VectorLaw.Tail A ha x μ M ∧
+          (∀ t ∈ Set.Ioc 0 M, inner ℝ ((Saddle.hilbertCap A ha t) x) x = ∫ (w : ℝ), min w t ∂μ) ∧
+            ∀ (b s : ℝ),
+              0 < s →
+                s < b →
+                  ∃ y,
+                    (b ^ 2 - s ^ 2) • y + s • A y = x ∧
+                      inner ℝ y x = ∫ (w : ℝ), (b ^ 2 - s ^ 2 + s * w)⁻¹ ∂μ ∧
+                        inner ℝ (b ^ 2 • A y) x = ∫ (w : ℝ), Saddle.profilePhi b s w ∂μ ∧
+                          inner ℝ (b ^ 2 • A y) x =
+                            ∫ (u : ℝ) in Set.Ioc 0 M, Saddle.profilePhiDeriv b s u * Saddle.profileVectorTail A ha x u
+VectorLaw.integralTest.{u_1, u_2} {H : Type u_1} {V : Type u_2} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+  [CompleteSpace H] [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V] (A : H →L[ℝ] H) (B : H →L[ℝ] V)
+  (ha : A.IsPositive) {M b s : ℝ} (hM : 0 < M) (hmax : ‖A‖ ≤ M) (hs : 0 < s) (hsb : s < b)
+  (hB : ∀ z ∈ (↑B).kerᗮ, b * ‖z‖ ≤ ‖B z‖) {G : ℝ → ℝ} (hG : Measurable G) (hr : ∀ u ∈ Set.Ioc 0 M, 0 ≤ G u ∧ G u ≤ 1)
+  (hsmall : ∀ u ∈ Set.Ioc 0 M, G u ≤ Saddle.profileGamma A ha (↑B).ker u)
+  (htest : s < ∫ (u : ℝ) in Set.Ioc 0 M, Saddle.profilePhiDeriv b s u * G u) (s' : ℝ) :
+  s' ∈ Set.Ioc 0 s → s' ∉ spectrum ℝ (Saddle.block A B)
+VectorLaw.inverseLow.{u_1} {H : Type u_1} [NormedAddCommGroup H] [InnerProductSpace ℝ H] (A : H →L[ℝ] H)
+  (ha : A.IsPositive) {d s v : ℝ} (hd : 0 < d) (hs : 0 < s) (hv : 0 ≤ v) (z y : H) (hy : d • y + s • A y = z)
+  (hz : inner ℝ (A z) z ≤ v * ‖z‖ ^ 2) : (d + s * v)⁻¹ * ‖z‖ ^ 2 ≤ inner ℝ y z
+VectorLaw.inverseHigh.{u_1} {H : Type u_1} [NormedAddCommGroup H] [InnerProductSpace ℝ H] (A : H →L[ℝ] H) {d s u : ℝ}
+  (hd : 0 < d) (hs : 0 < s) (hu : 0 ≤ u) (z y : H) (hy : d • y + s • A y = z) (hz : u * ‖y‖ ^ 2 ≤ inner ℝ (A y) y) :
+  inner ℝ y z ≤ (d + s * u)⁻¹ * ‖z‖ ^ 2
+VectorLaw.scalarBand (μ : MeasureTheory.Measure ℝ) [MeasureTheory.IsProbabilityMeasure μ] {M d s : ℝ} (hd : 0 < d)
+  (hs : 0 < s) {u v : ℝ} (hu : 0 ≤ u) (huv : u < v) (_hv : v ≤ M) :
+  have f := fun w => (d + s * w)⁻¹;
+  have J := fun z => ∫ (w : ℝ) in Set.Icc z M, f w ∂μ;
+  have m := fun z => μ.real (Set.Icc z M);
+  f v * (m u - m v) ≤ J u - J v ∧ J u - J v ≤ f u * (m u - m v)
 Saddle.loadCompression.{u_1} {H : Type u_1} [NormedAddCommGroup H] [InnerProductSpace ℝ H] (A : H →L[ℝ] H)
   (N : Submodule ℝ H) [N.HasOrthogonalProjection] : ↥N →L[ℝ] ↥N
 Saddle.load_compression_form.{u_1} {H : Type u_1} [NormedAddCommGroup H] [InnerProductSpace ℝ H] (A : H →L[ℝ] H)
@@ -2079,6 +2170,149 @@ Saddle.normalized_full_bracket (a c : ℝ) (ha : a ^ 2 = 1 / 2) (hc : c ^ 2 = 1 
   ∃ r,
     (55061614 / 100000000 < r ∧ r < 55061615 / 100000000) ∧
       IsLeast {s | 0 < s ∧ s ∈ spectrum ℝ (Saddle.normalizedSaddle a c)} r
+Saddle.closed_of_inner_inverse.{u_1, u_2} {H : Type u_1} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {V : Type u_2}
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] (A : H →L[ℝ] V) (G : V →L[ℝ] H) (h : A ∘SL G ∘SL A = A) :
+  IsClosed ↑(↑A).range
+Saddle.leading_gap_spectral_gain.{u_1} {H : Type u_1} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  (A : H →L[ℝ] H) (hA : A.IsPositive) (hne : A ≠ 0) (hcl : IsClosed ↑(↑A).range) :
+  IsLeast {s | 0 < s ∧ s ∈ spectrum ℝ A} (Saddle.leadingBlockGap A) ∧
+    Saddle.leadingBlockGap A = Saddle.constraintBlockGap A
+Saddle.leading_gap_identifications.{u_1} {H : Type u_1} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  (A : H →L[ℝ] H) (hA : A.IsPositive) (hne : A ≠ 0) :
+  (IsClosed ↑(↑A).range ↔
+      ∃ G, A ∘SL G ∘SL A = A ∧ G ∘SL A ∘SL G = G ∧ (↑(A ∘SL G)).IsSymmetric ∧ (↑(G ∘SL A)).IsSymmetric) ∧
+    (IsClosed ↑(↑A).range →
+      0 < Saddle.leadingBlockGap A ∧
+        IsLeast {s | 0 < s ∧ ↑s ∈ spectrum ℂ (Saddle.complexifiedOperator A)} (Saddle.leadingBlockGap A) ∧
+          IsLeast {r | 0 < r ∧ ∀ x ∈ (↑A).range, ‖x‖ ^ 2 ≤ r * inner ℝ (A x) x} (Saddle.leadingBlockGap A)⁻¹ ∧
+            ∃ G,
+              A ∘SL G ∘SL A = A ∧
+                G ∘SL A ∘SL G = G ∧
+                  (↑(A ∘SL G)).IsSymmetric ∧ (↑(G ∘SL A)).IsSymmetric ∧ Saddle.leadingBlockGap A = ‖G‖⁻¹)
+Saddle.Example014.rationalMatrix : Matrix (Fin 3) (Fin 3) ℝ
+Saddle.Example014.C : Saddle.Example014.H →L[ℝ] Saddle.Example014.H
+Saddle.Example014.noncap_form (x : Saddle.Example014.H) :
+  inner ℝ (Saddle.Example014.C x) x = 1 / 2 * x.ofLp 1 ^ 2 + 3 / 2 * x.ofLp 1 * x.ofLp 2 + 11 / 4 * x.ofLp 2 ^ 2
+Saddle.Example014.noncap_bounds :
+  Saddle.Example014.C.IsPositive ∧
+    (∀ (x : Saddle.Example014.H), inner ℝ (Saddle.Example014.C x) x ≤ inner ℝ (Saddle.Example014.A x) x) ∧
+      (∀ (x : Saddle.Example014.H), inner ℝ (Saddle.Example014.C x) x ≤ 3 * inner ℝ x x) ∧
+        inner ℝ (Saddle.Example014.C Saddle.Example014.v) Saddle.Example014.v = 19 / 12
+Saddle.Example014.noncap_comparison {b : ℝ} (hb : 0 < b) (ha : Saddle.Example014.A.IsPositive) :
+  Saddle.rayleighLower Saddle.Example014.C (↑(Saddle.Example014.B b)).ker = 19 / 12 ∧
+    Saddle.rayleighLower (Saddle.hilbertCap Saddle.Example014.A ha 3) (↑(Saddle.Example014.B b)).ker = 4 / 3 ∧
+      ¬(Saddle.hilbertCap Saddle.Example014.A ha 3 - Saddle.Example014.C).IsPositive ∧
+        Saddle.root b 3 (19 / 12) ≤ Saddle.Example014.ell b
+Saddle.Example014.noncap_all_caps (ha : Saddle.Example014.A.IsPositive) :
+  have b := 2 * √3;
+  3 / 5 < Saddle.root 1 3 (19 / 12) ∧
+    Saddle.root 1 3 (19 / 12) ≤ Saddle.Example014.ell 1 ∧
+      4 / 3 < Saddle.root b 3 (19 / 12) ∧
+        Saddle.root b 3 (19 / 12) ≤ Saddle.Example014.ell b ∧
+          ∀ (u : ℝ),
+            1 ≤ u →
+              u ≤ 4 →
+                Saddle.root 1 u
+                      (Saddle.rayleighLower (Saddle.hilbertCap Saddle.Example014.A ha u)
+                        (↑(Saddle.Example014.B 1)).ker) <
+                    3 / 5 ∧
+                  Saddle.root b u
+                        (Saddle.rayleighLower (Saddle.hilbertCap Saddle.Example014.A ha u)
+                          (↑(Saddle.Example014.B b)).ker) <
+                      4 / 3 ∧
+                    3 / 4 <
+                      (Saddle.root b u
+                          (Saddle.rayleighLower (Saddle.hilbertCap Saddle.Example014.A ha u)
+                            (↑(Saddle.Example014.B b)).ker))⁻¹
+Saddle.Example014.noncap_inverse :
+  have b := 2 * √3;
+  let F := Saddle.Example014.B b;
+  have r := Saddle.root b 3 (19 / 12);
+  ∃ (hi :
+    Function.Bijective ⇑(Saddle.block (Saddle.reducedA Saddle.Example014.A F) (Saddle.reducedB Saddle.Example014.A F))),
+    ‖Saddle.hilbertPseudoInverse Saddle.Example014.A F hi‖ = (Saddle.Example014.ell b)⁻¹ ∧
+      ‖Saddle.hilbertPseudoInverse Saddle.Example014.A F hi‖ ≤ r⁻¹ ∧ r⁻¹ < 3 / 4
+Saddle.Example014.scale : ℝ
+Saddle.Example014.scale_large : 2 < Saddle.Example014.scale
+Saddle.Example014.cap_below_one {b u : ℝ} (hb : 1 ≤ b) (hu : 0 < u) (hu1 : u < 1) :
+  Saddle.root b u ((u + u) / 3) < Saddle.root b 1 (2 / 3)
+Saddle.Example014.scaled_cap_max {u : ℝ} (hl : 1 ≤ u) (hu : u ≤ 4) :
+  Saddle.root Saddle.Example014.scale u ((1 + u) / 3) ≤ Saddle.root Saddle.Example014.scale 4 (5 / 3)
+Saddle.Example014.all_caps_maximum {b : ℝ} (hb : b = 1 ∨ b = Saddle.Example014.scale)
+  (ha : Saddle.Example014.A.IsPositive) :
+  IsGreatest
+    ((fun u =>
+        Saddle.root b u
+          (Saddle.rayleighLower (Saddle.hilbertCap Saddle.Example014.A ha u) (↑(Saddle.Example014.B b)).ker)) ''
+      Set.Ioc 0 4)
+    (Saddle.root b 4 (5 / 3))
+Saddle.Example014.cap_best_digits :
+  129059 / 100000 < Saddle.root Saddle.Example014.scale 4 (5 / 3) ∧
+    Saddle.root Saddle.Example014.scale 4 (5 / 3) < 129060 / 100000
+Saddle.Example014.unscaled_edge_digits : 6824 / 10000 < Saddle.Example014.ell 1 ∧ Saddle.Example014.ell 1 < 6825 / 10000
+Saddle.Example014.scaled_edge_digits :
+  137337 / 100000 < Saddle.Example014.ell Saddle.Example014.scale ∧
+    Saddle.Example014.ell Saddle.Example014.scale < 137338 / 100000
+Saddle.Example014.inverse_digits :
+  let F := Saddle.Example014.B Saddle.Example014.scale;
+  ∃ (hi :
+    Function.Bijective ⇑(Saddle.block (Saddle.reducedA Saddle.Example014.A F) (Saddle.reducedB Saddle.Example014.A F))),
+    72813 / 100000 < ‖Saddle.hilbertPseudoInverse Saddle.Example014.A F hi‖ ∧
+      ‖Saddle.hilbertPseudoInverse Saddle.Example014.A F hi‖ < 72814 / 100000
+Saddle.Example014.H : Type
+Saddle.Example014.A : Saddle.Example014.H →L[ℝ] Saddle.Example014.H
+Saddle.Example014.v : Saddle.Example014.H
+Saddle.Example014.B (b : ℝ) : Saddle.Example014.H →L[ℝ] ↥(ℝ ∙ Saddle.Example014.v)ᗮ
+Saddle.Example014.ell (b : ℝ) : ℝ
+Saddle.Example014.measurements {b : ℝ} (hb : 0 < b) :
+  Saddle.Example014.A.IsPositive ∧
+    ‖Saddle.Example014.A‖ = 4 ∧
+      (∀ (x : Saddle.Example014.H),
+          (Saddle.Example014.A x).ofLp 0 = 0 ∧
+            (Saddle.Example014.A x).ofLp 1 = x.ofLp 1 ∧ (Saddle.Example014.A x).ofLp 2 = 4 * x.ofLp 2) ∧
+        (∀ (i : Fin 3), Saddle.Example014.v.ofLp i = (√3)⁻¹) ∧
+          ‖Saddle.Example014.v‖ = 1 ∧
+            (↑(Saddle.Example014.B b)).ker = ℝ ∙ Saddle.Example014.v ∧
+              Module.finrank ℝ ↥(ℝ ∙ Saddle.Example014.v)ᗮ = 2 ∧
+                Function.Surjective ⇑(Saddle.Example014.B b) ∧
+                  (↑Saddle.Example014.A).ker ⊓ (↑(Saddle.Example014.B b)).ker = ⊥ ∧
+                    Saddle.constraintBlockGap (Saddle.Example014.B b) = b ∧
+                      inner ℝ (Saddle.Example014.A Saddle.Example014.v) Saddle.Example014.v = 5 / 3 ∧
+                        IsLeast {s | 0 < s ∧ s ∈ spectrum ℝ (Saddle.block Saddle.Example014.A (Saddle.Example014.B b))}
+                          (Saddle.Example014.ell b)
+Saddle.Example014.hm_all (C : Saddle.Example014.H →L[ℝ] Saddle.Example014.H) (t : ℝ) (_hC : C.IsPositive)
+  (hCA : (Saddle.Example014.A - C).IsPositive) (ht : (t • 1 - C).IsPositive)
+  (hc : 0 < Saddle.rayleighLower C (↑(Saddle.Example014.B 1)).ker) :
+  have c := inner ℝ (C Saddle.Example014.v) Saddle.Example014.v;
+  (∀ (b : ℝ), 0 < b → Saddle.rayleighLower C (↑(Saddle.Example014.B b)).ker = c) ∧
+    0 < c ∧
+      c ≤ min t (5 / 3) ∧
+        (∃! r, 0 < r ∧ r < c ∧ Saddle.hmQuartic 1 t c r = 0) ∧
+          (∀ (r : ℝ), 0 < r → r < c → Saddle.hmQuartic 1 t c r = 0 → r < min c 1 ∧ r < 3 / 5) ∧
+            (∃! r, 0 < r ∧ r < c ∧ Saddle.hmQuartic (2 * √3) t c r = 0) ∧
+              ∀ (r : ℝ), 0 < r → r < c → Saddle.hmQuartic (2 * √3) t c r = 0 → r < min c (2 * √3) ∧ r < 4 / 3
+Saddle.Example014.cap_actual {b u : ℝ} (hb : 0 < b) (hA : Saddle.Example014.A.IsPositive) (hu : 0 < u) (hu4 : u ≤ 4) :
+  Saddle.rayleighLower (Saddle.hilbertCap Saddle.Example014.A hA u) (↑(Saddle.Example014.B b)).ker = (min 1 u + u) / 3
+Saddle.Example014.rescaled_exact :
+  have b := 2 * √3;
+  let F := Saddle.Example014.B b;
+  have T := Saddle.hilbertBlock Saddle.Example014.A F;
+  Saddle.Example014.A.IsPositive ∧
+    ‖Saddle.Example014.A‖ = 4 ∧
+      Saddle.constraintBlockGap F = b ∧
+        2 * b ^ 2 / (√(4 ^ 2 + 4 * b ^ 2) + 4) = 2 ∧
+          4 / 3 < Saddle.Example014.ell b ∧
+            Saddle.Example014.ell b < 2 ∧
+              IsLeast {s | 0 < s ∧ s ∈ spectrum ℝ T} (Saddle.Example014.ell b) ∧
+                (∀ (s : ℝ), 0 < s → s < 2 → -s ∉ spectrum ℝ T) ∧
+                  ∃ (hi :
+                    Function.Bijective
+                      ⇑(Saddle.block (Saddle.reducedA Saddle.Example014.A F) (Saddle.reducedB Saddle.Example014.A F))),
+                    have G := Saddle.hilbertPseudoInverse Saddle.Example014.A F hi;
+                    T ∘SL G ∘SL T = T ∧
+                      G ∘SL T ∘SL G = G ∧
+                        (↑(T ∘SL G)).IsSymmetric ∧
+                          (↑(G ∘SL T)).IsSymmetric ∧ ‖G‖ = (Saddle.Example014.ell b)⁻¹ ∧ ‖G‖ < 3 / 4
 Saddle.zero_energy_iff.{u_1} {H : Type u_1} [NormedAddCommGroup H] [InnerProductSpace ℝ H] (A : H →L[ℝ] H)
   (hA : A.IsPositive) (x : H) : inner ℝ (A x) x = 0 ↔ A x = 0
 Saddle.saddle_kernel.{u_1, u_2} {H : Type u_1} {V : Type u_2} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
@@ -2708,6 +2942,120 @@ Saddle.uniform_unit_cap_and_root_bracket :
     √2 - 1 < 4616 / 10000 ∧
       4616 / 10000 < Saddle.profileEdge (Saddle.uniformMeasure 1) 1 ∧
         Saddle.profileEdge (Saddle.uniformMeasure 1) 1 < 4617 / 10000
+Saddle.profileF_derivative (μ : MeasureTheory.Measure ℝ) [MeasureTheory.IsProbabilityMeasure μ] {Λ b s : ℝ}
+  (hsupp : μ (Set.Icc 0 Λ)ᶜ = 0) (hs : 0 ≤ s) (hsb : s < b) :
+  HasDerivAt (Saddle.profileF μ b) (∫ (x : ℝ), b ^ 2 * ((2 * s - x) / (b ^ 2 + s * x - s ^ 2) ^ 2) ∂μ) s
+Saddle.profileF_initial (μ : MeasureTheory.Measure ℝ) [MeasureTheory.IsProbabilityMeasure μ] {Λ b : ℝ}
+  (hsupp : μ (Set.Icc 0 Λ)ᶜ = 0) (hb : 0 < b) (hp : 0 < μ.real (Set.Ioc 0 Λ)) :
+  Saddle.profileF μ b 0 = 1 ∧
+    HasDerivAt (Saddle.profileF μ b) ((-∫ (x : ℝ), x ∂μ) / b ^ 2) 0 ∧ (-∫ (x : ℝ), x ∂μ) / b ^ 2 < 0
+Saddle.profileGamma.{u_1} {H : Type u_1} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  (A : H →L[ℝ] H) (hA : A.IsPositive) (N : Submodule ℝ H) (u : ℝ) : ℝ
+Saddle.profileGamma_le_tail.{u_1} {H : Type u_1} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  (A : H →L[ℝ] H) (hA : A.IsPositive) (N : Submodule ℝ H) (x : ↥N) (hx : ‖x‖ = 1) (u : ℝ) :
+  Saddle.profileGamma A hA N u ≤ Saddle.profileVectorTail A hA (↑x) u
+Saddle.profileVectorTail_above.{u_1} {H : Type u_1} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  (A : H →L[ℝ] H) (hA : A.IsPositive) (x : H) {u : ℝ} (hu : ‖A‖ < u) :
+  (Saddle.powerThresholdSpace A u).starProjection x = 0
+Saddle.profileGamma_above.{u_1} {H : Type u_1} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  (A : H →L[ℝ] H) (hA : A.IsPositive) (N : Submodule ℝ H) (v : ↥N) (hv : ‖v‖ = 1) {u : ℝ} (hu : ‖A‖ < u) :
+  Saddle.profileGamma A hA N u = 0
+Saddle.profileGamma_mono.{u_1} {H : Type u_1} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  (A : H →L[ℝ] H) (hA : A.IsPositive) (N : Submodule ℝ H) (v : ↥N) (hv : ‖v‖ = 1) :
+  AntitoneOn (Saddle.profileGamma A hA N) (Set.Ici 0)
+Saddle.profileCap_vector.{u_1} {H : Type u_1} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  (A : H →L[ℝ] H) (hA : A.IsPositive) (x : H) (hx : ‖x‖ = 1) {t : ℝ} (ht : 0 < t) :
+  inner ℝ ((Saddle.hilbertCap A hA t) x) x = ∫ (u : ℝ) in Set.Ioc 0 t, Saddle.profileVectorTail A hA x u
+Saddle.profileCap_complete.{u_1} {H : Type u_1} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  (A : H →L[ℝ] H) (hA : A.IsPositive) (N : Submodule ℝ H) (v : ↥N) (hv : ‖v‖ = 1) {t : ℝ} (ht : 0 < t) :
+  IsGLB {r | ∃ x, ‖x‖ = 1 ∧ ∫ (u : ℝ) in Set.Ioc 0 t, Saddle.profileVectorTail A hA (↑x) u = r}
+      (Saddle.rayleighLower (Saddle.hilbertCap A hA t) N) ∧
+    ∫ (u : ℝ) in Set.Ioc 0 t, Saddle.profileGamma A hA N u ≤ Saddle.rayleighLower (Saddle.hilbertCap A hA t) N ∧
+      t * Saddle.profileGamma A hA N t ≤ ∫ (u : ℝ) in Set.Ioc 0 t, Saddle.profileGamma A hA N u
+Saddle.profileKernel_strict {b x : ℝ} (hb : 0 < b) (hx : 0 ≤ x) :
+  StrictConvexOn ℝ (Set.Ico 0 b) fun u => b ^ 2 / (b ^ 2 - u ^ 2 + u * x)
+Saddle.profileF_strict (μ : MeasureTheory.Measure ℝ) [MeasureTheory.IsProbabilityMeasure μ] {Λ b : ℝ}
+  (hsupp : μ (Set.Icc 0 Λ)ᶜ = 0) (hb : 0 < b) : StrictConvexOn ℝ (Set.Ico 0 b) (Saddle.profileF μ b)
+Saddle.uniform_atom_free_edge {Λ b : ℝ} (hΛ : 0 < Λ) (hb : 0 < b) :
+  let μ := Saddle.uniformMeasure Λ;
+  have e := Saddle.profileEdge μ b;
+  μ {0} = 0 ∧
+    (∀ u ∈ Set.Ioc 0 Λ, μ.real (Set.Icc u Λ) = 1 - u / Λ) ∧
+      Filter.Tendsto (Saddle.profileF μ b) (nhdsWithin b (Set.Iio b)) Filter.atTop ∧
+        e ∈ Set.Ioo 0 b ∧
+          (∀ s ∈ Set.Ioo 0 b, Saddle.profileF μ b s = 1 ↔ s = e) ∧
+            ∃ w, w ≠ 0 ∧ (Saddle.block (Saddle.profileMulA μ hΛ ⋯) (Saddle.profileB μ b)) w = e • w
+Saddle.profileVectorTail.{u_1} {H : Type u_1} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  (A : H →L[ℝ] H) (hA : A.IsPositive) (x : H) (u : ℝ) : ℝ
+Saddle.profileVectorTail_mono.{u_1} {H : Type u_1} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  (A : H →L[ℝ] H) (hA : A.IsPositive) (x : H) {t u : ℝ} (ht : 0 < t) (htu : t ≤ u) :
+  Saddle.profileVectorTail A hA x u ≤ Saddle.profileVectorTail A hA x t
+Saddle.profile_low_closure.{u_1} {H : Type u_1} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  (A : H →L[ℝ] H) (hA : A.IsPositive) {u : ℝ} (hu : 0 < u) :
+  (⨆ i, (Saddle.powerThresholdSpace A ↑i)ᗮ).topologicalClosure = (Saddle.powerThresholdSpace A u)ᗮ
+Saddle.profileVectorTail_continuous.{u_1} {H : Type u_1} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+  [CompleteSpace H] (A : H →L[ℝ] H) (hA : A.IsPositive) (x : H) {u : ℝ} (hu : 0 < u) :
+  ContinuousWithinAt (Saddle.profileVectorTail A hA x) (Set.Iic u) u
+Saddle.profileVectorLaw.{u_1} {H : Type u_1} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  (A : H →L[ℝ] H) (hA : A.IsPositive) {Λ : ℝ} (hΛ : 0 < Λ) (_hbound : ‖A‖ ≤ Λ) (x : H) (hx : ‖x‖ = 1) :
+  ∃ μ,
+    MeasureTheory.IsProbabilityMeasure μ ∧
+      μ (Set.Icc 0 Λ)ᶜ = 0 ∧
+        ∀ u ∈ Set.Ioc 0 Λ, μ.real (Set.Icc u Λ) = ‖(Saddle.powerThresholdSpace A u).starProjection x‖ ^ 2
+Saddle.profile_ray {Λ : ℝ} {μ : MeasureTheory.Measure ℝ} [MeasureTheory.IsProbabilityMeasure μ]
+  (hs : μ (Set.Icc 0 Λ)ᶜ = 0) {G : ℝ → ℝ} (ht : ∀ u ∈ Set.Ioc 0 Λ, μ.real (Set.Icc u Λ) = G u) (u : ℝ) :
+  μ.real (Set.Ici u) = Saddle.profileExt Λ G u
+Saddle.profile_probability_unique {Λ : ℝ} {μ ν : MeasureTheory.Measure ℝ} [MeasureTheory.IsProbabilityMeasure μ]
+  [MeasureTheory.IsProbabilityMeasure ν] {G : ℝ → ℝ} (hm : μ (Set.Icc 0 Λ)ᶜ = 0) (hn : ν (Set.Icc 0 Λ)ᶜ = 0)
+  (ht : ∀ u ∈ Set.Ioc 0 Λ, μ.real (Set.Icc u Λ) = G u) (ht' : ∀ u ∈ Set.Ioc 0 Λ, ν.real (Set.Icc u Λ) = G u) : μ = ν
+Saddle.profile_tail_limit {Λ : ℝ} (hΛ : 0 < Λ) {μ : MeasureTheory.Measure ℝ} [MeasureTheory.IsProbabilityMeasure μ]
+  (hs : μ (Set.Icc 0 Λ)ᶜ = 0) {G : ℝ → ℝ} (ht : ∀ u ∈ Set.Ioc 0 Λ, μ.real (Set.Icc u Λ) = G u) :
+  Filter.Tendsto G (nhdsWithin 0 (Set.Ioi 0)) (nhds (1 - μ.real {0})) ∧ μ.real {0} = 1 - Function.rightLim G 0
+Saddle.profileMeasure_complete {Λ : ℝ} (hΛ : 0 < Λ) {G : ℝ → ℝ} (hr : ∀ u ∈ Set.Ioc 0 Λ, 0 ≤ G u ∧ G u ≤ 1)
+  (ha : AntitoneOn G (Set.Ioc 0 Λ)) (hl : ∀ u ∈ Set.Ioc 0 Λ, ContinuousWithinAt G (Set.Iic u) u) :
+  have μ := Saddle.profileMeasure hr ha;
+  MeasureTheory.IsProbabilityMeasure μ ∧
+    μ (Set.Icc 0 Λ)ᶜ = 0 ∧
+      (∀ u ∈ Set.Ioc 0 Λ, μ.real (Set.Icc u Λ) = G u) ∧
+        μ.real {0} = 1 - Function.rightLim G 0 ∧
+          ∀ (ν : MeasureTheory.Measure ℝ),
+            MeasureTheory.IsProbabilityMeasure ν →
+              ν (Set.Icc 0 Λ)ᶜ = 0 → (∀ u ∈ Set.Ioc 0 Λ, ν.real (Set.Icc u Λ) = G u) → ν = μ
+Saddle.profile_uniform_diverges {Λ b : ℝ} (hΛ : 0 < Λ) (hb : 0 < b) :
+  Filter.Tendsto (fun s => Real.log (1 + s * Λ / (b ^ 2 - s ^ 2))) (nhdsWithin b (Set.Iio b)) Filter.atTop ∧
+    Filter.Tendsto (Saddle.profileF (Saddle.uniformMeasure Λ) b) (nhdsWithin b (Set.Iio b)) Filter.atTop
+Saddle.profile_uniform_four_places :
+  |√2 - 1 - 4142 / 10000| < 1 / 20000 ∧ |Saddle.profileEdge (Saddle.uniformMeasure 1) 1 - 4617 / 10000| < 1 / 20000
+Saddle.profile_uniform_best :
+  have s := √2 - 1;
+  have e := Saddle.profileEdge (Saddle.uniformMeasure 1) 1;
+  2 * s ∈ Set.Ioc 0 1 ∧
+    (∀ t ∈ Set.Ioc 0 1, Saddle.root 1 t (t - t ^ 2 / 2) ≤ s ∧ (Saddle.root 1 t (t - t ^ 2 / 2) = s ↔ t = 2 * s)) ∧
+      1 + s + s ^ 2 / 2 = 3 / 2 ∧
+        3 / 2 < Real.exp s ∧
+          Saddle.profileF (Saddle.uniformMeasure 1) 1 s = Real.log (3 / 2) / s ∧ Real.log (3 / 2) / s < 1 ∧ s < e
+Saddle.profileVectorLaw_global.{u_1} {H : Type u_1} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  (A : H →L[ℝ] H) (hA : A.IsPositive) {Λ : ℝ} (hΛ : 0 < Λ) (hbound : ‖A‖ ≤ Λ) (x : H) (hx : ‖x‖ = 1) :
+  ∃ μ,
+    MeasureTheory.IsProbabilityMeasure μ ∧
+      μ (Set.Icc 0 Λ)ᶜ = 0 ∧
+        (∀ u ≥ 0, μ.real (Set.Icc u Λ) = Saddle.profileVectorTail A hA x u) ∧
+          μ.real {0} = 1 - Function.rightLim (Saddle.profileVectorTail A hA x) 0 ∧
+            ∀ (ν : MeasureTheory.Measure ℝ),
+              MeasureTheory.IsProbabilityMeasure ν →
+                ν (Set.Icc 0 Λ)ᶜ = 0 →
+                  (∀ u ∈ Set.Ioc 0 Λ, ν.real (Set.Icc u Λ) = Saddle.profileVectorTail A hA x u) → ν = μ
+Saddle.profileIntegral_restrict.{u_1} {H : Type u_1} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  (A : H →L[ℝ] H) (hA : A.IsPositive) (N : Submodule ℝ H) (v : ↥N) (hv : ‖v‖ = 1) {Λ : ℝ} (hΛ : ‖A‖ ≤ Λ) {G : ℝ → ℝ}
+  (hG : ∀ u ∈ Set.Ioc 0 Λ, 0 ≤ G u ∧ G u ≤ Saddle.profileGamma A hA N u) (b s : ℝ) :
+  (∀ u ∈ Set.Ioc ‖A‖ Λ, G u = 0) ∧
+    ∫ (u : ℝ) in Set.Ioc 0 Λ, Saddle.profilePhiDeriv b s u * G u =
+      ∫ (u : ℝ) in Set.Ioc 0 ‖A‖, Saddle.profilePhiDeriv b s u * G u
+Saddle.profile_staircase_integral {b s Λ : ℝ} (hs : 0 < s) (hsb : s < b) {k : ℕ} {t κ : ℕ → ℝ}
+  (ht : ∀ i < k, t i < t (i + 1)) (ht0 : t 0 = 0) (hk : t k ≤ Λ) {G : ℝ → ℝ}
+  (hc : ∀ i < k, ∀ u ∈ Set.Ioc (t i) (t (i + 1)), G u = κ (i + 1) ^ 2) (hz : ∀ u ∈ Set.Ioc (t k) Λ, G u = 0) :
+  ∫ (u : ℝ) in Set.Ioc 0 Λ, Saddle.profilePhiDeriv b s u * G u =
+    ∑ i ∈ Finset.range k, κ (i + 1) ^ 2 * (Saddle.profilePhi b s (t (i + 1)) - Saddle.profilePhi b s (t i))
 Saddle.profileMulA (μ : MeasureTheory.Measure ℝ) {Λ : ℝ} (hΛ : 0 < Λ) (hsupp : μ (Set.Icc 0 Λ)ᶜ = 0) :
   ↥(MeasureTheory.Lp ℝ 2 μ) →L[ℝ] ↥(MeasureTheory.Lp ℝ 2 μ)
 Saddle.profileMulA_ae (μ : MeasureTheory.Measure ℝ) {Λ : ℝ} (hΛ : 0 < Λ) (hsupp : μ (Set.Icc 0 Λ)ᶜ = 0)
@@ -3171,6 +3519,1037 @@ Saddle.rayleigh_lower_projector.{u_1} {H : Type u_1} [NormedAddCommGroup H] [Inn
   Saddle.rayleighLower (m • E.starProjection) N = m * Saddle.projectionGap N E ^ 2
 Saddle.rayleigh_lower_bound.{u_1} {H : Type u_1} [NormedAddCommGroup H] [InnerProductSpace ℝ H] (T : H →L[ℝ] H)
   (N : Submodule ℝ H) (v : ↥N) (hv : ‖v‖ = 1) (x : ↥N) : Saddle.rayleighLower T N * ‖x‖ ^ 2 ≤ inner ℝ (T ↑x) ↑x
+Saddle.full_curve_dominates_cubic (μ : MeasureTheory.Measure ℝ) [MeasureTheory.IsProbabilityMeasure μ] {Λ b : ℝ}
+  (hΛ : 0 < Λ) (hsupp : μ (Set.Icc 0 Λ)ᶜ = 0) (hb : 0 < b) (hpos_mass : 0 < μ.real (Set.Ioc 0 Λ)) (t : ℝ) :
+  t ∈ Set.Ioc 0 Λ → Saddle.root b t (∫ (x : ℝ), min x t ∂μ) ≤ Saddle.profileEdge μ b
+Saddle.uniform_cap_integral {t : ℝ} (ht : t ∈ Set.Ioc 0 1) : ∫ (x : ℝ), min x t ∂Saddle.uniformMeasure 1 = t - t ^ 2 / 2
+Saddle.uniform_cap_optimum :
+  have s := √2 - 1;
+  2 * s ∈ Set.Ioc 0 1 ∧
+    ∀ t ∈ Set.Ioc 0 1,
+      have r := Saddle.root 1 t (∫ (x : ℝ), min x t ∂Saddle.uniformMeasure 1);
+      r ≤ s ∧ (r = s ↔ t = 2 * s)
+Saddle.uniform_cap_strict :
+  have s := √2 - 1;
+  Saddle.profileF (Saddle.uniformMeasure 1) 1 s = Real.log (3 / 2) / s ∧
+    Real.log (3 / 2) / s < 1 ∧ s < Saddle.profileEdge (Saddle.uniformMeasure 1) 1
+Saddle.integral_cap_test (μ : MeasureTheory.Measure ℝ) [MeasureTheory.IsProbabilityMeasure μ] {M d s : ℝ} (hd : 0 < d)
+  (hs : 0 < s) (hsupp : μ (Set.Icc 0 M)ᶜ = 0) :
+  Saddle.CapTest M d s (fun t => ∫ (x : ℝ), min x t ∂μ) (∫ (x : ℝ), (d + s * x)⁻¹ ∂μ)
+Saddle.sample_cap_curve_exclusion.{u_1, u_2} {H : Type u_1} {V : Type u_2} [NormedAddCommGroup H]
+  [InnerProductSpace ℝ H] [CompleteSpace H] [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V]
+  (A : H →L[ℝ] H) (B : H →L[ℝ] V) (ha : A.IsPositive) (v : ↥(↑B).ker) (hv : ‖v‖ = 1) (μ : MeasureTheory.Measure ℝ)
+  [MeasureTheory.IsProbabilityMeasure μ] {M b : ℝ} (hM : 0 < M) (hb : 0 < b) (hsupp : μ (Set.Icc 0 M)ᶜ = 0)
+  (hpos : 0 < μ.real (Set.Ioc 0 M)) (hB : ∀ z ∈ (↑B).kerᗮ, b * ‖z‖ ≤ ‖B z‖)
+  (hc : ∀ t ∈ Set.Ioc 0 M, ∫ (x : ℝ), min x t ∂μ ≤ Saddle.rayleighLower (Saddle.hilbertCap A ha t) (↑B).ker) (s : ℝ) :
+  s ∈ Set.Ioo 0 (Saddle.profileEdge μ b) → s ∉ spectrum ℝ (Saddle.block A B)
+Saddle.sample_whole_curve_optimum.{u_1, u_2} {H : Type u_1} {V : Type u_2} [NormedAddCommGroup H]
+  [InnerProductSpace ℝ H] [CompleteSpace H] [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V] {M b : ℝ}
+  (hM : 0 < M) (hb : 0 < b) (a : ℝ → ℝ) (ha0 : a 0 = 0) (hmono : MonotoneOn a (Set.Icc 0 M))
+  (hconc : ConcaveOn ℝ (Set.Icc 0 M) a) (hlip : LipschitzOnWith 1 a (Set.Icc 0 M)) (hpos : 0 < a M) :
+  ∃ μ,
+    ∃ (x : MeasureTheory.IsProbabilityMeasure μ),
+      μ (Set.Icc 0 M)ᶜ = 0 ∧
+        0 < μ.real (Set.Ioc 0 M) ∧
+          (∀ t ∈ Set.Icc 0 M, ∫ (x : ℝ), min x t ∂μ = a t) ∧
+            (∀ u ∈ Set.Ioc 0 M, μ.real (Set.Icc u M) = Saddle.sample_capLeftSlope a u) ∧
+              (∀ (A : H →L[ℝ] H) (B : H →L[ℝ] V) (ha : A.IsPositive),
+                  (∃ v, ‖v‖ = 1) →
+                    (∀ z ∈ (↑B).kerᗮ, b * ‖z‖ ≤ ‖B z‖) →
+                      (∀ t ∈ Set.Ioc 0 M, a t ≤ Saddle.rayleighLower (Saddle.hilbertCap A ha t) (↑B).ker) →
+                        ∀ s ∈ Set.Ioo 0 (Saddle.profileEdge μ b), s ∉ spectrum ℝ (Saddle.block A B)) ∧
+                let HF := WithLp 2 (↥(MeasureTheory.Lp ℝ 2 μ) × WithLp 2 (ℝ × ℝ));
+                let VF := WithLp 2 (↥(ℝ ∙ Saddle.profileOne μ)ᗮ × WithLp 2 (ℝ × ℝ));
+                ∃ A B,
+                  ∃ (hA : A.IsPositive),
+                    ‖A‖ = M ∧
+                      Function.Surjective ⇑B ∧
+                        (↑A).ker ⊓ (↑B).ker = ⊥ ∧
+                          (∃ x_1, ‖x_1‖ = 1) ∧
+                            (∃ z ∈ (↑B).kerᗮ, ‖z‖ = 1) ∧
+                              (∀ z ∈ (↑B).kerᗮ, ‖B z‖ = b * ‖z‖) ∧
+                                (∀ t ∈ Set.Ioc 0 M, Saddle.rayleighLower (Saddle.hilbertCap A hA t) (↑B).ker = a t) ∧
+                                  IsLeast {s | 0 < s ∧ s ∈ spectrum ℝ (Saddle.block A B)} (Saddle.profileEdge μ b) ∧
+                                    ∃ w, w ≠ 0 ∧ (Saddle.block A B) w = Saddle.profileEdge μ b • w
+Saddle.sample_capLeftSlope (a : ℝ → ℝ) (u : ℝ) : ℝ
+Saddle.sample_capLeftSlope_le_secant {M : ℝ} {a : ℝ → ℝ} (hmono : MonotoneOn a (Set.Icc 0 M)) {u v : ℝ}
+  (hu : u ∈ Set.Ioc 0 M) (hv : v ∈ Set.Ico 0 u) : Saddle.sample_capLeftSlope a u ≤ (a u - a v) / (u - v)
+Saddle.sample_secant_le_capLeftSlope {M : ℝ} {a : ℝ → ℝ} (hconc : ConcaveOn ℝ (Set.Icc 0 M) a) {u v : ℝ}
+  (hu : u ∈ Set.Ioc 0 M) (hv : v ∈ Set.Ioo 0 u) : (a u - a v) / (u - v) ≤ Saddle.sample_capLeftSlope a v
+Saddle.sample_capLeftSlope_bounds {M : ℝ} {a : ℝ → ℝ} (hmono : MonotoneOn a (Set.Icc 0 M))
+  (hlip : LipschitzOnWith 1 a (Set.Icc 0 M)) {u : ℝ} (hu : u ∈ Set.Ioc 0 M) :
+  0 ≤ Saddle.sample_capLeftSlope a u ∧ Saddle.sample_capLeftSlope a u ≤ 1
+Saddle.sample_capLeftSlope_antitone {M : ℝ} {a : ℝ → ℝ} (hmono : MonotoneOn a (Set.Icc 0 M))
+  (hconc : ConcaveOn ℝ (Set.Icc 0 M) a) (hlip : LipschitzOnWith 1 a (Set.Icc 0 M)) :
+  AntitoneOn (Saddle.sample_capLeftSlope a) (Set.Icc 0 M)
+Saddle.sample_capLeftSlope_left_continuous {M : ℝ} {a : ℝ → ℝ} (hmono : MonotoneOn a (Set.Icc 0 M))
+  (hconc : ConcaveOn ℝ (Set.Icc 0 M) a) (hlip : LipschitzOnWith 1 a (Set.Icc 0 M)) {u : ℝ} (hu : u ∈ Set.Ioc 0 M) :
+  ContinuousWithinAt (Saddle.sample_capLeftSlope a) (Set.Iic u) u
+Saddle.sample_capLeftSlope_hasDerivWithinAt {M : ℝ} {a : ℝ → ℝ} (hmono : MonotoneOn a (Set.Icc 0 M))
+  (hconc : ConcaveOn ℝ (Set.Icc 0 M) a) (hlip : LipschitzOnWith 1 a (Set.Icc 0 M)) {u : ℝ} (hu : u ∈ Set.Ioc 0 M) :
+  HasDerivWithinAt a (Saddle.sample_capLeftSlope a u) (Set.Iio u) u
+Saddle.sample_capLeftSlope_eq_derivWithin {M : ℝ} {a : ℝ → ℝ} (hmono : MonotoneOn a (Set.Icc 0 M))
+  (hconc : ConcaveOn ℝ (Set.Icc 0 M) a) (hlip : LipschitzOnWith 1 a (Set.Icc 0 M)) {u : ℝ} (hu : u ∈ Set.Ioc 0 M) :
+  Saddle.sample_capLeftSlope a u = derivWithin a (Set.Iio u) u
+Saddle.sample_capLeftSlope_integral {M : ℝ} {a : ℝ → ℝ} (ha0 : a 0 = 0) (hmono : MonotoneOn a (Set.Icc 0 M))
+  (hconc : ConcaveOn ℝ (Set.Icc 0 M) a) (hlip : LipschitzOnWith 1 a (Set.Icc 0 M)) {t : ℝ} (ht : t ∈ Set.Icc 0 M) :
+  ∫ (u : ℝ) in Set.Ioc 0 t, Saddle.sample_capLeftSlope a u = a t
+Saddle.sample_cap_curve_representation {M : ℝ} (hM : 0 < M) (a : ℝ → ℝ) (ha0 : a 0 = 0)
+  (hmono : MonotoneOn a (Set.Icc 0 M)) (hconc : ConcaveOn ℝ (Set.Icc 0 M) a) (hlip : LipschitzOnWith 1 a (Set.Icc 0 M))
+  (hpos : 0 < a M) :
+  ∃ μ,
+    MeasureTheory.IsProbabilityMeasure μ ∧
+      μ (Set.Icc 0 M)ᶜ = 0 ∧
+        0 < μ.real (Set.Ioc 0 M) ∧
+          (∀ t ∈ Set.Icc 0 M, ∫ (lam : ℝ), min lam t ∂μ = a t) ∧
+            ∀ u ∈ Set.Ioc 0 M, μ.real (Set.Icc u M) = Saddle.sample_capLeftSlope a u
+Saddle.at_zero_cut.{u_1} {H : Type u_1} [NormedAddCommGroup H] [InnerProductSpace ℝ H] (A : H →L[ℝ] H)
+  (hA : A.IsPositive) : Saddle.powerThresholdSpace A 0 = ⊤
+Saddle.cap_increase_le.{u_1} {H : Type u_1} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  (A : H →L[ℝ] H) (hA : A.IsPositive) {u v : ℝ} (hu : 0 ≤ u) (huv : u < v) (x : H) :
+  inner ℝ ((Saddle.hilbertCap A hA v) x) x - inner ℝ ((Saddle.hilbertCap A hA u) x) x ≤
+    (v - u) * ‖(Saddle.powerThresholdSpace A u).starProjection x‖ ^ 2
+Saddle.capSum_operator.{u_1} {H : Type u_1} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  (A : H →L[ℝ] H) (hA : A.IsPositive) {d s δ : ℝ} (hd : 0 < d) (hs : 0 < s) (hδ : 0 < δ) (x y : H) (hx : ‖x‖ = 1)
+  (hy : d • y + s • A y = x) (n : ℕ) :
+  (Saddle.capSum d s δ n fun u => inner ℝ ((Saddle.hilbertCap A hA u) x) x) ≤ d⁻¹ - inner ℝ y x + s / (d * d) * δ
+Saddle.CapTest (M d s : ℝ) (a : ℝ → ℝ) (c : ℝ) : Prop
+Saddle.cap_order_form.{u_1} {H : Type u_1} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  (A : H →L[ℝ] H) (ha : A.IsPositive) (x y : H) {M d s c : ℝ} (hM : 0 < M) (hd : 0 < d) (hs : 0 < s) (a : ℝ → ℝ)
+  (h : Saddle.CapTest M d s a c) (hx : ‖x‖ = 1) (hy : d • y + s • A y = x)
+  (hae : ∀ t ∈ Set.Ioc 0 M, a t ≤ inner ℝ ((Saddle.hilbertCap A ha t) x) x) : inner ℝ y x ≤ c
+Saddle.cap_test_exclusion.{u_1, u_2} {H : Type u_1} {V : Type u_2} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+  [CompleteSpace H] [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V] (A : H →L[ℝ] H) (B : H →L[ℝ] V)
+  (ha : A.IsPositive) (x₀ : ↥(↑B).ker) (hx₀ : ‖x₀‖ = 1) {M b s c : ℝ} (hM : 0 < M) (hb : 0 < b) (hs : 0 < s)
+  (hsb : s < b) (hB : ∀ z ∈ (↑B).kerᗮ, b * ‖z‖ ≤ ‖B z‖) (a : ℝ → ℝ) (htest : Saddle.CapTest M (b ^ 2 - s ^ 2) s a c)
+  (hdata : ∀ t ∈ Set.Ioc 0 M, a t ≤ Saddle.rayleighLower (Saddle.hilbertCap A ha t) (↑B).ker) (hbc : b ^ 2 * c < 1) :
+  s ∉ spectrum ℝ (Saddle.block A B)
+Saddle.sample_powerThreshold_at_zero.{u_1} {H : Type u_1} [NormedAddCommGroup H] [InnerProductSpace ℝ H] (A : H →L[ℝ] H)
+  (hA : A.IsPositive) : Saddle.powerThresholdSpace A 0 = ⊤
+Saddle.sample_nonnegativeCuts.{u_1} {H : Type u_1} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  (A : H →L[ℝ] H) (hA : A.IsPositive) : Saddle.CapCutFamily A (Set.Ici 0)
+Saddle.hilbertCap_at_zero.{u_1} {H : Type u_1} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  (A : H →L[ℝ] H) (hA : A.IsPositive) : Saddle.hilbertCap A hA 0 = 0
+Saddle.hilbert_cap_form_concave.{u_1} {H : Type u_1} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  (A : H →L[ℝ] H) (hA : A.IsPositive) (x : H) :
+  ConcaveOn ℝ (Set.Ici 0) fun u => inner ℝ ((Saddle.hilbertCap A hA u) x) x
+Saddle.sample_hilbert_cap_curve_shape.{u_1} {H : Type u_1} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+  [CompleteSpace H] (A : H →L[ℝ] H) (hA : A.IsPositive) (N : Submodule ℝ H) (v : ↥N) (hv : ‖v‖ = 1) (M : ℝ) :
+  have a := fun u => Saddle.rayleighLower (Saddle.hilbertCap A hA u) N;
+  a 0 = 0 ∧ MonotoneOn a (Set.Icc 0 M) ∧ ConcaveOn ℝ (Set.Icc 0 M) a ∧ LipschitzOnWith 1 a (Set.Icc 0 M)
+Saddle.cap_sample_slopes {k : ℕ} {t : ℕ → ℝ} (hk : 1 ≤ k) (ht : StrictMono t) (ht0 : t 0 = 0) (a : ℝ → ℝ)
+  (ha0 : a 0 = 0) (hmono : MonotoneOn a (Set.Icc 0 (t k))) (hconc : ConcaveOn ℝ (Set.Icc 0 (t k)) a)
+  (hlip : LipschitzOnWith 1 a (Set.Icc 0 (t k))) (hpos : 0 < a (t k)) :
+  ∃ κ,
+    κ 0 = 1 ∧
+      κ (k + 1) = 0 ∧
+        Antitone κ ∧
+          (∀ (i : ℕ), 0 ≤ κ i) ∧
+            0 < κ 1 ∧
+              (∀ i < k, κ (i + 1) ^ 2 = (a (t (i + 1)) - a (t i)) / (t (i + 1) - t i)) ∧
+                ∀ j ≤ k, a (t j) = ∑ i ∈ Finset.range j, κ (i + 1) ^ 2 * (t (i + 1) - t i)
+Saddle.cap_sample_segments {k : ℕ} {t κ : ℕ → ℝ} (ht : StrictMono t) (ht0 : t 0 = 0) (a : ℝ → ℝ) (hend : κ (k + 1) = 0)
+  (hdata : ∀ j ≤ k, a (t j) = ∑ i ∈ Finset.range j, κ (i + 1) ^ 2 * (t (i + 1) - t i)) {j : ℕ} (hj : j ≤ k) {x : ℝ}
+  (hl : t j ≤ x) (hr : j < k → x ≤ t (j + 1)) :
+  ∑ i ∈ Finset.range (k + 1), Saddle.multiWeight κ i * min (t i) x = a (t j) + κ (j + 1) ^ 2 * (x - t j)
+Saddle.cap_sample_nodes {k : ℕ} {t κ : ℕ → ℝ} (ht : StrictMono t) (ht0 : t 0 = 0) (a : ℝ → ℝ) (hend : κ (k + 1) = 0)
+  (hdata : ∀ j ≤ k, a (t j) = ∑ i ∈ Finset.range j, κ (i + 1) ^ 2 * (t (i + 1) - t i)) (j : ℕ) :
+  j ≤ k → ∑ i ∈ Finset.range (k + 1), Saddle.multiWeight κ i * min (t i) (t j) = a (t j)
+Saddle.cap_sample_interpolation {k : ℕ} {t κ : ℕ → ℝ} (ht : StrictMono t) (ht0 : t 0 = 0) (a : ℝ → ℝ)
+  (hconc : ConcaveOn ℝ (Set.Icc 0 (t k)) a) (hend : κ (k + 1) = 0)
+  (hdata : ∀ j ≤ k, a (t j) = ∑ i ∈ Finset.range j, κ (i + 1) ^ 2 * (t (i + 1) - t i)) (x : ℝ) :
+  x ∈ Set.Icc 0 (t k) → ∑ i ∈ Finset.range (k + 1), Saddle.multiWeight κ i * min (t i) x ≤ a x
+Saddle.capGrid (δ : ℝ) (i : ℕ) : ℝ
+Saddle.capWeight (d s δ : ℝ) (i : ℕ) : ℝ
+Saddle.capSum (d s δ : ℝ) (n : ℕ) (f : ℝ → ℝ) : ℝ
+Saddle.capGrid_step (δ : ℝ) (i : ℕ) : Saddle.capGrid δ (i + 1) = Saddle.capGrid δ i + δ
+Saddle.capGrid_mono {δ : ℝ} (hδ : 0 < δ) : Monotone (Saddle.capGrid δ)
+Saddle.capGrid_nn {δ : ℝ} (hδ : 0 < δ) (i : ℕ) : 0 ≤ Saddle.capGrid δ i
+Saddle.capWeight_nn {d s δ : ℝ} (hd : 0 < d) (hs : 0 < s) (hδ : 0 < δ) (i : ℕ) : 0 ≤ Saddle.capWeight d s δ i
+Saddle.capWeight_anti {d s δ : ℝ} (hd : 0 < d) (hs : 0 < s) (hδ : 0 < δ) : Antitone (Saddle.capWeight d s δ)
+Saddle.capWeight_upper {d s δ : ℝ} (hd : 0 < d) (hs : 0 < s) (hδ : 0 < δ) (i : ℕ) :
+  Saddle.capWeight d s δ i ≤ s / (d * d)
+Saddle.capWeight_drop {d s δ : ℝ} (hd : 0 < d) (hs : 0 < s) (hδ : 0 < δ) (i : ℕ) :
+  Saddle.capWeight d s δ i * δ = (d + s * Saddle.capGrid δ i)⁻¹ - (d + s * Saddle.capGrid δ (i + 1))⁻¹
+Saddle.capSum_step (d s δ : ℝ) (n : ℕ) (f : ℝ → ℝ) :
+  Saddle.capSum d s δ (n + 1) f =
+    Saddle.capSum d s δ n f + Saddle.capWeight d s δ n * (f (Saddle.capGrid δ (n + 1)) - f (Saddle.capGrid δ n))
+Saddle.capSum_order {d s δ : ℝ} (hd : 0 < d) (hs : 0 < s) (hδ : 0 < δ) (n : ℕ) (f g : ℝ → ℝ) (he : f 0 = g 0)
+  (hle : ∀ i ≤ n, f (Saddle.capGrid δ i) ≤ g (Saddle.capGrid δ i)) : Saddle.capSum d s δ n f ≤ Saddle.capSum d s δ n g
+Saddle.capSum_point {d s δ : ℝ} (hd : 0 < d) (hs : 0 < s) (hδ : 0 < δ) (n : ℕ) (x : ℝ) (hx : 0 ≤ x)
+  (ht : x ≤ Saddle.capGrid δ n) : d⁻¹ - (d + s * x)⁻¹ ≤ (Saddle.capSum d s δ n fun t => min x t) + s / (d * d) * δ
+DualPlus.positiveRadical {b t ν : ℝ} (hb : 0 < b) (ht : 0 ≤ t) (hn : 0 < ν) : 0 < (√(t ^ 2 + 4 * b ^ 2 * ν ^ 2) - t) / 2
+DualPlus.scaleVec (s : ℝ) (u : DualReview.E × ℝ) : DualReview.vec (s • u) = s • DualReview.vec u
+DualPlus.zeroVec : DualReview.vec 0 = 0
+DualPlus.blockSpectrum (b t M ν s : ℝ) :
+  s ∈ spectrum ℝ (Saddle.block (DualReview.lead t M) (DualReview.row b ν)) ↔
+    s ∈ spectrum ℝ (Saddle.negWitnessMatrix b t M ν)
+DualPlus.realize {b t M ν : ℝ} (hb : 0 < b) (ht : 0 ≤ t) (htM : t ≤ M) (hn : 0 ≤ ν) (ho : ν ≤ 1)
+  (hadm : t = M → ν = 1) :
+  have A := DualReview.lead t M;
+  have B := DualReview.row b ν;
+  let G := DualReview.cut t M b ν;
+  have d := Saddle.negThresholdEdge b t M ν;
+  A.IsPositive ∧
+    ‖A‖ = M ∧
+      Saddle.constraintBlockGap B = b ∧
+        IsLeast {q | ∃ x ∈ (↑B).kerᗮ, ‖x‖ = 1 ∧ ‖B x‖ = q} b ∧
+          (∃ W,
+              B ∘SL W ∘SL B = B ∧ W ∘SL B ∘SL W = W ∧ (↑(B ∘SL W)).IsSymmetric ∧ (↑(W ∘SL B)).IsSymmetric ∧ b = ‖W‖⁻¹) ∧
+            IsGreatest {F | F ≤ Saddle.primalSpace A B ∧ (∀ x ∈ F, A x ∈ F) ∧ ∀ x ∈ F, inner ℝ (A x) x ≤ t * ‖x‖ ^ 2}
+                G ∧
+              Saddle.projectionGap (↑B).kerᗮ G = ν ∧
+                (0 < ν → 0 < (√(t ^ 2 + 4 * b ^ 2 * ν ^ 2) - t) / 2) ∧
+                  (√(t ^ 2 + 4 * b ^ 2 * ν ^ 2) - t) / 2 ≤ d ∧
+                    0 < d ∧
+                      d = Saddle.negThresholdFn b t M ν d ∧
+                        IsGreatest {s | s < 0 ∧ s ∈ spectrum ℝ (Saddle.negWitnessMatrix b t M ν)} (-d) ∧
+                          IsGreatest {s | s < 0 ∧ s ∈ spectrum ℝ (Saddle.block A B)} (-d) ∧
+                            (∃ w, w ≠ 0 ∧ (Saddle.block A B) w = -d • w) ∧
+                              ↑(-d) ∈ spectrum ℂ (Saddle.complexifiedOperator (Saddle.hilbertBlock A B)) ∧
+                                ∀ z ∈ spectrum ℂ (Saddle.complexifiedOperator (Saddle.hilbertBlock A B)),
+                                  z.im = 0 ∧ (z.re < 0 → z.re ≤ -d)
+DualReview.complementPositive.{u_1} {H : Type u_1} [NormedAddCommGroup H] [InnerProductSpace ℝ H] (A : H →L[ℝ] H)
+  (hA : A.IsPositive) {M : ℝ} (hu : ∀ (z : H), inner ℝ (A z) z ≤ M * ‖z‖ ^ 2) :
+  (M • ContinuousLinearMap.id ℝ H - A).IsPositive
+DualReview.lowTop.{u_1} {H : Type u_1} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] (A : H →L[ℝ] H)
+  (hA : A.IsPositive) {M : ℝ} (hu : ∀ (z : H), inner ℝ (A z) z ≤ M * ‖z‖ ^ 2) : Saddle.lowCutoffSpace A M M = ⊤
+DualReview.topGap.{u_1} {H : Type u_1} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] (A : H →L[ℝ] H)
+  (hA : A.IsPositive) {M : ℝ} (hu : ∀ (z : H), inner ℝ (A z) z ≤ M * ‖z‖ ^ 2) (P : Submodule ℝ H) (x : ↥P)
+  (hx : ‖x‖ = 1) :
+  ∃ (h : (Saddle.lowCutoffSpace A M M).HasOrthogonalProjection),
+    Saddle.projectionGap P (Saddle.lowCutoffSpace A M M) = 1
+DualReview.E : Type
+DualReview.lead (t M : ℝ) : DualReview.E →L[ℝ] DualReview.E
+DualReview.dir (ν : ℝ) : DualReview.E
+DualReview.row (b ν : ℝ) : DualReview.E →L[ℝ] ℝ
+DualReview.cut (t M b ν : ℝ) : Submodule ℝ DualReview.E
+DualReview.coords (x : DualReview.E) (t M : ℝ) :
+  ((DualReview.lead t M) x).ofLp 0 = t * x.ofLp 0 ∧ ((DualReview.lead t M) x).ofLp 1 = M * x.ofLp 1
+DualReview.inn (x y : DualReview.E) : inner ℝ x y = x.ofLp 0 * y.ofLp 0 + x.ofLp 1 * y.ofLp 1
+DualReview.diagFacts {t M : ℝ} (ht : 0 ≤ t) (htM : t ≤ M) :
+  (DualReview.lead t M).IsPositive ∧
+    (∀ (x : DualReview.E), inner ℝ ((DualReview.lead t M) x) x ≤ M * ‖x‖ ^ 2) ∧ ‖DualReview.lead t M‖ = M
+DualReview.lineFacts {b ν : ℝ} (hb : 0 < b) (hn : 0 ≤ ν) (ho : ν ≤ 1) :
+  ‖DualReview.dir ν‖ = 1 ∧
+    DualReview.dir ν ∈ (↑(DualReview.row b ν)).kerᗮ ∧
+      (∀ x ∈ (↑(DualReview.row b ν)).kerᗮ, ∃ c, x = c • DualReview.dir ν) ∧
+        Saddle.constraintBlockGap (DualReview.row b ν) = b
+DualReview.directionProjection {b t M ν : ℝ} (hb : 0 < b) (ht : 0 ≤ t) (htM : t ≤ M) (hn : 0 ≤ ν) (ho : ν ≤ 1)
+  (hadm : t = M → ν = 1) : ‖(DualReview.cut t M b ν).starProjection (DualReview.dir ν)‖ = ν
+DualReview.exactGap {b t M ν : ℝ} (hb : 0 < b) (ht : 0 ≤ t) (htM : t ≤ M) (hn : 0 ≤ ν) (ho : ν ≤ 1)
+  (hadm : t = M → ν = 1) : Saddle.projectionGap (↑(DualReview.row b ν)).kerᗮ (DualReview.cut t M b ν) = ν
+DualReview.reducedLow {t M : ℝ} (b ν : ℝ) (ht : 0 ≤ t) (htM : t ≤ M) :
+  IsGreatest
+    {F |
+      F ≤ Saddle.primalSpace (DualReview.lead t M) (DualReview.row b ν) ∧
+        (∀ x ∈ F, (DualReview.lead t M) x ∈ F) ∧ ∀ x ∈ F, inner ℝ ((DualReview.lead t M) x) x ≤ t * ‖x‖ ^ 2}
+    (DualReview.cut t M b ν)
+DualReview.vec (u : DualReview.E × ℝ) : Fin 3 → ℝ
+DualReview.matrixAction (b t M ν : ℝ) (u : DualReview.E × ℝ) :
+  DualReview.vec ((Saddle.block (DualReview.lead t M) (DualReview.row b ν)) u) =
+    (Saddle.negWitnessMatrix b t M ν).mulVec (DualReview.vec u)
+DualReview.witness {b t M ν : ℝ} (hb : 0 < b) (ht : 0 ≤ t) (htM : t ≤ M) (hn : 0 ≤ ν) (ho : ν ≤ 1)
+  (hadm : t = M → ν = 1) :
+  (DualReview.lead t M).IsPositive ∧
+    ‖DualReview.lead t M‖ = M ∧
+      Saddle.constraintBlockGap (DualReview.row b ν) = b ∧
+        Saddle.projectionGap (↑(DualReview.row b ν)).kerᗮ (DualReview.cut t M b ν) = ν ∧
+          (∀ (u : DualReview.E × ℝ),
+              DualReview.vec ((Saddle.block (DualReview.lead t M) (DualReview.row b ν)) u) =
+                (Saddle.negWitnessMatrix b t M ν).mulVec (DualReview.vec u)) ∧
+            IsGreatest {lam | lam < 0 ∧ lam ∈ spectrum ℝ (Saddle.negWitnessMatrix b t M ν)}
+              (-Saddle.negThresholdEdge b t M ν)
+DualReview.vecBijective : Function.Bijective DualReview.vec
+DualReview.originalDual.{u_1, u_2} {H : Type u_1} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  {V : Type u_2} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V] (A : H →L[ℝ] H) (B : H →L[ℝ] V)
+  (ha : A.IsPositive) (hb : 0 < Saddle.constraintBlockGap B) {t : ℝ} (ht : 0 ≤ t) (htM : t ≤ ‖A‖) :
+  have R := Saddle.reducedA A B;
+  have F := Saddle.reducedB A B;
+  have G := Saddle.lowCutoffSpace R ‖A‖ t;
+  ∃ (_inst : G.HasOrthogonalProjection),
+    have ν := Saddle.projectionGap (↑F).kerᗮ G;
+    have b := Saddle.constraintBlockGap B;
+    have d := Saddle.negThresholdEdge b t ‖A‖ ν;
+    0 ≤ ν ∧
+      ν ≤ 1 ∧
+        (t = ‖A‖ → ν = 1) ∧
+          (∃ W,
+              B ∘SL W ∘SL B = B ∧ W ∘SL B ∘SL W = W ∧ (↑(B ∘SL W)).IsSymmetric ∧ (↑(W ∘SL B)).IsSymmetric ∧ b = ‖W‖⁻¹) ∧
+            0 < d ∧
+              d = Saddle.negThresholdFn b t ‖A‖ ν d ∧
+                (√(t ^ 2 + 4 * b ^ 2 * ν ^ 2) - t) / 2 ≤ d ∧
+                  (ν = 0 → d = 2 * b ^ 2 / (√(‖A‖ ^ 2 + 4 * b ^ 2) + ‖A‖)) ∧
+                    ∀ z ∈ spectrum ℂ (Saddle.complexifiedOperator (Saddle.hilbertBlock A B)),
+                      z.im = 0 ∧ (z.re < 0 → z.re ≤ -d)
+Saddle.cap_sample_test {b s : ℝ} {k : ℕ} {t κ : ℕ → ℝ} (ht : StrictMono t) (ht0 : t 0 = 0) (h0 : κ 0 = 1)
+  (hend : κ (k + 1) = 0) (hanti : Antitone κ) (hnonneg : ∀ (i : ℕ), 0 ≤ κ i) (hs : 0 < s) (hsb : s < b) :
+  Saddle.CapTest (t k) (b ^ 2 - s ^ 2) s (fun x => ∑ i ∈ Finset.range (k + 1), Saddle.multiWeight κ i * min (t i) x)
+    (Saddle.multiEnvelope b k t κ s / b ^ 2)
+Saddle.sampled_caps_strict_iff {b s : ℝ} {k : ℕ} {t κ : ℕ → ℝ} (hb : 0 < b) (hk : 1 ≤ k) (ht : StrictMono t)
+  (ht0 : t 0 = 0) (h0 : κ 0 = 1) (hend : κ (k + 1) = 0) (hanti : Antitone κ) (hnonneg : ∀ (i : ℕ), 0 ≤ κ i)
+  (hk1 : 0 < κ 1) (hs : 0 < s) (hsb : s < b) :
+  s < ∑ i ∈ Finset.range k, κ (i + 1) ^ 2 * (Saddle.profilePhi b s (t (i + 1)) - Saddle.profilePhi b s (t i)) ↔
+    s < Saddle.multiEdge b k t κ
+Saddle.sampled_caps_exclusion.{u_1, u_2} {H : Type u_1} {V : Type u_2} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+  [CompleteSpace H] [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V] (A : H →L[ℝ] H) (B : H →L[ℝ] V)
+  (hA : A.IsPositive) (v : ↥(↑B).ker) (hv : ‖v‖ = 1) {b s : ℝ} {k : ℕ} {t κ : ℕ → ℝ} (hb : 0 < b) (hk : 1 ≤ k)
+  (ht : StrictMono t) (ht0 : t 0 = 0) (h0 : κ 0 = 1) (hend : κ (k + 1) = 0) (hanti : Antitone κ)
+  (hnonneg : ∀ (i : ℕ), 0 ≤ κ i) (hk1 : 0 < κ 1) (hB : ∀ z ∈ (↑B).kerᗮ, b * ‖z‖ ≤ ‖B z‖)
+  (hdata :
+    ∀ j ≤ k,
+      Saddle.rayleighLower (Saddle.hilbertCap A hA (t j)) (↑B).ker =
+        ∑ i ∈ Finset.range j, κ (i + 1) ^ 2 * (t (i + 1) - t i))
+  (hs : 0 < s) (hse : s < Saddle.multiEdge b k t κ) : s ∉ spectrum ℝ (Saddle.block A B)
+Saddle.hilbert_sampled_caps.{u_1, u_2} {H : Type u_1} {V : Type u_2} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+  [CompleteSpace H] [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V] (A : H →L[ℝ] H) (B : H →L[ℝ] V)
+  (hA : A.IsPositive) (v : ↥(↑B).ker) (hv : ‖v‖ = 1) {b : ℝ} {k : ℕ} {t : ℕ → ℝ} (hb : 0 < b) (hk : 1 ≤ k)
+  (ht : StrictMono t) (ht0 : t 0 = 0) (hB : ∀ z ∈ (↑B).kerᗮ, b * ‖z‖ ≤ ‖B z‖)
+  (hpos : 0 < Saddle.rayleighLower (Saddle.hilbertCap A hA (t k)) (↑B).ker) :
+  have a := fun u => Saddle.rayleighLower (Saddle.hilbertCap A hA u) (↑B).ker;
+  ∃ κ,
+    κ 0 = 1 ∧
+      κ (k + 1) = 0 ∧
+        Antitone κ ∧
+          (∀ (i : ℕ), 0 ≤ κ i) ∧
+            0 < κ 1 ∧
+              (∀ i < k, κ (i + 1) ^ 2 = (a (t (i + 1)) - a (t i)) / (t (i + 1) - t i)) ∧
+                (∀ j ≤ k, a (t j) = ∑ i ∈ Finset.range j, κ (i + 1) ^ 2 * (t (i + 1) - t i)) ∧
+                  (∀ (s : ℝ),
+                      0 < s →
+                        s < b →
+                          (s <
+                              ∑ i ∈ Finset.range k,
+                                κ (i + 1) ^ 2 * (Saddle.profilePhi b s (t (i + 1)) - Saddle.profilePhi b s (t i)) ↔
+                            s < Saddle.multiEdge b k t κ)) ∧
+                    ∀ (s : ℝ), 0 < s → s < Saddle.multiEdge b k t κ → s ∉ spectrum ℝ (Saddle.block A B)
+FiniteData.nodes (k : ℕ) (t : ℕ → ℝ) (i : ℕ) : ℝ
+FiniteData.cuts (k : ℕ) (κ : ℕ → ℝ) (i : ℕ) : ℝ
+FiniteData.finiteNodes {k : ℕ} {t : ℕ → ℝ} (ht : ∀ i < k, t i < t (i + 1)) :
+  StrictMono (FiniteData.nodes k t) ∧ ∀ i ≤ k, FiniteData.nodes k t i = t i
+FiniteData.finiteCuts {k : ℕ} {κ : ℕ → ℝ} (h : ∀ i ≤ k, κ (i + 1) ≤ κ i) (he : κ (k + 1) = 0) :
+  Antitone (FiniteData.cuts k κ) ∧ (∀ (i : ℕ), 0 ≤ FiniteData.cuts k κ i) ∧ ∀ i ≤ k + 1, FiniteData.cuts k κ i = κ i
+FiniteData.finiteEdge (b : ℝ) (k : ℕ) (t κ : ℕ → ℝ) :
+  Saddle.multiEdge b k (FiniteData.nodes k t) (FiniteData.cuts k κ) = Saddle.multiEdge b k t κ
+FiniteData.samplesPositive {k : ℕ} {t κ a : ℕ → ℝ} (ht : ∀ i < k, t i < t (i + 1)) (hp : 0 < κ 1)
+  (ha : ∀ j ≤ k, a j = ∑ i ∈ Finset.range j, κ (i + 1) ^ 2 * (t (i + 1) - t i)) (j : ℕ) : 1 ≤ j → j ≤ k → 0 < a j
+FiniteData.slopeCoordinates {k : ℕ} {t κ a : ℕ → ℝ} (h0 : κ 0 = 1) (he : κ (k + 1) = 0) (hanti : Antitone κ)
+  (hn : ∀ (j : ℕ), 0 ≤ κ j) (hs : ∀ i < k, κ (i + 1) ^ 2 = (a (i + 1) - a i) / (t (i + 1) - t i)) :
+  (∀ (j : ℕ), κ j = if j = 0 then 1 else if j ≤ k then √((a j - a (j - 1)) / (t j - t (j - 1))) else 0) ∧
+    (∀ (i : ℕ), 0 ≤ Saddle.multiWeight κ i) ∧ ∑ i ∈ Finset.range (k + 1), Saddle.multiWeight κ i = 1
+Saddle.capDiagonal {n : ℕ} (a : Fin n → ℝ) : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)
+Saddle.capProjection {n : ℕ} (v : EuclideanSpace ℝ (Fin n)) (b : ℝ) : EuclideanSpace ℝ (Fin n) →L[ℝ] ↥(ℝ ∙ v)ᗮ
+Saddle.capDiagonal_coord {n : ℕ} (a : Fin n → ℝ) (x : EuclideanSpace ℝ (Fin n)) (i : Fin n) :
+  ((Saddle.capDiagonal a) x).ofLp i = a i * x.ofLp i
+Saddle.capDiagonal_positive {n : ℕ} {a : Fin n → ℝ} (ha : ∀ (i : Fin n), 0 ≤ a i) : (Saddle.capDiagonal a).IsPositive
+Saddle.capDiagonal_basis {n : ℕ} (a : Fin n → ℝ) (i : Fin n) :
+  have e := EuclideanSpace.basisFun (Fin n) ℝ;
+  (Saddle.capDiagonal a) (e i) = a i • e i
+Saddle.capDiagonal_norm {n : ℕ} {a : Fin n → ℝ} (ha : ∀ (i : Fin n), 0 ≤ a i) (i : Fin n)
+  (hi : ∀ (j : Fin n), a j ≤ a i) : ‖Saddle.capDiagonal a‖ = a i
+Saddle.cap_on_eigenvector.{u_1} {H : Type u_1} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [FiniteDimensional ℝ H]
+  (A : H →L[ℝ] H) (hA : A.IsPositive) (x : H) {l t : ℝ} (he : A x = l • x) (ht : 0 < t) :
+  (Saddle.hilbertCap A hA t) x = min l t • x
+Saddle.capDiagonal_capped {n : ℕ} (a : Fin n → ℝ) (hA : (Saddle.capDiagonal a).IsPositive) {t : ℝ} (ht : 0 < t) :
+  Saddle.hilbertCap (Saddle.capDiagonal a) hA t = Saddle.capDiagonal fun i => min (a i) t
+Saddle.capProjection_facts {n : ℕ} (v : EuclideanSpace ℝ (Fin n)) {b : ℝ} (hb : 0 < b) :
+  (↑(Saddle.capProjection v b)).ker = ℝ ∙ v ∧
+    Function.Surjective ⇑(Saddle.capProjection v b) ∧
+      ∀ z ∈ (↑(Saddle.capProjection v b)).kerᗮ, ‖(Saddle.capProjection v b) z‖ = b * ‖z‖
+Saddle.capProjection_adjoint {n : ℕ} (v : EuclideanSpace ℝ (Fin n)) (b : ℝ) (y : ↥(ℝ ∙ v)ᗮ) :
+  (ContinuousLinearMap.adjoint (Saddle.capProjection v b)) y = b • ↑y
+Saddle.capCoordinate_inner {n : ℕ} (x y : EuclideanSpace ℝ (Fin n)) : inner ℝ x y = Saddle.dot x.ofLp y.ofLp
+Saddle.capProjection_coord {n : ℕ} {v : EuclideanSpace ℝ (Fin n)} (hv : ‖v‖ = 1) (b : ℝ) (x : EuclideanSpace ℝ (Fin n))
+  (i : Fin n) : (↑((Saddle.capProjection v b) x)).ofLp i = b * (x.ofLp i - v.ofLp i * Saddle.dot v.ofLp x.ofLp)
+Saddle.capPlane_eigen_iff {n : ℕ} (a : Fin n → ℝ) (v : EuclideanSpace ℝ (Fin n)) (hv : ‖v‖ = 1) {b s : ℝ} (hs : 0 < s) :
+  Saddle.planeEigen a v.ofLp b s ↔
+    ∃ w, w ≠ 0 ∧ (Saddle.block (Saddle.capDiagonal a) (Saddle.capProjection v b)) w = s • w
+Saddle.cap_finite_spectrum_iff.{u_1} {E : Type u_1} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  (T : E →L[ℝ] E) (s : ℝ) : s ∈ spectrum ℝ T ↔ ∃ w, w ≠ 0 ∧ T w = s • w
+Saddle.cap_rayleigh_line {n : ℕ} (v : EuclideanSpace ℝ (Fin n)) (hv : ‖v‖ = 1)
+  (T : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)) : Saddle.rayleighLower T (ℝ ∙ v) = inner ℝ (T v) v
+Saddle.cap_kernel_energy {k : ℕ} {t κ : ℕ → ℝ} (ht : Monotone t) (ht0 : t 0 = 0) (h0 : κ 0 = 1) (hend : κ (k + 1) = 0)
+  (hanti : Antitone κ) (hnonneg : ∀ (i : ℕ), 0 ≤ κ i) (j : ℕ) (hj : j ≤ k) :
+  ∑ i, min (t ↑i) (t j) * Saddle.multiDirection k κ i ^ 2 = ∑ i ∈ Finset.range j, κ (i + 1) ^ 2 * (t (i + 1) - t i)
+Saddle.sampled_caps_attained {b : ℝ} {k : ℕ} {t κ : ℕ → ℝ} (hb : 0 < b) (hk : 1 ≤ k) (ht : StrictMono t) (ht0 : t 0 = 0)
+  (h0 : κ 0 = 1) (hend : κ (k + 1) = 0) (hanti : Antitone κ) (hnonneg : ∀ (i : ℕ), 0 ≤ κ i) (hk1 : 0 < κ 1) :
+  have A := Saddle.capDiagonal (Saddle.multiLevels k t);
+  let v := WithLp.toLp 2 (Saddle.multiDirection k κ);
+  have B := Saddle.capProjection v b;
+  ∃ (hA : A.IsPositive),
+    ‖A‖ = t k ∧
+      (↑B).ker = ℝ ∙ v ∧
+        ‖v‖ = 1 ∧
+          Module.finrank ℝ ↥(ℝ ∙ v)ᗮ = k ∧
+            Function.Surjective ⇑B ∧
+              (∀ z ∈ (↑B).kerᗮ, ‖B z‖ = b * ‖z‖) ∧
+                (∀ (j : ℕ),
+                    1 ≤ j →
+                      j ≤ k →
+                        Saddle.rayleighLower (Saddle.hilbertCap A hA (t j)) (↑B).ker =
+                          ∑ i ∈ Finset.range j, κ (i + 1) ^ 2 * (t (i + 1) - t i)) ∧
+                  (∃ w, w ≠ 0 ∧ (Saddle.block A B) w = Saddle.multiEdge b k t κ • w) ∧
+                    IsLeast {s | 0 < s ∧ s ∈ spectrum ℝ (Saddle.block A B)} (Saddle.multiEdge b k t κ)
+Saddle.measured_cubic_le_spectrum.{u_1, u_2} {H : Type u_1} {V : Type u_2} [NormedAddCommGroup H]
+  [InnerProductSpace ℝ H] [CompleteSpace H] [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V]
+  (A : H →L[ℝ] H) (B : H →L[ℝ] V) (hA : A.IsPositive) (v : ↥(↑B).ker) (hv : ‖v‖ = 1) {b t s : ℝ} (hb : 0 < b)
+  (ht : 0 < t) (hB : ∀ z ∈ (↑B).kerᗮ, b * ‖z‖ ≤ ‖B z‖)
+  (hc : 0 < Saddle.rayleighLower (Saddle.hilbertCap A hA t) (↑B).ker) (hs : 0 < s)
+  (hmem : s ∈ spectrum ℝ (Saddle.block A B)) :
+  Saddle.root b t (Saddle.rayleighLower (Saddle.hilbertCap A hA t) (↑B).ker) ≤ s
+Saddle.cap_prefix_pos {t κ : ℕ → ℝ} (ht : StrictMono t) (hk1 : 0 < κ 1) {j : ℕ} (hj : 1 ≤ j) :
+  0 < ∑ i ∈ Finset.range j, κ (i + 1) ^ 2 * (t (i + 1) - t i)
+Saddle.sampled_caps_dominate_cubics {b : ℝ} {k : ℕ} {t κ : ℕ → ℝ} (hb : 0 < b) (hk : 1 ≤ k) (ht : StrictMono t)
+  (ht0 : t 0 = 0) (h0 : κ 0 = 1) (hend : κ (k + 1) = 0) (hanti : Antitone κ) (hnonneg : ∀ (i : ℕ), 0 ≤ κ i)
+  (hk1 : 0 < κ 1) (j : ℕ) (hj : 1 ≤ j) (hjk : j ≤ k) :
+  Saddle.root b (t j) (∑ i ∈ Finset.range j, κ (i + 1) ^ 2 * (t (i + 1) - t i)) ≤ Saddle.multiEdge b k t κ
+Saddle.sampled_caps_exact_gap {b : ℝ} {k : ℕ} {t κ : ℕ → ℝ} (hb : 0 < b) (hk : 1 ≤ k) (ht : StrictMono t)
+  (ht0 : t 0 = 0) (h0 : κ 0 = 1) (hend : κ (k + 1) = 0) (hanti : Antitone κ) (hnonneg : ∀ (i : ℕ), 0 ≤ κ i)
+  (hk1 : 0 < κ 1) :
+  have A := Saddle.capDiagonal (Saddle.multiLevels k t);
+  have v := WithLp.toLp 2 (Saddle.multiDirection k κ);
+  have B := Saddle.capProjection v b;
+  (↑A).ker ⊓ (↑B).ker = ⊥ ∧ Saddle.constraintBlockGap B = b ∧ ∃ z ∈ (↑B).kerᗮ, ‖z‖ = 1 ∧ ‖B z‖ = b
+Saddle.capExampleHeights (i : ℕ) : ℝ
+Saddle.capExampleAngles : ℕ → ℝ
+Saddle.sampled_caps_014 {b : ℝ} (hb : 0 < b) :
+  have A := Saddle.capDiagonal (Saddle.multiLevels 2 Saddle.capExampleHeights);
+  have v := WithLp.toLp 2 (Saddle.multiDirection 2 Saddle.capExampleAngles);
+  have B := Saddle.capProjection v b;
+  ∃ (hA : A.IsPositive),
+    Saddle.rayleighLower (Saddle.hilbertCap A hA 1) (↑B).ker = 2 / 3 ∧
+      Saddle.rayleighLower (Saddle.hilbertCap A hA 4) (↑B).ker = 5 / 3 ∧
+        Saddle.capExampleAngles 1 = √((2 / 3 - 0) / (1 - 0)) ∧
+          Saddle.capExampleAngles 2 = √((5 / 3 - 2 / 3) / (4 - 1)) ∧
+            (∀ (i : Fin 3), v.ofLp i = √(1 / 3)) ∧
+              Saddle.multiEnvelope b 2 Saddle.capExampleHeights Saddle.capExampleAngles =
+                  Saddle.envelope b 1 4 √(2 / 3) √(1 / 3) ∧
+                Saddle.multiEdge b 2 Saddle.capExampleHeights Saddle.capExampleAngles =
+                    Saddle.edge b 1 4 √(2 / 3) √(1 / 3) ∧
+                  IsLeast {s | 0 < s ∧ s ∈ spectrum ℝ (Saddle.block A B)} (Saddle.edge b 1 4 √(2 / 3) √(1 / 3))
+Saddle.fixed_cap_bound {b₀ b a c t T : ℝ} (hb₀ : 0 < b₀) (hb : b₀ ≤ b) (ha : 0 < a) (hac : a ≤ c) (hct : c ≤ t)
+  (htT : t ≤ T) : 0 < Saddle.root b₀ T a ∧ Saddle.root b₀ T a ≤ Saddle.root b t c
+Saddle.fixed_angle_bound {b₀ b t₀ t k₀ κ : ℝ} (hb₀ : 0 < b₀) (hb : b₀ ≤ b) (ht₀ : 0 < t₀) (ht : t₀ ≤ t) (hk₀ : 0 < k₀)
+  (hk : k₀ ≤ κ) (hκ : κ ≤ 1) :
+  0 < Saddle.root b₀ t₀ (t₀ * k₀ ^ 2) ∧
+    Saddle.root b₀ t₀ (t₀ * k₀ ^ 2) ≤ Saddle.root b t (t * κ ^ 2) ∧ Saddle.root b t (t * κ ^ 2) ≤ t * κ ^ 2
+Saddle.negative_threshold_radical {b t ν : ℝ} (ht : 0 ≤ t) :
+  (√(t ^ 2 + 4 * (b * ν) ^ 2) - t) / 2 = 2 * (b * ν) ^ 2 / (√(t ^ 2 + 4 * (b * ν) ^ 2) + t)
+Saddle.negative_threshold_joint_zero {b M : ℝ} (hb : 0 < b) (hM : 0 ≤ M) :
+  (√(0 ^ 2 + 4 * (b * 0) ^ 2) - 0) / 2 = 0 ∧
+    0 < Saddle.negThresholdEdge b 0 M 0 ∧ Saddle.negThresholdEdge b 0 M 0 = 2 * b ^ 2 / (√(M ^ 2 + 4 * b ^ 2) + M)
+Saddle.fixed_negative_bound {b₀ b t T M n₀ ν : ℝ} (hb₀ : 0 < b₀) (hb : b₀ ≤ b) (ht : 0 ≤ t) (htM : t ≤ M) (htT : t ≤ T)
+  (hn₀ : 0 < n₀) (hn : n₀ ≤ ν) (hν : ν ≤ 1) :
+  0 < (√(T ^ 2 + 4 * (b₀ * n₀) ^ 2) - T) / 2 ∧ (√(T ^ 2 + 4 * (b₀ * n₀) ^ 2) - T) / 2 ≤ Saddle.negThresholdEdge b t M ν
+Saddle.review_ksz_decay.{u_1} {ι : Type u_1} {L : Filter ι} {b M α : ι → ℝ}
+  (h : ∀ᶠ (i : ι) in L, 0 < b i ∧ 0 < α i ∧ α i ≤ M i)
+  (hlim : Filter.Tendsto (fun i => b i ^ 2 * α i / M i) L (nhds 0)) :
+  Filter.Tendsto (fun i => Saddle.root (b i) (M i) (α i)) L (nhds 0)
+Saddle.fixed_multilevel_bound {b₀ b t₀ k₀ : ℝ} {k : ℕ} {t κ : ℕ → ℝ} (hb₀ : 0 < b₀) (hb : b₀ ≤ b) (ht₀ : 0 < t₀)
+  (hk₀ : 0 < k₀) (ht : StrictMono t) (ht0 : t 0 = 0) (h0 : κ 0 = 1) (hend : κ (k + 1) = 0) (hanti : Antitone κ)
+  (hnn : ∀ (i : ℕ), 0 ≤ κ i) (j : ℕ) (hj : 1 ≤ j) (hjk : j ≤ k) (htj : t₀ ≤ t j) (hkj : k₀ ≤ κ j) :
+  0 < Saddle.root b₀ t₀ (t₀ * k₀ ^ 2) ∧ Saddle.root b₀ t₀ (t₀ * k₀ ^ 2) ≤ Saddle.multiEdge b k t κ
+Saddle.CurveModel.ProfileFullH (μ : MeasureTheory.Measure ℝ) : Type
+Saddle.CurveModel.ProfileFullV (μ : MeasureTheory.Measure ℝ) [MeasureTheory.IsProbabilityMeasure μ] : Type
+Saddle.CurveModel.profileFullA (μ : MeasureTheory.Measure ℝ) {Λ : ℝ} (hΛ : 0 < Λ) (hsupp : μ (Set.Icc 0 Λ)ᶜ = 0) :
+  Saddle.CurveModel.ProfileFullH μ →L[ℝ] Saddle.CurveModel.ProfileFullH μ
+Saddle.CurveModel.profileFullB (μ : MeasureTheory.Measure ℝ) [MeasureTheory.IsProbabilityMeasure μ] {b : ℝ}
+  (hb : 0 < b) : Saddle.CurveModel.ProfileFullH μ →L[ℝ] Saddle.CurveModel.ProfileFullV μ
+Saddle.CurveModel.profileFullA_isPositive (μ : MeasureTheory.Measure ℝ) {Λ : ℝ} (hΛ : 0 < Λ)
+  (hsupp : μ (Set.Icc 0 Λ)ᶜ = 0) : (Saddle.CurveModel.profileFullA μ hΛ hsupp).IsPositive
+Saddle.CurveModel.profileFullA_norm (μ : MeasureTheory.Measure ℝ) {Λ : ℝ} (hΛ : 0 < Λ) (hsupp : μ (Set.Icc 0 Λ)ᶜ = 0) :
+  ‖Saddle.CurveModel.profileFullA μ hΛ hsupp‖ = Λ
+Saddle.CurveModel.profileFullB_ker (μ : MeasureTheory.Measure ℝ) [MeasureTheory.IsProbabilityMeasure μ] {b : ℝ}
+  (hb : 0 < b) (p : Saddle.CurveModel.ProfileFullH μ) :
+  p ∈ (↑(Saddle.CurveModel.profileFullB μ hb)).ker ↔
+    p.ofLp.1 ∈ ℝ ∙ Saddle.profileOne μ ∧ p.ofLp.2.ofLp.1 = 0 ∧ p.ofLp.2.ofLp.2 = 0
+Saddle.CurveModel.profileFullB_gap (μ : MeasureTheory.Measure ℝ) [MeasureTheory.IsProbabilityMeasure μ] {b : ℝ}
+  (hb : 0 < b) (z : Saddle.CurveModel.ProfileFullH μ) (hz : z ∈ (↑(Saddle.CurveModel.profileFullB μ hb)).kerᗮ) :
+  ‖(Saddle.CurveModel.profileFullB μ hb) z‖ = b * ‖z‖
+Saddle.CurveModel.profileFullB_adjoint (μ : MeasureTheory.Measure ℝ) [MeasureTheory.IsProbabilityMeasure μ] {b : ℝ}
+  (hb : 0 < b) (q : Saddle.CurveModel.ProfileFullV μ) :
+  (ContinuousLinearMap.adjoint (Saddle.CurveModel.profileFullB μ hb)) q =
+    WithLp.toLp 2
+      ((ContinuousLinearMap.adjoint (Saddle.profileB μ b)) q.ofLp.1,
+        WithLp.toLp 2 (b * q.ofLp.2.ofLp.1, b * q.ofLp.2.ofLp.2))
+Saddle.CurveModel.base_cap_moment (μ : MeasureTheory.Measure ℝ) [MeasureTheory.IsProbabilityMeasure μ] {Λ u : ℝ}
+  (hΛ : 0 < Λ) (hsupp : μ (Set.Icc 0 Λ)ᶜ = 0) (hu : u ∈ Set.Ioc 0 Λ) :
+  let A1 := Saddle.profileMulA μ hΛ hsupp;
+  let Eu := Saddle.powerThresholdSpace A1 u;
+  have this := ⋯;
+  inner ℝ
+      (A1 (Saddle.profileOne μ - Eu.starProjection (Saddle.profileOne μ)) + u • Eu.starProjection (Saddle.profileOne μ))
+      (Saddle.profileOne μ) =
+    ∫ (x : ℝ), min x u ∂μ
+Saddle.CurveModel.lift_projection (μ : MeasureTheory.Measure ℝ) {Λ u : ℝ} (hΛ : 0 < Λ) (hsupp : μ (Set.Icc 0 Λ)ᶜ = 0)
+  (hu : u ∈ Set.Ioc 0 Λ) (x : ↥(MeasureTheory.Lp ℝ 2 μ)) :
+  let A1 := Saddle.profileMulA μ hΛ hsupp;
+  let A := Saddle.CurveModel.profileFullA μ hΛ hsupp;
+  let E1 := Saddle.powerThresholdSpace A1 u;
+  let E := Saddle.powerThresholdSpace A u;
+  have this := ⋯;
+  have this_1 := ⋯;
+  E.starProjection (WithLp.toLp 2 (x, 0)) = WithLp.toLp 2 (E1.starProjection x, 0)
+Saddle.CurveModel.liftOne (μ : MeasureTheory.Measure ℝ) [MeasureTheory.IsProbabilityMeasure μ] :
+  Saddle.CurveModel.ProfileFullH μ
+Saddle.CurveModel.liftOne_unit (μ : MeasureTheory.Measure ℝ) [MeasureTheory.IsProbabilityMeasure μ] :
+  ‖Saddle.CurveModel.liftOne μ‖ = 1
+Saddle.CurveModel.liftOne_mem (μ : MeasureTheory.Measure ℝ) [MeasureTheory.IsProbabilityMeasure μ] {b : ℝ}
+  (hb : 0 < b) : Saddle.CurveModel.liftOne μ ∈ (↑(Saddle.CurveModel.profileFullB μ hb)).ker
+Saddle.CurveModel.liftOne_spans (μ : MeasureTheory.Measure ℝ) [MeasureTheory.IsProbabilityMeasure μ] {b : ℝ}
+  (hb : 0 < b) (x : Saddle.CurveModel.ProfileFullH μ) (hx : x ∈ (↑(Saddle.CurveModel.profileFullB μ hb)).ker) :
+  ∃ c, c • Saddle.CurveModel.liftOne μ = x
+Saddle.CurveModel.curve_rayleigh (μ : MeasureTheory.Measure ℝ) [MeasureTheory.IsProbabilityMeasure μ] {b : ℝ}
+  (hb : 0 < b) (T : Saddle.CurveModel.ProfileFullH μ →L[ℝ] Saddle.CurveModel.ProfileFullH μ) :
+  Saddle.rayleighLower T (↑(Saddle.CurveModel.profileFullB μ hb)).ker =
+    inner ℝ (T (Saddle.CurveModel.liftOne μ)) (Saddle.CurveModel.liftOne μ)
+Saddle.CurveModel.full_cap_moment (μ : MeasureTheory.Measure ℝ) [MeasureTheory.IsProbabilityMeasure μ] {Λ b u : ℝ}
+  (hΛ : 0 < Λ) (hsupp : μ (Set.Icc 0 Λ)ᶜ = 0) (hb : 0 < b) (hu : u ∈ Set.Ioc 0 Λ) :
+  Saddle.rayleighLower (Saddle.hilbertCap (Saddle.CurveModel.profileFullA μ hΛ hsupp) ⋯ u)
+      (↑(Saddle.CurveModel.profileFullB μ hb)).ker =
+    ∫ (x : ℝ), min x u ∂μ
+Saddle.CurveModel.full_tail (μ : MeasureTheory.Measure ℝ) [MeasureTheory.IsProbabilityMeasure μ] {Λ b u : ℝ}
+  (hΛ : 0 < Λ) (hsupp : μ (Set.Icc 0 Λ)ᶜ = 0) (hb : 0 < b) (hu : u ∈ Set.Ioc 0 Λ) :
+  let A := Saddle.CurveModel.profileFullA μ hΛ hsupp;
+  let E := Saddle.powerThresholdSpace A u;
+  have this := ⋯;
+  Saddle.projectionGap (↑(Saddle.CurveModel.profileFullB μ hb)).ker E ^ 2 = μ.real (Set.Icc u Λ)
+Saddle.CurveModel.full_surjective (μ : MeasureTheory.Measure ℝ) [MeasureTheory.IsProbabilityMeasure μ] {b : ℝ}
+  (hb : 0 < b) : Function.Surjective ⇑(Saddle.CurveModel.profileFullB μ hb)
+Saddle.CurveModel.full_perp_unit (μ : MeasureTheory.Measure ℝ) [MeasureTheory.IsProbabilityMeasure μ] {b : ℝ}
+  (hb : 0 < b) : ∃ z ∈ (↑(Saddle.CurveModel.profileFullB μ hb)).kerᗮ, ‖z‖ = 1
+Saddle.CurveModel.full_no_common_kernel (μ : MeasureTheory.Measure ℝ) [MeasureTheory.IsProbabilityMeasure μ] {Λ b : ℝ}
+  (hΛ : 0 < Λ) (hsupp : μ (Set.Icc 0 Λ)ᶜ = 0) (hb : 0 < b) (hpos_mass : 0 < μ.real (Set.Ioc 0 Λ)) :
+  (↑(Saddle.CurveModel.profileFullA μ hΛ hsupp)).ker ⊓ (↑(Saddle.CurveModel.profileFullB μ hb)).ker = ⊥
+Saddle.full_curve_witness (μ : MeasureTheory.Measure ℝ) [MeasureTheory.IsProbabilityMeasure μ] {Λ b : ℝ} (hΛ : 0 < Λ)
+  (hsupp : μ (Set.Icc 0 Λ)ᶜ = 0) (hb : 0 < b) (hpos_mass : 0 < μ.real (Set.Ioc 0 Λ)) :
+  let Hfull := WithLp 2 (↥(MeasureTheory.Lp ℝ 2 μ) × WithLp 2 (ℝ × ℝ));
+  let Vfull := WithLp 2 (↥(ℝ ∙ Saddle.profileOne μ)ᗮ × WithLp 2 (ℝ × ℝ));
+  ∃ A B,
+    ∃ (hA : A.IsPositive),
+      ‖A‖ = Λ ∧
+        Function.Surjective ⇑B ∧
+          (↑A).ker ⊓ (↑B).ker = ⊥ ∧
+            (∃ x, ‖x‖ = 1) ∧
+              (∃ z ∈ (↑B).kerᗮ, ‖z‖ = 1) ∧
+                (∀ z ∈ (↑B).kerᗮ, ‖B z‖ = b * ‖z‖) ∧
+                  (∀ t ∈ Set.Ioc 0 Λ,
+                      Saddle.rayleighLower (Saddle.hilbertCap A hA t) (↑B).ker = ∫ (x : ℝ), min x t ∂μ) ∧
+                    (∀ t ∈ Set.Ioc 0 Λ,
+                        have this := ⋯;
+                        Saddle.projectionGap (↑B).ker (Saddle.powerThresholdSpace A t) ^ 2 = μ.real (Set.Icc t Λ)) ∧
+                      (∀ s ∈ Set.Ioo 0 (Saddle.profileEdge μ b), s ∉ spectrum ℝ (Saddle.block A B)) ∧
+                        Saddle.profileEdge μ b ∈ spectrum ℝ (Saddle.block A B) ∧
+                          ∃ w, w ≠ 0 ∧ (Saddle.block A B) w = Saddle.profileEdge μ b • w
+Saddle.eigen_complex_mem.{u_1, u_2} {H : Type u_1} {V : Type u_2} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+  [CompleteSpace H] [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V] (A : H →L[ℝ] H) (B : H →L[ℝ] V)
+  {w : H × V} {s : ℝ} (hw : w ≠ 0) (he : (Saddle.block A B) w = s • w) :
+  ↑s ∈ spectrum ℂ (Saddle.complexifiedOperator (Saddle.hilbertBlock A B))
+Saddle.original_complex_exclusion.{u_1, u_2} {H : Type u_1} {V : Type u_2} [NormedAddCommGroup H]
+  [InnerProductSpace ℝ H] [CompleteSpace H] [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V]
+  (A : H →L[ℝ] H) (B : H →L[ℝ] V) (ha : A.IsPositive) {r : ℝ}
+  (hexcl : ∀ s ∈ Set.Ioo 0 r, s ∉ spectrum ℝ (Saddle.block A B)) (z : ℂ) :
+  z ∈ spectrum ℂ (Saddle.complexifiedOperator (Saddle.hilbertBlock A B)) → z.im = 0 ∧ (0 < z.re → r ≤ z.re)
+Saddle.original_sampled_caps_exclusion.{u_1, u_2} {H : Type u_1} {V : Type u_2} [NormedAddCommGroup H]
+  [InnerProductSpace ℝ H] [CompleteSpace H] [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V]
+  (A : H →L[ℝ] H) (B : H →L[ℝ] V) (ha : A.IsPositive) (v : ↥((↑B).ker ⊓ Saddle.primalSpace A B)) (hv : ‖v‖ = 1) {k : ℕ}
+  {t κ : ℕ → ℝ} (hb : 0 < Saddle.constraintBlockGap B) (hk : 1 ≤ k) (ht : StrictMono t) (ht0 : t 0 = 0) (h0 : κ 0 = 1)
+  (hend : κ (k + 1) = 0) (hanti : Antitone κ) (hnonneg : ∀ (i : ℕ), 0 ≤ κ i) (hk1 : 0 < κ 1)
+  (hdata :
+    ∀ j ≤ k,
+      Saddle.rayleighLower (Saddle.hilbertCap A ha (t j)) ((↑B).ker ⊓ Saddle.primalSpace A B) =
+        ∑ i ∈ Finset.range j, κ (i + 1) ^ 2 * (t (i + 1) - t i)) :
+  have r := Saddle.multiEdge (Saddle.constraintBlockGap B) k t κ;
+  (∀ s ∈ Set.Ioo 0 r, s ∉ spectrum ℝ (Saddle.block A B)) ∧
+    ∀ z ∈ spectrum ℂ (Saddle.complexifiedOperator (Saddle.hilbertBlock A B)), z.im = 0 ∧ (0 < z.re → r ≤ z.re)
+Saddle.original_sampled_caps.{u_1, u_2} {H : Type u_1} {V : Type u_2} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+  [CompleteSpace H] [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V] (A : H →L[ℝ] H) (B : H →L[ℝ] V)
+  (ha : A.IsPositive) (v : ↥((↑B).ker ⊓ Saddle.primalSpace A B)) (hv : ‖v‖ = 1) {k : ℕ} {t : ℕ → ℝ}
+  (hb : 0 < Saddle.constraintBlockGap B) (hk : 1 ≤ k) (ht : StrictMono t) (ht0 : t 0 = 0)
+  (hpos : 0 < Saddle.rayleighLower (Saddle.hilbertCap A ha (t k)) ((↑B).ker ⊓ Saddle.primalSpace A B)) :
+  have a := fun u => Saddle.rayleighLower (Saddle.hilbertCap A ha u) ((↑B).ker ⊓ Saddle.primalSpace A B);
+  have b := Saddle.constraintBlockGap B;
+  ∃ κ,
+    κ 0 = 1 ∧
+      κ (k + 1) = 0 ∧
+        Antitone κ ∧
+          (∀ (i : ℕ), 0 ≤ κ i) ∧
+            0 < κ 1 ∧
+              (∀ i < k, κ (i + 1) ^ 2 = (a (t (i + 1)) - a (t i)) / (t (i + 1) - t i)) ∧
+                (∀ j ≤ k, a (t j) = ∑ i ∈ Finset.range j, κ (i + 1) ^ 2 * (t (i + 1) - t i)) ∧
+                  (∀ (s : ℝ),
+                      0 < s →
+                        s < b →
+                          (s <
+                              ∑ i ∈ Finset.range k,
+                                κ (i + 1) ^ 2 * (Saddle.profilePhi b s (t (i + 1)) - Saddle.profilePhi b s (t i)) ↔
+                            s < Saddle.multiEdge b k t κ)) ∧
+                    (∀ s ∈ Set.Ioo 0 (Saddle.multiEdge b k t κ), s ∉ spectrum ℝ (Saddle.block A B)) ∧
+                      ∀ z ∈ spectrum ℂ (Saddle.complexifiedOperator (Saddle.hilbertBlock A B)),
+                        z.im = 0 ∧ (0 < z.re → Saddle.multiEdge b k t κ ≤ z.re)
+Saddle.original_complex_cap_curve.{u_1, u_2} {H : Type u_1} {V : Type u_2} [NormedAddCommGroup H]
+  [InnerProductSpace ℝ H] [CompleteSpace H] [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V]
+  (A : H →L[ℝ] H) (B : H →L[ℝ] V) (ha : A.IsPositive) (v : ↥((↑B).ker ⊓ Saddle.primalSpace A B)) (hv : ‖v‖ = 1)
+  (μ : MeasureTheory.Measure ℝ) [MeasureTheory.IsProbabilityMeasure μ] {M b : ℝ} (hM : 0 < M) (hb : 0 < b)
+  (hsupp : μ (Set.Icc 0 M)ᶜ = 0) (hpos : 0 < μ.real (Set.Ioc 0 M)) (hB : b ≤ Saddle.constraintBlockGap B)
+  (hc :
+    ∀ t ∈ Set.Ioc 0 M,
+      ∫ (x : ℝ), min x t ∂μ ≤ Saddle.rayleighLower (Saddle.hilbertCap A ha t) ((↑B).ker ⊓ Saddle.primalSpace A B)) :
+  (∀ s ∈ Set.Ioo 0 (Saddle.profileEdge μ b), s ∉ spectrum ℝ (Saddle.block A B)) ∧
+    ∀ z ∈ spectrum ℂ (Saddle.complexifiedOperator (Saddle.hilbertBlock A B)),
+      z.im = 0 ∧ (0 < z.re → Saddle.profileEdge μ b ≤ z.re)
+Saddle.original_complex_projection.{u_1, u_2} {H : Type u_1} {V : Type u_2} [NormedAddCommGroup H]
+  [InnerProductSpace ℝ H] [CompleteSpace H] [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V]
+  (A : H →L[ℝ] H) (B : H →L[ℝ] V) (ha : A.IsPositive) (v : ↥((↑B).ker ⊓ Saddle.primalSpace A B)) (hv : ‖v‖ = 1)
+  (μ : MeasureTheory.Measure ℝ) [MeasureTheory.IsProbabilityMeasure μ] {M b : ℝ} (hM : 0 < M) (hb : 0 < b)
+  (hsupp : μ (Set.Icc 0 M)ᶜ = 0) (hpos : 0 < μ.real (Set.Ioc 0 M)) (hB : b ≤ Saddle.constraintBlockGap B)
+  (htail :
+    ∀ u ∈ Set.Ioc 0 M,
+      μ.real (Set.Icc u M) ≤
+        Saddle.projectionGap ((↑B).ker ⊓ Saddle.primalSpace A B) (Saddle.powerThresholdSpace A u) ^ 2) :
+  (∀ s ∈ Set.Ioo 0 (Saddle.profileEdge μ b), s ∉ spectrum ℝ (Saddle.block A B)) ∧
+    ∀ z ∈ spectrum ℂ (Saddle.complexifiedOperator (Saddle.hilbertBlock A B)),
+      z.im = 0 ∧ (0 < z.re → Saddle.profileEdge μ b ≤ z.re)
+Saddle.original_full_curve.{u_1, u_2} {H : Type u_1} {V : Type u_2} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+  [CompleteSpace H] [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V] (A : H →L[ℝ] H) (B : H →L[ℝ] V)
+  (ha : A.IsPositive) (v : ↥((↑B).ker ⊓ Saddle.primalSpace A B)) (hv : ‖v‖ = 1) {M : ℝ} (hM : 0 < M)
+  (hb : 0 < Saddle.constraintBlockGap B)
+  (hpos : 0 < Saddle.rayleighLower (Saddle.hilbertCap A ha M) ((↑B).ker ⊓ Saddle.primalSpace A B)) :
+  have a := fun u => Saddle.rayleighLower (Saddle.hilbertCap A ha u) ((↑B).ker ⊓ Saddle.primalSpace A B);
+  have b := Saddle.constraintBlockGap B;
+  ∃ μ,
+    ∃ (_ : MeasureTheory.IsProbabilityMeasure μ),
+      μ (Set.Icc 0 M)ᶜ = 0 ∧
+        0 < μ.real (Set.Ioc 0 M) ∧
+          (∀ t ∈ Set.Icc 0 M, ∫ (x : ℝ), min x t ∂μ = a t) ∧
+            (∀ u ∈ Set.Ioc 0 M, μ.real (Set.Icc u M) = Saddle.sample_capLeftSlope a u) ∧
+              (∀ s ∈ Set.Ioo 0 (Saddle.profileEdge μ b), s ∉ spectrum ℝ (Saddle.block A B)) ∧
+                ∀ z ∈ spectrum ℂ (Saddle.complexifiedOperator (Saddle.hilbertBlock A B)),
+                  z.im = 0 ∧ (0 < z.re → Saddle.profileEdge μ b ≤ z.re)
+Saddle.full_curve_complex_witness (μ : MeasureTheory.Measure ℝ) [MeasureTheory.IsProbabilityMeasure μ] {M b : ℝ}
+  (hM : 0 < M) (hsupp : μ (Set.Icc 0 M)ᶜ = 0) (hb : 0 < b) (hpos : 0 < μ.real (Set.Ioc 0 M)) :
+  let HF := WithLp 2 (↥(MeasureTheory.Lp ℝ 2 μ) × WithLp 2 (ℝ × ℝ));
+  let VF := WithLp 2 (↥(ℝ ∙ Saddle.profileOne μ)ᗮ × WithLp 2 (ℝ × ℝ));
+  ∃ A B,
+    ∃ (ha : A.IsPositive),
+      ‖A‖ = M ∧
+        Function.Surjective ⇑B ∧
+          (↑A).ker ⊓ (↑B).ker = ⊥ ∧
+            (∃ x, ‖x‖ = 1) ∧
+              Saddle.constraintBlockGap B = b ∧
+                (∀ t ∈ Set.Ioc 0 M,
+                    Saddle.rayleighLower (Saddle.hilbertCap A ha t) ((↑B).ker ⊓ Saddle.primalSpace A B) =
+                      ∫ (x : ℝ), min x t ∂μ) ∧
+                  (∀ t ∈ Set.Ioc 0 M,
+                      Saddle.projectionGap ((↑B).ker ⊓ Saddle.primalSpace A B) (Saddle.powerThresholdSpace A t) ^ 2 =
+                        μ.real (Set.Icc t M)) ∧
+                    IsLeast {s | 0 < s ∧ ↑s ∈ spectrum ℂ (Saddle.complexifiedOperator (Saddle.hilbertBlock A B))}
+                        (Saddle.profileEdge μ b) ∧
+                      ∃ w, w ≠ 0 ∧ (Saddle.block A B) w = Saddle.profileEdge μ b • w
+Saddle.sample_cap_increase_lower.{u_1} {H : Type u_1} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  (A : H →L[ℝ] H) (hA : A.IsPositive) {w u : ℝ} (hw : 0 ≤ w) (hwu : w < u) (x : H) :
+  (u - w) * ‖(Saddle.powerThresholdSpace A u).starProjection x‖ ^ 2 ≤
+    inner ℝ ((Saddle.hilbertCap A hA u) x) x - inner ℝ ((Saddle.hilbertCap A hA w) x) x
+Saddle.sample_projection_sq_le_capLeftSlope.{u_1} {H : Type u_1} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+  [CompleteSpace H] (A : H →L[ℝ] H) (hA : A.IsPositive) (N : Submodule ℝ H) (v : ↥N) (hv : ‖v‖ = 1) {u : ℝ}
+  (hu : 0 < u) :
+  Saddle.projectionGap N (Saddle.powerThresholdSpace A u) ^ 2 ≤
+    Saddle.sample_capLeftSlope (fun t => Saddle.rayleighLower (Saddle.hilbertCap A hA t) N) u
+Saddle.profile_cap_link.{u_1} {H : Type u_1} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  (A : H →L[ℝ] H) (hA : A.IsPositive) (N : Submodule ℝ H) (v : ↥N) (hv : ‖v‖ = 1) (μ : MeasureTheory.Measure ℝ)
+  [MeasureTheory.IsProbabilityMeasure μ] {M : ℝ} (hsupp : μ (Set.Icc 0 M)ᶜ = 0)
+  (htail : ∀ u ∈ Set.Ioc 0 M, μ.real (Set.Icc u M) ≤ Saddle.projectionGap N (Saddle.powerThresholdSpace A u) ^ 2)
+  (t : ℝ) (ht : t ∈ Set.Ioc 0 M) : ∫ (lam : ℝ), min lam t ∂μ ≤ Saddle.rayleighLower (Saddle.hilbertCap A hA t) N
+Saddle.original_cap_curve_exclusion.{u_1, u_2} {H : Type u_1} {V : Type u_2} [NormedAddCommGroup H]
+  [InnerProductSpace ℝ H] [CompleteSpace H] [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V]
+  (A : H →L[ℝ] H) (B : H →L[ℝ] V) (ha : A.IsPositive) (v : ↥((↑B).ker ⊓ Saddle.primalSpace A B)) (hv : ‖v‖ = 1)
+  (μ : MeasureTheory.Measure ℝ) [MeasureTheory.IsProbabilityMeasure μ] {M b : ℝ} (hM : 0 < M) (hb : 0 < b)
+  (hsupp : μ (Set.Icc 0 M)ᶜ = 0) (hpos : 0 < μ.real (Set.Ioc 0 M)) (hB : b ≤ Saddle.constraintBlockGap B)
+  (hc :
+    ∀ t ∈ Set.Ioc 0 M,
+      ∫ (x : ℝ), min x t ∂μ ≤ Saddle.rayleighLower (Saddle.hilbertCap A ha t) ((↑B).ker ⊓ Saddle.primalSpace A B))
+  (s : ℝ) : s ∈ Set.Ioo 0 (Saddle.profileEdge μ b) → s ∉ spectrum ℝ (Saddle.block A B)
+Saddle.constraint_gap_of_scaled_isometry.{u_1, u_2} {H : Type u_1} {V : Type u_2} [NormedAddCommGroup H]
+  [InnerProductSpace ℝ H] [NormedAddCommGroup V] [InnerProductSpace ℝ V] (B : H →L[ℝ] V) {b : ℝ}
+  (hz : ∃ z ∈ (↑B).kerᗮ, ‖z‖ = 1) (hg : ∀ z ∈ (↑B).kerᗮ, ‖B z‖ = b * ‖z‖) : Saddle.constraintBlockGap B = b
+Saddle.intrinsic_profile_optimum.{u_1, u_2} {H : Type u_1} {V : Type u_2} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+  [CompleteSpace H] [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V] {M b : ℝ} (hM : 0 < M) (hb : 0 < b)
+  {G : ℝ → ℝ} (hG_range : ∀ u ∈ Set.Ioc 0 M, 0 ≤ G u ∧ G u ≤ 1) (hG_anti : AntitoneOn G (Set.Ioc 0 M))
+  (hG_left : ∀ u ∈ Set.Ioc 0 M, ContinuousWithinAt G (Set.Iic u) u) (hG_pos : ∃ u ∈ Set.Ioc 0 M, 0 < G u) :
+  ∃ μ,
+    ∃ (x : MeasureTheory.IsProbabilityMeasure μ),
+      μ = Saddle.profileMeasure hG_range hG_anti ∧
+        μ (Set.Icc 0 M)ᶜ = 0 ∧
+          0 < μ.real (Set.Ioc 0 M) ∧
+            (∀ u ∈ Set.Ioc 0 M, μ.real (Set.Icc u M) = G u) ∧
+              Saddle.profileEdge μ b ∈ Set.Ioc 0 b ∧
+                (∀ s ∈ Set.Ioo 0 b, Saddle.profileF μ b s = 1 ↔ s = Saddle.profileEdge μ b) ∧
+                  (∀ (A : H →L[ℝ] H) (B : H →L[ℝ] V) (ha : A.IsPositive),
+                      (∃ v, ‖v‖ = 1) →
+                        b ≤ Saddle.constraintBlockGap B →
+                          (∀ t ∈ Set.Ioc 0 M,
+                              have this := ⋯;
+                              G t ≤
+                                Saddle.projectionGap ((↑B).ker ⊓ Saddle.primalSpace A B)
+                                    (Saddle.powerThresholdSpace A t) ^
+                                  2) →
+                            ∀ s ∈ Set.Ioo 0 (Saddle.profileEdge μ b), s ∉ spectrum ℝ (Saddle.block A B)) ∧
+                    let HF := WithLp 2 (↥(MeasureTheory.Lp ℝ 2 μ) × WithLp 2 (ℝ × ℝ));
+                    let VF := WithLp 2 (↥(ℝ ∙ Saddle.profileOne μ)ᗮ × WithLp 2 (ℝ × ℝ));
+                    ∃ A B,
+                      ∃ (ha : A.IsPositive),
+                        ‖A‖ = M ∧
+                          Function.Surjective ⇑B ∧
+                            (↑A).ker ⊓ (↑B).ker = ⊥ ∧
+                              (∃ x_1, ‖x_1‖ = 1) ∧
+                                Saddle.constraintBlockGap B = b ∧
+                                  (∀ t ∈ Set.Ioc 0 M,
+                                      have this := ⋯;
+                                      Saddle.projectionGap ((↑B).ker ⊓ Saddle.primalSpace A B)
+                                            (Saddle.powerThresholdSpace A t) ^
+                                          2 =
+                                        G t) ∧
+                                    IsLeast {s | 0 < s ∧ s ∈ spectrum ℝ (Saddle.block A B)} (Saddle.profileEdge μ b) ∧
+                                      ∃ w, w ≠ 0 ∧ (Saddle.block A B) w = Saddle.profileEdge μ b • w
+Saddle.rst_tied_cut {m : ℝ} (hm : 0 < m) (hm1 : m ≤ 1) : Saddle.root 1 m m = m
+Saddle.rst_maximum_strict.{u_1} {ι : Type u_1} (s : Finset ι) (hs : s.Nonempty) (t c j : ι → ℝ) {m : ℝ} (hm : 0 < m)
+  (hv : ∀ p ∈ s, m ≤ t p ∧ t p ≤ 1 ∧ 0 ≤ c p ∧ c p ≤ j p ∧ j p ≤ 1) (p : ι) (hp : p ∈ s) (ht : m < t p) (hc : 0 < c p)
+  (hmax :
+    (s.sup' hs fun i => min (t i / 2) ((m + 4 / 5 * c i ^ 2 * t i) / (1 + 4 / 5 * c i ^ 2))) =
+      min (t p / 2) ((m + 4 / 5 * c p ^ 2 * t p) / (1 + 4 / 5 * c p ^ 2))) :
+  (s.sup' hs fun i => min (t i / 2) ((m + 4 / 5 * c i ^ 2 * t i) / (1 + 4 / 5 * c i ^ 2))) <
+    s.sup' hs fun i => if m < t i then Saddle.edge 1 m (t i) 1 (j i) else m
+Saddle.rst_zero_edge : Saddle.edge 1 (1 / 4) 1 1 0 = 1 / 4
+Saddle.rst_zero_spectrum :
+  have e := Sum.elim ![1, 0, 0, 0] ![0, 0];
+  e ≠ 0 ∧
+    (Saddle.normalizedSaddle 0 1).mulVec e = (1 / 4) • e ∧
+      IsLeast {s | 0 < s ∧ s ∈ spectrum ℝ (Saddle.normalizedSaddle 0 1)} (1 / 4)
+Saddle.rst_zero_equality :
+  have B := Saddle.normalizedB 0 1;
+  have values := {r | ∃ x, Saddle.dot x x = 1 ∧ Saddle.dot (Saddle.normalizedA.mulVec x) x = r};
+  let s := {1};
+  (∀ (p : ℕ), Saddle.rstEligible 4 2 p ↔ p ∈ s) ∧
+    B * B.transpose = 1 ∧
+      (IsLeast values (1 / 4) ∧ IsGreatest values 1) ∧
+        {r |
+              ∃ x,
+                x 1 = 0 ∧
+                  x 2 = 0 ∧
+                    x 3 = 0 ∧
+                      Saddle.dot x x = 1 ∧ Saddle.dot ((B.transpose * B).mulVec x) ((B.transpose * B).mulVec x) = r} =
+            {0} ∧
+          IsLeast {w | ∃ x, B.mulVec x = 0 ∧ Saddle.dot x x = 1 ∧ x 1 ^ 2 + x 2 ^ 2 + x 3 ^ 2 = w} 0 ∧
+            (s.sup' ⋯ fun x => min (1 / 2) ((1 / 4 + 4 / 5 * 0 ^ 2 * 1) / (1 + 4 / 5 * 0 ^ 2))) = 1 / 4 ∧
+              (s.sup' ⋯ fun x => if 1 / 4 < 1 then Saddle.edge 1 (1 / 4) 1 1 0 else 1 / 4) = 1 / 4
+Saddle.review_ksz_bounds {b t c : ℝ} (hb : 0 < b) (hc : 0 < c) (hct : c ≤ t) :
+  Saddle.root b t c ≤ c ∧ Saddle.root b t c ≤ b * √(c / t)
+Saddle.review_gs_bound {b M c : ℝ} (hb : 0 < b) (hc : 0 < c) (hcM : c ≤ M) :
+  ∃ g,
+    IsLeast {s | 0 < s ∧ Saddle.gsCubic b M c s = 0} g ∧
+      g < Saddle.root b M c ∧ M ^ 2 * g = (b ^ 2 - g ^ 2) * (c - g) ∧ g ≤ b ^ 2 * c / M ^ 2
+Saddle.review_negative_bounds {b M : ℝ} (hb : 0 < b) (hM : 0 < M) :
+  b ^ 2 / (M + b) ≤ 2 * b ^ 2 / (√(M ^ 2 + 4 * b ^ 2) + M) ∧ 2 * b ^ 2 / (√(M ^ 2 + 4 * b ^ 2) + M) ≤ b ^ 2 / M
+Saddle.review_tiny_root :
+  have f := Saddle.negThresholdFn (1 / 10 ^ 9) 1 2 (1 / 2);
+  have d := Saddle.negThresholdEdge (1 / 10 ^ 9) 1 2 (1 / 2);
+  0 < d ∧ d = f d ∧ d ≤ 1 / 1600000000000000000 ∧ d < 1 / 10 ^ 15 ∧ ∀ (s : ℝ), 1 / 10 ^ 15 ≤ s → f s < s
+Saddle.review_projection_dimension.{u_1, u_2} {H : Type u_1} {V : Type u_2} [NormedAddCommGroup H]
+  [InnerProductSpace ℝ H] [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] (T : H →L[ℝ] V)
+  (hd : Module.finrank ℝ V < Module.finrank ℝ H) : (∃ x, ‖x‖ = 1 ∧ T x = 0) ∧ IsLeast {s | ∃ x, ‖x‖ = 1 ∧ ‖T x‖ = s} 0
+Saddle.reviewShift.{u_1, u_2} {H : Type u_1} {V : Type u_2} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace H] [CompleteSpace V] (A : H →L[ℝ] H) (B : H →L[ℝ] V)
+  (s : ℝ) : H →L[ℝ] H
+Saddle.review_shift_form.{u_1, u_2} {H : Type u_1} {V : Type u_2} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace H] [CompleteSpace V] (A : H →L[ℝ] H) (B : H →L[ℝ] V)
+  (s : ℝ) (x : H) : inner ℝ ((Saddle.reviewShift A B s) x) x = inner ℝ (A x) x + s⁻¹ * ‖B x‖ ^ 2 - s * ‖x‖ ^ 2
+Saddle.review_benchmark_bracket.{u_1, u_2} {H : Type u_1} {V : Type u_2} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace H] [CompleteSpace V] (A : H →L[ℝ] H) (B : H →L[ℝ] V)
+  {x : H} (hx : ‖x‖ = 1) (hxB : B x = 0) : inner ℝ ((Saddle.reviewShift A B ‖A‖) x) x ≤ 0 ∧ Saddle.bound A B ≤ ‖A‖
+Saddle.review_benchmark_counterexample :
+  have A := 2 • ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin 2));
+  have B := EuclideanSpace.proj 1;
+  have b := Saddle.constraintBlockGap B;
+  have h := fun s => 2 - s;
+  A.IsPositive ∧
+    Function.Surjective ⇑B ∧
+      (∃ x, ‖x‖ = 1 ∧ B x = 0) ∧
+        (∀ (x : EuclideanSpace ℝ (Fin 2)), (ContinuousLinearMap.adjoint B) (B x) = EuclideanSpace.single 1 (x.ofLp 1)) ∧
+          b = 1 ∧
+            (∀ (s : ℝ), 0 < s → IsLeast (spectrum ℝ (Saddle.reviewShift A B s)) (h s)) ∧
+              Saddle.bound A B = 2 ∧ 0 < h b ∧ (if 0 ≤ h b then b else Saddle.bound A B) = 1
+Saddle.review_projection_row :
+  have T := EuclideanSpace.proj 0;
+  (∀ (y : ℝ), T ((ContinuousLinearMap.adjoint T) y) = y) ∧
+    (∃ x, ‖x‖ = 1 ∧ T x = 0) ∧ IsLeast {s | ∃ x, ‖x‖ = 1 ∧ ‖T x‖ = s} 0
+Saddle.movingLevels (M : ℝ) (i : ℕ) : ℝ
+Saddle.movingAngles (M : ℝ) : ℕ → ℝ
+Saddle.movingLeading (M : ℝ) : EuclideanSpace ℝ (Fin 2) →L[ℝ] EuclideanSpace ℝ (Fin 2)
+Saddle.movingVector (M : ℝ) : EuclideanSpace ℝ (Fin 2)
+Saddle.review_moving_leading {M : ℝ} (hM : 1 ≤ M) :
+  have A := Saddle.movingLeading M;
+  (∀ (x : EuclideanSpace ℝ (Fin 2)), (A x).ofLp 0 = 0 ∧ (A x).ofLp 1 = M * x.ofLp 1) ∧ Saddle.leadingBlockGap A = M
+Saddle.review_moving_cap {M : ℝ} (hM : 1 ≤ M) :
+  have A := Saddle.movingLeading M;
+  have v := Saddle.movingVector M;
+  have B := Saddle.capProjection v 1;
+  ∃ (hA : A.IsPositive),
+    ‖A‖ = M ∧
+      Saddle.leadingBlockGap A = M ∧
+        (↑A).ker ⊓ (↑B).ker = ⊥ ∧
+          (↑B).ker = ℝ ∙ v ∧
+            ‖v‖ = 1 ∧
+              v.ofLp 0 = √(1 - 1 / M) ∧
+                v.ofLp 1 = 1 / √M ∧
+                  Module.finrank ℝ ↥(ℝ ∙ v)ᗮ = 1 ∧
+                    Function.Surjective ⇑B ∧
+                      Saddle.constraintBlockGap B = 1 ∧
+                        Saddle.rayleighLower (Saddle.hilbertCap A hA M) (↑B).ker = 1 ∧
+                          ∀ (u : ℝ),
+                            0 < u →
+                              u ≤ M →
+                                have c := Saddle.rayleighLower (Saddle.hilbertCap A hA u) (↑B).ker;
+                                c = u / M ∧ 0 < Saddle.root 1 u c ∧ Saddle.root 1 u c ≤ 1 / √M
+Saddle.review_moving_cap_small {ε : ℝ} (hε : 0 < ε) :
+  ∃ M,
+    1 ≤ M ∧
+      have A := Saddle.movingLeading M;
+      have B := Saddle.capProjection (Saddle.movingVector M) 1;
+      ∃ (hA : A.IsPositive),
+        Saddle.constraintBlockGap B = 1 ∧
+          Saddle.rayleighLower (Saddle.hilbertCap A hA M) (↑B).ker = 1 ∧
+            ∀ (u : ℝ), 0 < u → u ≤ M → Saddle.root 1 u (Saddle.rayleighLower (Saddle.hilbertCap A hA u) (↑B).ker) < ε
+Saddle.hilbert_sampled_caps_sharp.{u_1, u_2} {H : Type u_1} {V : Type u_2} [NormedAddCommGroup H]
+  [InnerProductSpace ℝ H] [CompleteSpace H] [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V]
+  (A : H →L[ℝ] H) (B : H →L[ℝ] V) (hA : A.IsPositive) (v : ↥(↑B).ker) (hv : ‖v‖ = 1) {b : ℝ} {k : ℕ} {t : ℕ → ℝ}
+  (hb : 0 < b) (hk : 1 ≤ k) (ht : StrictMono t) (ht0 : t 0 = 0) (hB : ∀ z ∈ (↑B).kerᗮ, b * ‖z‖ ≤ ‖B z‖)
+  (hpos : 0 < Saddle.rayleighLower (Saddle.hilbertCap A hA (t k)) (↑B).ker) :
+  have a := fun u => Saddle.rayleighLower (Saddle.hilbertCap A hA u) (↑B).ker;
+  ∃ κ,
+    κ 0 = 1 ∧
+      κ (k + 1) = 0 ∧
+        Antitone κ ∧
+          (∀ (i : ℕ), 0 ≤ κ i) ∧
+            0 < κ 1 ∧
+              (∀ i < k, κ (i + 1) ^ 2 = (a (t (i + 1)) - a (t i)) / (t (i + 1) - t i)) ∧
+                (∀ j ≤ k, a (t j) = ∑ i ∈ Finset.range j, κ (i + 1) ^ 2 * (t (i + 1) - t i)) ∧
+                  (0 < Saddle.multiEdge b k t κ ∧ Saddle.multiEdge b k t κ ≤ b) ∧
+                    (∀ (s : ℝ),
+                        0 < s →
+                          s < b →
+                            (s <
+                                ∑ i ∈ Finset.range k,
+                                  κ (i + 1) ^ 2 * (Saddle.profilePhi b s (t (i + 1)) - Saddle.profilePhi b s (t i)) ↔
+                              s < Saddle.multiEdge b k t κ)) ∧
+                      (∀ (s : ℝ), 0 < s → s < Saddle.multiEdge b k t κ → s ∉ spectrum ℝ (Saddle.block A B)) ∧
+                        (∀ (j : ℕ), 1 ≤ j → j ≤ k → Saddle.root b (t j) (a (t j)) ≤ Saddle.multiEdge b k t κ) ∧
+                          let D := Saddle.capDiagonal (Saddle.multiLevels k t);
+                          let u := WithLp.toLp 2 (Saddle.multiDirection k κ);
+                          have C := Saddle.capProjection u b;
+                          ∃ (hD : D.IsPositive),
+                            ‖D‖ = t k ∧
+                              (↑C).ker = ℝ ∙ u ∧
+                                ‖u‖ = 1 ∧
+                                  Module.finrank ℝ ↥(ℝ ∙ u)ᗮ = k ∧
+                                    Function.Surjective ⇑C ∧
+                                      (↑D).ker ⊓ (↑C).ker = ⊥ ∧
+                                        Saddle.constraintBlockGap C = b ∧
+                                          (∀ z ∈ (↑C).kerᗮ, ‖C z‖ = b * ‖z‖) ∧
+                                            (∃ z ∈ (↑C).kerᗮ, ‖z‖ = 1 ∧ ‖C z‖ = b) ∧
+                                              (∀ j ≤ k,
+                                                  Saddle.rayleighLower (Saddle.hilbertCap D hD (t j)) (↑C).ker =
+                                                    a (t j)) ∧
+                                                (∃ w, w ≠ 0 ∧ (Saddle.block D C) w = Saddle.multiEdge b k t κ • w) ∧
+                                                  IsLeast {s | 0 < s ∧ s ∈ spectrum ℝ (Saddle.block D C)}
+                                                    (Saddle.multiEdge b k t κ)
+ThresholdWitness.filterEigen.{u_1} {H : Type u_1} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  (A : H →L[ℝ] H) (ha : A.IsPositive) {t a : ℝ} (ht : 0 < t) {u : H} (hu : A u = a • u)
+  [inst : (Saddle.powerThresholdSpace A t).HasOrthogonalProjection] :
+  (Saddle.powerThresholdSpace A t).starProjection u = if t ≤ a then u else 0
+ThresholdWitness.diagonalFilter {n : ℕ} (a : Fin n → ℝ) (ha : (Saddle.capDiagonal a).IsPositive) {t : ℝ} (ht : 0 < t) :
+  (Saddle.powerThresholdSpace (Saddle.capDiagonal a) t).starProjection =
+    Saddle.capDiagonal fun i => if t ≤ a i then 1 else 0
+ThresholdWitness.lineGap.{u_1} {H : Type u_1} [NormedAddCommGroup H] [InnerProductSpace ℝ H] (v : H) (hv : ‖v‖ = 1)
+  (G : Submodule ℝ H) [G.HasOrthogonalProjection] : Saddle.projectionGap (ℝ ∙ v) G = ‖G.starProjection v‖
+ThresholdWitness.multilevel_realization {b : ℝ} {k : ℕ} {t κ : ℕ → ℝ} (hb : 0 < b) (hk : 1 ≤ k) (ht : StrictMono t)
+  (ht0 : t 0 = 0) (h0 : κ 0 = 1) (hend : κ (k + 1) = 0) (hanti : Antitone κ) (hnonneg : ∀ (i : ℕ), 0 ≤ κ i)
+  (hk1 : 0 < κ 1) :
+  have A := Saddle.capDiagonal (Saddle.multiLevels k t);
+  let v := WithLp.toLp 2 (Saddle.multiDirection k κ);
+  have B := Saddle.capProjection v b;
+  A.IsPositive ∧
+    ‖A‖ = t k ∧
+      (↑B).ker = ℝ ∙ v ∧
+        ‖v‖ = 1 ∧
+          Module.finrank ℝ ↥(ℝ ∙ v)ᗮ = k ∧
+            Function.Surjective ⇑B ∧
+              (↑A).ker ⊓ (↑B).ker = ⊥ ∧
+                Saddle.constraintBlockGap B = b ∧
+                  (∀ (j : ℕ),
+                      1 ≤ j → j ≤ k → Saddle.projectionGap (↑B).ker (Saddle.powerThresholdSpace A (t j)) = κ j) ∧
+                    (∃ w, w ≠ 0 ∧ (Saddle.block A B) w = Saddle.multiEdge b k t κ • w) ∧
+                      IsLeast {s | 0 < s ∧ s ∈ spectrum ℝ (Saddle.block A B)} (Saddle.multiEdge b k t κ)
+UnifiedWitness.PenroseData.{u_1, u_2} {H : Type u_1} {V : Type u_2} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] (B : H →L[ℝ] V) (b : ℝ) : Prop
+UnifiedWitness.gapData.{u_1, u_2} {H : Type u_1} {V : Type u_2} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+  [CompleteSpace H] [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V] (B : H →L[ℝ] V) {b : ℝ}
+  (hb : 0 < b) (h : Saddle.constraintBlockGap B = b) : UnifiedWitness.PenroseData B b
+UnifiedWitness.PositiveEdge.{u_1, u_2} {H : Type u_1} {V : Type u_2} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+  [CompleteSpace H] [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V] (A : H →L[ℝ] H) (B : H →L[ℝ] V)
+  (r : ℝ) : Prop
+UnifiedWitness.edgeTransfer.{u_1, u_2} {H : Type u_1} {V : Type u_2} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+  [CompleteSpace H] [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V] (A : H →L[ℝ] H) (B : H →L[ℝ] V)
+  (ha : A.IsPositive) {r : ℝ} (he : ∃ w, w ≠ 0 ∧ (Saddle.block A B) w = r • w)
+  (hmin : IsLeast {s | 0 < s ∧ s ∈ spectrum ℝ (Saddle.block A B)} r) : UnifiedWitness.PositiveEdge A B r
+UnifiedWitness.exactLevels {b : ℝ} {k : ℕ} {t κ : ℕ → ℝ} (hb : 0 < b) (hk : 1 ≤ k) (ht : StrictMono t) (ht0 : t 0 = 0)
+  (h0 : κ 0 = 1) (hend : κ (k + 1) = 0) (hanti : Antitone κ) (hnonneg : ∀ (i : ℕ), 0 ≤ κ i) (hk1 : 0 < κ 1) :
+  have A := Saddle.capDiagonal (Saddle.multiLevels k t);
+  let v := WithLp.toLp 2 (Saddle.multiDirection k κ);
+  have B := Saddle.capProjection v b;
+  A.IsPositive ∧
+    ‖A‖ = t k ∧
+      (↑B).ker = ℝ ∙ v ∧
+        ‖v‖ = 1 ∧
+          Module.finrank ℝ ↥(ℝ ∙ v)ᗮ = k ∧
+            Function.Surjective ⇑B ∧
+              (↑A).ker ⊓ (↑B).ker = ⊥ ∧
+                Saddle.constraintBlockGap B = b ∧
+                  UnifiedWitness.PenroseData B b ∧
+                    (∀ (j : ℕ),
+                        1 ≤ j → j ≤ k → Saddle.projectionGap (↑B).ker (Saddle.powerThresholdSpace A (t j)) = κ j) ∧
+                      (∃ w, w ≠ 0 ∧ (Saddle.block A B) w = Saddle.multiEdge b k t κ • w) ∧
+                        UnifiedWitness.PositiveEdge A B (Saddle.multiEdge b k t κ)
+UnifiedWitness.originalLevels.{u_1, u_2} {H : Type u_1} {V : Type u_2} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+  [CompleteSpace H] [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V] (A : H →L[ℝ] H) (B : H →L[ℝ] V)
+  (ha : A.IsPositive) (v : ↥((↑B).ker ⊓ Saddle.primalSpace A B)) (hv : ‖v‖ = 1) {k : ℕ} {t κ : ℕ → ℝ}
+  (hb : 0 < Saddle.constraintBlockGap B) (hk : 1 ≤ k) (ht : StrictMono t) (ht0 : t 0 = 0) (h0 : κ 0 = 1)
+  (hend : κ (k + 1) = 0) (hanti : Antitone κ) (hnonneg : ∀ (i : ℕ), 0 ≤ κ i) (hk1 : 0 < κ 1)
+  (hgap :
+    ∀ i < k,
+      κ (i + 1) ≤ Saddle.projectionGap ((↑B).ker ⊓ Saddle.primalSpace A B) (Saddle.powerThresholdSpace A (t (i + 1)))) :
+  UnifiedWitness.PenroseData B (Saddle.constraintBlockGap B) ∧
+    ∀ z ∈ spectrum ℂ (Saddle.complexifiedOperator (Saddle.hilbertBlock A B)),
+      z.im = 0 ∧ (0 < z.re → Saddle.multiEdge (Saddle.constraintBlockGap B) k t κ ≤ z.re)
+UnifiedWitness.originalCapsSharp.{u_1, u_2} {H : Type u_1} {V : Type u_2} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+  [CompleteSpace H] [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V] (A : H →L[ℝ] H) (B : H →L[ℝ] V)
+  (ha : A.IsPositive) (v : ↥((↑B).ker ⊓ Saddle.primalSpace A B)) (hv : ‖v‖ = 1) {k : ℕ} {t : ℕ → ℝ}
+  (hb : 0 < Saddle.constraintBlockGap B) (hk : 1 ≤ k) (ht : StrictMono t) (ht0 : t 0 = 0)
+  (hpos : 0 < Saddle.rayleighLower (Saddle.hilbertCap A ha (t k)) ((↑B).ker ⊓ Saddle.primalSpace A B)) :
+  have a := fun u => Saddle.rayleighLower (Saddle.hilbertCap A ha u) ((↑B).ker ⊓ Saddle.primalSpace A B);
+  have b := Saddle.constraintBlockGap B;
+  UnifiedWitness.PenroseData B b ∧
+    ∃ κ,
+      κ 0 = 1 ∧
+        κ (k + 1) = 0 ∧
+          Antitone κ ∧
+            (∀ (i : ℕ), 0 ≤ κ i) ∧
+              0 < κ 1 ∧
+                (∀ i < k, κ (i + 1) ^ 2 = (a (t (i + 1)) - a (t i)) / (t (i + 1) - t i)) ∧
+                  (∀ j ≤ k, a (t j) = ∑ i ∈ Finset.range j, κ (i + 1) ^ 2 * (t (i + 1) - t i)) ∧
+                    (0 < Saddle.multiEdge b k t κ ∧ Saddle.multiEdge b k t κ ≤ b) ∧
+                      (∀ (s : ℝ),
+                          0 < s →
+                            s < b →
+                              (s <
+                                  ∑ i ∈ Finset.range k,
+                                    κ (i + 1) ^ 2 * (Saddle.profilePhi b s (t (i + 1)) - Saddle.profilePhi b s (t i)) ↔
+                                s < Saddle.multiEdge b k t κ)) ∧
+                        (∀ z ∈ spectrum ℂ (Saddle.complexifiedOperator (Saddle.hilbertBlock A B)),
+                            z.im = 0 ∧ (0 < z.re → Saddle.multiEdge b k t κ ≤ z.re)) ∧
+                          (∀ (j : ℕ), 1 ≤ j → j ≤ k → Saddle.root b (t j) (a (t j)) ≤ Saddle.multiEdge b k t κ) ∧
+                            let D := Saddle.capDiagonal (Saddle.multiLevels k t);
+                            let u := WithLp.toLp 2 (Saddle.multiDirection k κ);
+                            have C := Saddle.capProjection u b;
+                            ∃ (hD : D.IsPositive),
+                              ‖D‖ = t k ∧
+                                (↑C).ker = ℝ ∙ u ∧
+                                  ‖u‖ = 1 ∧
+                                    Module.finrank ℝ ↥(ℝ ∙ u)ᗮ = k ∧
+                                      Function.Surjective ⇑C ∧
+                                        (↑D).ker ⊓ (↑C).ker = ⊥ ∧
+                                          Saddle.constraintBlockGap C = b ∧
+                                            UnifiedWitness.PenroseData C b ∧
+                                              (∀ (j : ℕ),
+                                                  1 ≤ j →
+                                                    j ≤ k →
+                                                      Saddle.rayleighLower (Saddle.hilbertCap D hD (t j)) (↑C).ker =
+                                                        a (t j)) ∧
+                                                (∃ w, w ≠ 0 ∧ (Saddle.block D C) w = Saddle.multiEdge b k t κ • w) ∧
+                                                  UnifiedWitness.PositiveEdge D C (Saddle.multiEdge b k t κ)
+Saddle.rst_eigenbasis_maxima.{u_1} {H : Type u_1} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [FiniteDimensional ℝ H]
+  {n q : ℕ} (e : OrthonormalBasis (Fin n) ℝ H) (μ : Fin n → ℝ) (hμ : Monotone μ) (N : Submodule ℝ H) (x : ↥N)
+  (hx : ‖x‖ = 1) (S : Finset (Fin n)) (hS : S.Nonempty) (hel : ∀ i ∈ S, Saddle.rstEligible n q ↑i) {m : ℝ} (hm : 0 < m)
+  (hr : ∀ (i : Fin n), m ≤ μ i ∧ μ i ≤ 1) :
+  have c := fun p => Saddle.projectionGap (Saddle.rstSpace e fun i => i < p) Nᗮ;
+  have j := fun p => Saddle.projectionGap N (Saddle.rstSpace e fun i => ¬μ i < μ p);
+  have R := fun p => min (μ p / 2) ((m + 4 / 5 * c p ^ 2 * μ p) / (1 + 4 / 5 * c p ^ 2));
+  have L := fun p => if m < μ p then Saddle.edge 1 m (μ p) 1 (j p) else m;
+  S.sup' hS R ≤ S.sup' hS L ∧ ∀ p ∈ S, S.sup' hS R = R p → m < μ p → 0 < c p → S.sup' hS R < S.sup' hS L
+Saddle.rst_clear_iff {m t j s : ℝ} (hm : 0 < m) (hms : m ≤ s) (hst : s ≤ t) (hs : s < 1) :
+  Saddle.envelope 1 m t 1 j s ≤ 1 ↔ (s - m) * (1 + s * (t - s)) ≤ j ^ 2 * (t - m)
+Saddle.table_cap_maximum {b₀ b a m M T : ℝ} (c : ℝ → ℝ) (hb₀ : 0 < b₀) (hb : b₀ ≤ b) (ha : 0 < a)
+  (hc : ContinuousOn c (Set.Icc m M)) (hpos : ∀ x ∈ Set.Icc m M, 0 < c x) (hct : ∀ x ∈ Set.Icc m M, c x ≤ x)
+  (hsome : ∃ x ∈ Set.Icc m M, x ≤ T ∧ a ≤ c x) :
+  0 < Saddle.root b₀ T a ∧
+    ∃ t ∈ Set.Icc m M,
+      (∀ x ∈ Set.Icc m M, Saddle.root b x (c x) ≤ Saddle.root b t (c t)) ∧ Saddle.root b₀ T a ≤ Saddle.root b t (c t)
+Saddle.table_combined_bound {b₀ b a T : ℝ} {k : ℕ} {t κ : ℕ → ℝ} (hb₀ : 0 < b₀) (hb : b₀ ≤ b) (ha : 0 < a)
+  (ht : StrictMono t) (ht0 : t 0 = 0) (h0 : κ 0 = 1) (hend : κ (k + 1) = 0) (hanti : Antitone κ)
+  (hnn : ∀ (i : ℕ), 0 ≤ κ i) (hk1 : 0 < κ 1)
+  (hsome : ∃ j, 1 ≤ j ∧ j ≤ k ∧ t j ≤ T ∧ a ≤ ∑ i ∈ Finset.range j, κ (i + 1) ^ 2 * (t (i + 1) - t i)) :
+  0 < Saddle.root b₀ T a ∧ Saddle.root b₀ T a ≤ Saddle.multiEdge b k t κ
+Saddle.table_two_level_bound {b₀ b t₀ k₀ m t k j : ℝ} (hb₀ : 0 < b₀) (hb : b₀ ≤ b) (ht₀ : 0 < t₀) (hk₀ : 0 < k₀)
+  (hm : 0 < m) (hmt : m < t) (ht : t₀ ≤ t) (hj : k₀ ≤ j) (hjk : j ≤ k) (hk : k ≤ 1) :
+  0 < Saddle.root b₀ t₀ (t₀ * k₀ ^ 2) ∧ Saddle.root b₀ t₀ (t₀ * k₀ ^ 2) ≤ Saddle.edge b m t k j
+Saddle.table_integrated_cap_formula (μ : MeasureTheory.Measure ℝ) [MeasureTheory.IsProbabilityMeasure μ] {M b s : ℝ}
+  (hM : 0 ≤ M) (hsupp : μ (Set.Icc 0 M)ᶜ = 0) (hs : 0 < s) (hsb : s < b) (a : ℝ → ℝ)
+  (hcap : ∀ t ∈ Set.Icc 0 M, ∫ (x : ℝ), min x t ∂μ = a t) :
+  ∫ (u : ℝ) in Set.Ioc 0 M, Saddle.profilePhiDeriv b s u * μ.real (Set.Icc u M) =
+    Saddle.profilePhiDeriv b s M * a M + ∫ (t : ℝ) in Set.Ioc 0 M, Saddle.tableCapDensity b s t * a t
+Saddle.table_full_curve_test {M b : ℝ} (hM : 0 < M) (hb : 0 < b) (a : ℝ → ℝ) (ha0 : a 0 = 0)
+  (hmono : MonotoneOn a (Set.Icc 0 M)) (hconc : ConcaveOn ℝ (Set.Icc 0 M) a) (hlip : LipschitzOnWith 1 a (Set.Icc 0 M))
+  (hpos : 0 < a M) :
+  ∃ μ,
+    MeasureTheory.IsProbabilityMeasure μ ∧
+      μ (Set.Icc 0 M)ᶜ = 0 ∧
+        0 < μ.real (Set.Ioc 0 M) ∧
+          (∀ t ∈ Set.Icc 0 M, ∫ (x : ℝ), min x t ∂μ = a t) ∧
+            (∀ u ∈ Set.Ioc 0 M, μ.real (Set.Icc u M) = Saddle.capLeftSlope a u) ∧
+              0 < Saddle.profileEdge μ b ∧
+                Saddle.profileEdge μ b ≤ b ∧
+                  ∀ s ∈ Set.Ioo 0 b,
+                    s <
+                        Saddle.profilePhiDeriv b s M * a M +
+                          ∫ (t : ℝ) in Set.Ioc 0 M, Saddle.tableCapDensity b s t * a t ↔
+                      s < Saddle.profileEdge μ b
+Saddle.tableCapDensity (b s x : ℝ) : ℝ
+Saddle.table_cap_density {b s x : ℝ} (hs : 0 < s) (hsb : s < b) (hx : 0 ≤ x) :
+  HasDerivAt (Saddle.profilePhiDeriv b s) (-Saddle.tableCapDensity b s x) x ∧ 0 < Saddle.tableCapDensity b s x
+Saddle.table_curve_representation {b s M x : ℝ} (hs : 0 < s) (hsb : s < b) (hx : 0 ≤ x) (hM : x ≤ M) :
+  Saddle.profilePhi b s x =
+    Saddle.profilePhiDeriv b s M * x + ∫ (t : ℝ) in 0..M, -deriv (Saddle.profilePhiDeriv b s) t * min x t
+Saddle.table_slope_order (μ : MeasureTheory.Measure ℝ) [MeasureTheory.IsProbabilityMeasure μ] {Λ b₀ b s : ℝ}
+  (hsupp : μ (Set.Icc 0 Λ)ᶜ = 0) (hs : 0 < s) (hs₀ : s < b₀) (hb : b₀ ≤ b) :
+  b ^ 2 * Saddle.profileSlope μ b s ≤ b₀ ^ 2 * Saddle.profileSlope μ b₀ s
+Saddle.table_profile_bound {Λ b₀ b s : ℝ} {G : ℝ → ℝ} (hs : 0 < s) (hs₀ : s < b₀) (hb : b₀ ≤ b) (hΛ : 0 < Λ)
+  (hG_range : ∀ u ∈ Set.Ioc 0 Λ, 0 ≤ G u ∧ G u ≤ 1) (hG_anti : AntitoneOn G (Set.Ioc 0 Λ))
+  (hG_left : ∀ u ∈ Set.Ioc 0 Λ, ContinuousWithinAt G (Set.Iic u) u) (hG_pos : ∃ u₀ ∈ Set.Ioc 0 Λ, 0 < G u₀)
+  (htest : s < ∫ (u : ℝ) in Set.Ioc 0 Λ, Saddle.profilePhiDeriv b₀ s u * G u) :
+  s < Saddle.profileEdge (Saddle.profileMeasure hG_range hG_anti) b
+Saddle.rst_positive_family {a c z s : ℝ} (ha : a ^ 2 = z) (hc : c ^ 2 = 1 - z) (hs : 0 < s) :
+  s ∈ spectrum ℝ (Saddle.normalizedSaddle a c) ↔ SaddleReview.q z s = 0 ∨ s = 1 ∨ s = (1 + √5) / 2
+Saddle.rst_sharp_same_pair :
+  have z := 5 / 12;
+  have j := √z;
+  have c := √(1 - z);
+  have B := Saddle.normalizedB j c;
+  B * B.transpose = 1 ∧
+    (∀ (p : ℕ), Saddle.rstEligible 4 2 p ↔ p = 1) ∧
+      IsLeast {w | ∃ x, B.mulVec x = 0 ∧ Saddle.dot x x = 1 ∧ x 1 ^ 2 + x 2 ^ 2 + x 3 ^ 2 = w} z ∧
+        IsLeast {s | 0 < s ∧ s ∈ spectrum ℝ (Saddle.normalizedSaddle j c)} (1 / 2) ∧
+          Saddle.edge 1 (1 / 4) 1 1 j = 1 / 2 ∧
+            1 / 4 + 4 / 5 * z * (1 - 1 / 4) = 1 / 2 ∧
+              ∀ (C : ℝ), 1 / 4 + C * j ^ 2 * (1 - 1 / 4) ≤ Saddle.edge 1 (1 / 4) 1 1 j → C ≤ 4 / 5
 Saddle.TailDual : Type
 Saddle.TailPrimal : Type
 Saddle.tailPoint (a c : ℝ) (z : ↥Saddle.TailSpace) : Saddle.TailPrimal

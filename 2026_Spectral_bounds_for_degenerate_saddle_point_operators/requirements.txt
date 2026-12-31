@@ -1,11 +1,7 @@
-# Dependencies of the symbolic and PDF citation checks in `make verify`.
-# The exact example tests, integrity check, and stdlib regressions need no extra packages.
+# Complete stack for make verify and run_experiments.py.
+# Linux validation used Python 3.12.16 and the Agg backend.
 sympy==1.14.0
 PyMuPDF==1.26.6
-
-# Optional numerical experiment stack used to run `run_experiments.py` and the
-# numerical regression tests (tested on Windows x86-64, Python 3.13, Agg backend,
-# OpenBLAS 1/2/4 threads; compatible with Matplotlib >= 3.10):
-# numpy==2.4.6
-# scipy==1.17.1
-# matplotlib==3.11.0
+numpy==2.3.5
+scipy==1.17.0
+matplotlib==3.10.8

@@ -9,13 +9,9 @@ from fractions import Fraction
 
 import verify_examples as examples
 
-try:
-    import numpy as np
-    import scipy.linalg as la
-    import run_experiments as driver
-    _HAS_NUMERICS = True
-except ImportError:
-    _HAS_NUMERICS = False
+import numpy as np
+import scipy.linalg as la
+import run_experiments as driver
 
 
 class SpectralBoundsTest(unittest.TestCase):
@@ -239,7 +235,6 @@ class SpectralBoundsTest(unittest.TestCase):
         self.assertEqual(s2**3 - 3 * s2**2 - 12 * s2 + 12 * c_val, Fraction(1, 27))
 
 
-@unittest.skipUnless(_HAS_NUMERICS, "numpy/scipy not installed")
 class NumericalDriverRegressionTest(unittest.TestCase):
     def test_benchmark_L_all_regimes(self):
         P = np.diag([0.0, 1.0])
@@ -254,6 +249,14 @@ class NumericalDriverRegressionTest(unittest.TestCase):
             h_hi = float(la.eigvalsh(A + (b * b / (L_val + eps)) * P - (L_val + eps) * np.eye(2))[0])
             self.assertGreater(h_lo, 0.0)
             self.assertLess(h_hi, 0.0)
+
+    def test_small_positive_roots(self):
+        for c in (1e-15, 1e-16):
+            r = driver.cubic_root(1.0, c, 1.0)
+            self.assertGreater(r, 0.0)
+            self.assertAlmostEqual(r / c, 1.0, places=12)
+            ell = driver.multi_threshold_root([1.0], [math.sqrt(c)], 1.0)
+            self.assertAlmostEqual(ell / r, 1.0, places=12)
 
     def test_projection_and_scalar_edge_cases(self):
         # Rectangular map with structural nullspace: row [1, 0] has infimum 0 over unit inputs.
@@ -274,12 +277,21 @@ class NumericalDriverRegressionTest(unittest.TestCase):
         # Boundary / no-interior-root cases for dual negative threshold.
         self.assertAlmostEqual(driver.neg_threshold_root(1.0, 100.0, 0.0, 2.0), driver.neg_classical(100.0, 2.0), places=12)
         self.assertAlmostEqual(driver.neg_threshold_root(1.0, 100.0, 1.0, 2.0), driver.neg_classical(1.0, 2.0), places=12)
-        self.assertAlmostEqual(driver.neg_threshold_root(5.0, 5.0, 0.3, 2.0), driver.neg_classical(5.0, 2.0), places=12)
+        self.assertAlmostEqual(driver.neg_threshold_root(5.0, 5.0, 1.0, 2.0), driver.neg_classical(5.0, 2.0), places=12)
         self.assertAlmostEqual(driver.neg_threshold_root(0.0, 10.0, 1.0, 2.0), 2.0, places=12)
         # Near-b positive threshold root.
         near_b = driver.multi_threshold_root([2.0], [math.nextafter(1.0, 0.0)], 1.0)
         self.assertGreater(near_b, 0.999999)
         self.assertLessEqual(near_b, 1.0)
+
+    def test_darcy_cap_grid_avoids_near_duplicate_anchors(self):
+        for n in (8, 12, 16):
+            for J, count in ((1.0, 53), (1.5, 54), (2.0, 55)):
+                with self.subTest(n=n, J=J):
+                    q = driver.analyze_darcy(n, 0.0, J)
+                    self.assertEqual(q["n_cap_grid"], count)
+                    self.assertLessEqual(q["r_cap"], q["r_comb"] + 1e-10)
+                    self.assertLessEqual(q["r_comb"], q["L"] + 1e-10)
 
     def test_darcy_nullities_ordering_and_combined_caps(self):
         # Section 4.3 combined-cap recovery.
@@ -294,6 +306,7 @@ class NumericalDriverRegressionTest(unittest.TestCase):
         }
         for N, (ds, dk, ell2_e, rcap_e, rcomb_e, L_e, lp_e) in expected_ref.items():
             q = driver.analyze_darcy(N, 0.0, 1e4)
+            self.assertEqual(q["n_cap_grid"], 56)
             self.assertEqual(q["dim_S"], ds)
             self.assertEqual(q["dim_kerK"], dk)
             self.assertLess(q["r_ksz"], q["r_one"])
@@ -351,6 +364,12 @@ class NumericalDriverRegressionTest(unittest.TestCase):
         }
         self.assertEqual(before, after)
 
+    def test_positive_resistance_does_not_create_spurious_null_modes(self):
+        with self.assertRaisesRegex(RuntimeError, "Unresolved positive-resistance"):
+            driver.analyze_darcy(12, 1e-9, 1e4)
+        q = driver.analyze_darcy(12, 0.01, 1e4)
+        self.assertEqual((q["dim_S"], q["dim_kerK"]), (0, 1))
+
     def test_single_atom_cap_separation_and_darcy_monotonicity(self):
         # Single-atom separation witness (Section 4.1 remark): A = diag(1, 2), B = (0, 2).
         A = np.diag([1.0, 2.0])
@@ -395,7 +414,7 @@ class NumericalDriverRegressionTest(unittest.TestCase):
         vals = [driver.analyze_darcy(12, 0.0, J)["ell2"] for J in (1.0, 1e2, 1e4, 1e6)]
         for v in vals:
             self.assertAlmostEqual(v, vals[0], places=6)
-        # Verify exact peak of t |-> r(t, alpha_t) occurs at the background-floor kink t = 1.0
+        # Compare the value at t = 1.0 with the full sample grid and a numerical search
         # on N = 8, 12, 16 (matching continuous optimization to < 1e-9).
         from scipy.optimize import minimize_scalar
         for N in (8, 12, 16):
@@ -410,8 +429,9 @@ class NumericalDriverRegressionTest(unittest.TestCase):
 
             r_at_1 = r_of_t(1.0)
             res = minimize_scalar(
-                lambda x: -r_of_t(x), bounds=(0.8, 1.2), method="bounded", options={"xatol": 1e-12}
+                lambda x: -r_of_t(x), bounds=(d["mA"], d["normA"]), method="bounded", options={"xatol": 1e-12}
             )
+            self.assertTrue(res.success)
             self.assertAlmostEqual(d["r_cap"], r_at_1, places=12)
             self.assertLess(abs(-res.fun - r_at_1), 1e-9)
             self.assertLess(r_of_t(1.0 - 1e-4), r_at_1)

@@ -1,4 +1,5 @@
 {
+  "scope": "Historical comparison of the earlier supplied PDF. Current manuscript hashes are in records/release-summary.json.",
   "exact_archive_pdf_sha256": "445c76ff7a58d8e80aff6a34793b22cc33ae8df4f988a48005243504570a04cf",
   "standalone_pdf_sha256": "445c76ff7a58d8e80aff6a34793b22cc33ae8df4f988a48005243504570a04cf",
   "pages_with_identical_text_and_rendering": 27,

@@ -1,23 +1,23 @@
 {
-  "tex_sha256": "af8f54e9b1cd33358fe9e0c2a0cb23dd4a911c7c81766b8556cd74d02670b996",
-  "exact_pdf_sha256": "445c76ff7a58d8e80aff6a34793b22cc33ae8df4f988a48005243504570a04cf",
+  "tex_sha256": "6b9e918b78bd340d745026f8aa7315110fbfc34099de2b6af487cb0011334eab",
+  "exact_pdf_sha256": "71a635303434fe2164f775f0546239501e38d95a6f2fdf90e38b5a46c5db6013",
   "author": "Andrew V. Knyazev",
   "pinned_Lean": "v4.36.0",
   "pinned_mathlib": "fc4f59e577feb1a4956671bc04ac18aaaf8cd842",
-  "source_modules": 63,
-  "independent_kernel_replays": 63,
-  "baseline_modules_byte_preserved": 22,
-  "new_modules": 41,
-  "named_declarations": 1103,
+  "source_modules": 107,
+  "independent_kernel_replays": 107,
+  "baseline_modules_byte_preserved": 63,
+  "new_modules": 44,
+  "named_declarations": 1385,
   "declaration_kinds": {
-    "def": 225,
-    "theorem": 850,
-    "lemma": 1,
-    "abbrev": 18,
+    "def": 264,
+    "theorem": 1089,
+    "abbrev": 22,
     "structure": 4,
+    "lemma": 1,
     "instance": 5
   },
-  "audited_environment_constants_including_generated": 2612,
+  "audited_environment_constants_including_generated": 3064,
   "observed_transitive_axioms": [
     "Classical.choice",
     "Quot.sound",
@@ -32,5 +32,7 @@
   "numbered_results": {
     "PROVED": 14
   },
-  "indexed_TeX_body_lines": 578
+  "indexed_TeX_body_lines": 578,
+  "baseline": "SP6-R1",
+  "release": "6.1"
 }

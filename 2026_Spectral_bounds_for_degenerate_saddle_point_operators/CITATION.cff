@@ -5,8 +5,8 @@ title: "Sharp two-sided spectral bounds for degenerate saddle point problems"
 authors:
   - family-names: Knyazev
     given-names: Andrew V.
-version: "6"
-date-released: 2026-12-13
+version: "6.1"
+date-released: 2026-12-31
 repository-code: "https://github.com/lobpcg/math"
 url: "https://github.com/lobpcg/math/tree/main/2026_Spectral_bounds_for_degenerate_saddle_point_operators"
 preferred-citation:

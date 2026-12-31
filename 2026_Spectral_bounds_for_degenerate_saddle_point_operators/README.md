@@ -6,24 +6,24 @@
 
 ## Overview of Main Results
 
-- **Sections 2–3 (Proposition 2.1, Table 1, Lemma 3.1, Theorem 3.2)** perform the exact kernel reduction onto $\mathbf H_0 \oplus \mathbf V_0$, collect the recurring notation in Table 1, establish the Hilbert-space Schur-complement comparison lemma (extending KSZ Theorem 2 and strictly dominating Gould–Simoncini on singular nonnegative leading blocks and Herzog–Mach), lift the reduced minimum gap of Knyazev (2007) to a sharp two-sided enclosure attained simultaneously by one five-dimensional matrix (recovering the classical Rusten–Winther negative endpoint and upgrading Bradley–Greif), and summarize the angle-optimal finite-dimensional splitting $A_1 = \|A^\dagger\|^{-1} P_{D\mathbf N}$ for Bradley–Greif and Kaur–Lui.
+- **Sections 2–3 (Proposition 2.1, Table 1, Lemma 3.1, Theorem 3.2)** perform the exact kernel reduction onto $\mathbf H_0 \oplus \mathbf V_0$, collect the recurring notation in Table 1, establish the Hilbert-space Schur-complement comparison lemma (extending KSZ Theorem 2 and strictly dominating Gould–Simoncini on singular nonnegative leading blocks and Herzog–Mach), lift the reduced minimum gap of Knyazev (2007) to a sharp two-sided enclosure attained simultaneously by one five-dimensional matrix (recovering the classical Rusten–Winther negative endpoint and upgrading Bradley–Greif), and summarize the angle-optimal finite-dimensional splitting $A_1 = \|A^\dagger\|^{-1} P_{D\mathbf N}$ for the Bradley–Greif comparison.
 - **Section 4 (Theorem 4.1, Proposition 4.2, Theorem 4.3, Corollary 4.4, Theorem 4.5, Corollary 4.6, Theorem 4.7)** unifies positive spectral bounds under a single spectral-mass integral test and scalar resolvent $F_\mu$, optimizes single spectral caps and combines finitely many cap coercivities into a sharp companion resolvent test ($\ell_{\mathrm{comb}}$), and derives sharp positive endpoints for two levels (with sharpened primal and Bott–Duffin load-response bounds), $k$ levels without closed $\mathbf R(A)$, and general left-continuous profiles on $L^2(\mu)$. Explicit rational witnesses in **Section 4.3**, including a rescaled companion with certified negative gap 2, strictly beat every individual spectral-cap cubic (and directly beat every admissible Herzog–Mach splitting) even for the full Moore–Penrose inverse norm, alongside a rational non-cap comparison matrix showing what Lemma 3.1 achieves via operator search.
-- **Sections 5–7 (Theorem 5.1, Proposition 6.1, Theorem 7.1)** establish a sharp dual negative-side threshold bound protecting the negative spectrum against large leading norms (illustrated on an analytical continuous-spectrum Galerkin family satisfying $\|\mathcal K_h^\dagger\| \le 5/2$ uniformly), prove perturbation stability for approximate spectral subspaces, and characterize the full-leading-operator benchmark $L$ (attained by $B_{\mathrm{ext}} = bWP$).
-- **Sections 8–9 (Proposition 8.1, Tables 2–4, Figure 1) and Appendix A** evaluate positive bounds (including 56-point sampled and combined caps peaking at $t=1$), negative diagnostics, and iterative LOBPCG costs on a two-dimensional singular $\mathrm{RT}_0$–$P_0$ mixed Darcy finite-element discretization, prove exact kernel dimensions, the stiff-inclusion obstruction $\nu_t = 0$ ($t < J$), and fixed-mesh inverse-contrast negative-edge decay on $N=12, 16$, relate full-operator enclosures to subspace-invariant Krylov convergence (Knyazev 1992), and establish weak dominance over Ruiz–Sartenaer–Tannier (strict whenever a maximizing index has $t > \|A^\dagger\|^{-1}$ and $c_p > 0$) with the sharp universal constant 4/5.
+- **Sections 5–7 (Theorem 5.1, Proposition 6.1, Theorem 7.1)** establish a sharp dual threshold endpoint and a separate norm-independent lower estimate (illustrated on an analytical continuous-spectrum Galerkin family satisfying $\|\mathcal K_h^\dagger\| \le 5/2$ uniformly), prove perturbation stability for approximate spectral subspaces, and characterize the full-leading-operator benchmark $L$ (attained by $B_{\mathrm{ext}} = bWP$).
+- **Sections 8–9 (Proposition 8.1, Tables 2–4, Figure 1) and Appendix A** evaluate positive bounds (including the best sampled cubic at $t=1$ and the combination of all 56 cap values at $J=10^4$), negative diagnostics, and iterative LOBPCG costs on a two-dimensional singular $\mathrm{RT}_0$–$P_0$ mixed Darcy finite-element discretization, prove exact kernel dimensions, the stiff-inclusion obstruction $\nu_t = 0$ ($t < J$), and fixed-mesh inverse-contrast negative-edge decay on $N=12, 16$, relate full-operator enclosures to subspace-invariant Krylov convergence (Knyazev 1992), and establish weak dominance over Ruiz–Sartenaer–Tannier (strict whenever a maximizing index has $t > \|A^\dagger\|^{-1}$ and $c_p > 0$) with the sharp universal constant 4/5.
 
 ## Repository Structure
 
 | Path | Purpose |
 | :--- | :--- |
 | [Manuscript](saddle_point_spectral_bounds.tex) and [PDF](saddle_point_spectral_bounds.pdf) | Complete 27-page AMS *Mathematics of Computation* (`mcom-l`) paper (9 sections, 14 numbered results, 1 figure, 4 tables, Appendix A) with integrated `amsplain`-style bibliography |
-| [Cover letter](letter_to_editor.tex) and [PDF](letter_to_editor.pdf) | Three-page MCOM submission letter with synchronized TikZ dependency/novelty map and self-contained clickable references |
+| [Cover letter](letter_to_editor.tex) and [PDF](letter_to_editor.pdf) | Three-page MCOM submission letter with a TikZ map of results and connections and self-contained clickable references |
 | [ams/mcom-l.cls](ams/mcom-l.cls) | Unmodified AMS *Mathematics of Computation* author class (`v2.02`, LPPL 1.3c) |
-| [fig_mixed_darcy.pdf](fig_mixed_darcy.pdf) | Pure-vector, WCAG ≥ 4.7:1 contrast, CVD-safe and grayscale-legible publication figure for Section 8 |
+| [fig_mixed_darcy.pdf](fig_mixed_darcy.pdf) | Vector Figure 1. The two scales of panel (a) separate the near-edge estimates from the smaller bounds. See Table 2 for the difference between the combined estimate and the benchmark. |
 | [fig_neg_threshold.pdf](fig_neg_threshold.pdf), [fig_rst_comparison.pdf](fig_rst_comparison.pdf) | Archived supplementary plots (generated by `run_experiments.py`) illustrating the dual negative plateau and the normalized Appendix A bounds across $z \in (0, 1)$ |
 | [run_experiments.py](run_experiments.py) | Reproducible driver for the two-dimensional $\mathrm{RT}_0$–$P_0$ mixed Darcy FEM (exact algebraic circulation basis, 56-point sampled & combined caps, negative side, LOBPCG diagnostics, Brent benchmark) and comparative plots (defaults to `--outdir ./generated_figures`; pass `--overwrite` to refresh checked-in figures) |
-| [verify_examples.py](verify_examples.py) and [test_spectral_bounds.py](test_spectral_bounds.py) | Exact rational verification and 22 regression tests (exact arithmetic, Section 4.3 Herzog–Mach & non-cap comparison witnesses, driver robustness, multi-thread Darcy nullities, $t=1$ cap peak & $J$-independence, single-atom cap separation, benchmark $L > b$, RST $z=0$ equality & $z=5/12$ sharpness, archive integrity) |
+| [verify_examples.py](verify_examples.py) and [test_spectral_bounds.py](test_spectral_bounds.py) | Exact arithmetic checks and 25 tests (16 exact, 9 numerical). The separate [manifest test](test_bundle_integrity.py) brings discovery to 26. Run the suite separately for each thread count. |
 | [validation/](validation/) | Two independent symbolic checks of polynomial identities and comparisons |
-| [lean_certificate/](lean_certificate/) | Pinned Lean 4 project (63 proof modules + import root, 851 kernel-checked theorems, 1103 named declarations), claim and citation ledgers, and replay records |
+| [lean_certificate/](lean_certificate/) | Pinned Lean 4 project (107 proof modules + import root, 1089 theorems and one lemma, 1385 named declarations), [scope and exceptions](lean_certificate/records/coverage/exceptions.csv), claim and citation ledgers, and replay records |
 | [SHA256SUMS.txt](SHA256SUMS.txt) | Hashes for the checked-in files in this paper directory |
 
 ## Reproducibility Details for Section 8 (Mixed Darcy FEM)
@@ -32,7 +32,7 @@ To keep the manuscript concise, complete discrete inputs, solver settings, and r
 
 **Discrete geometric inputs** ($\varepsilon = 0$, $J = 10^4$, $t = 0.99$, discrete $L^2(\Omega) \times L^2(\Omega)$ product norm, identical across `OPENBLAS_NUM_THREADS=1, 2, 4`):
 
-| $N$ | Dofs ($n_\sigma + n_p$) | $\dim S$ | $b$ | $\|A_h^\dagger\|^{-1}$ | $\kappa$ | $\kappa_{0.99}$ | $\widehat{r}_{\mathrm{cap}}$ | $\widehat{\ell}_{\mathrm{comb}}$ | $L$ | $\lambda_{\min}^+(\mathcal{K}_h)$ |
+| $N$ | Dofs ($n_\sigma + n_p$) | $\dim S$ | $b$ | $\Vert A_h^\dagger \Vert^{-1}$ | $\kappa$ | $\kappa_{0.99}$ | $\widehat{r}_{\mathrm{cap}}$ | $\widehat{\ell}_{\mathrm{comb}}$ | $L$ | $\lambda_{\min}^+(\mathcal{K}_h)$ |
 |---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | 8 | 176 (112 + 64) | 1 | 3.162 | 0.465 | 0.727 | 0.434 | 0.3623 | 0.3656 | 0.3656 | 0.3708 |
 | 12 | 408 (264 + 144) | 4 | 3.151 | 0.490 | 0.699 | 0.425 | 0.3528 | 0.3558 | 0.3559 | 0.3617 |
@@ -42,8 +42,8 @@ To keep the manuscript concise, complete discrete inputs, solver settings, and r
 
 **Sampled/combined spectral-cap grid and LOBPCG settings** ($N = 12$, $J = 10^4$, $\dim \mathbf{H}_0 = 260$, known low-subspace rank $k_{\mathrm{low}} = 20$):
 
-- **56-point cap grid:** `np.unique(np.concatenate([np.geomspace(mA, normA, 50), [mA, 0.5, 0.75, 0.99, 1.0, 1.5, 2.0, normA]]))`, evaluating $\alpha_u$ via symmetric eigensolves on $\mathbf{N}_0$ at each grid point and combining all 56 samples via Proposition 4.2 (`combined_cap_root`). On all three meshes, $t \mapsto r(t, \alpha_t)$ attains its peak at the background-resistance spectral floor $t = 1$, matching continuous optimization to within $10^{-9}$.
-- **LOBPCG configuration:** SciPy's [`scipy.sparse.linalg.lobpcg`](https://docs.scipy.org/doc/scipy/reference/generated/scipy.sparse.linalg.lobpcg.html) with diagonal preconditioner $\operatorname{diag}(\max(\operatorname{diag}(A_0), 0.1))^{-1}$, standard normal starting block of size $260 \times 20$ with `np.random.default_rng(2026)`, stopping tolerance $10^{-14}$, evaluated at fixed `maxiter` values $2, 4, \dots, 20, 24, 28, 32, 36$.
+- **Cap grid.** The normal and timed paths use the same darcy_cap_grid function. It starts with 50 geometric levels from the measured leading gap to the norm. Each of the six anchors $u$ in $(0.5,0.75,0.99,1,1.5,2)$ is added only if strictly inside the interval and farther than $10^{-7}u$ from every geometric level. At $J=1,1.5,2,10^4$ the three tested meshes used 53, 54, 55 and 56 levels, respectively. At $J=10^4$ the largest sampled cubic occurs at $t=1$. The combined estimate uses the full set of cap values. All driver results are floating-point observations.
+- **LOBPCG configuration:** SciPy's [`scipy.sparse.linalg.lobpcg`](https://docs.scipy.org/doc/scipy/reference/generated/scipy.sparse.linalg.lobpcg.html) with diagonal preconditioner $\mathrm{diag}(\max(\mathrm{diag}(A_0), 0.1))^{-1}$, standard normal starting block of size $260 \times 20$ with `np.random.default_rng(2026)`, stopping tolerance $10^{-14}$, evaluated at fixed `maxiter` values $2, 4, \dots, 20, 24, 28, 32, 36$. The rank comes from the dense reference spectrum. The implementation uses $e=1$ when the measured separation is nonpositive. This occurs at the first budget of 2. A zero certified angular input is displayed as zero on the one-cut curve. SciPy may return a best iterate before satisfying the requested tolerance.
 - **Reference post-reduction timings and thread sensitivity** (Windows / NumPy 2.4.6 / SciPy 1.17.1 / Matplotlib 3.11.0 Agg / `OPENBLAS_NUM_THREADS=2`, excluding shared dense setup of ~16 ms; iterative residuals vary mildly with BLAS thread count, recovering 96%–99% of $\ell_{0.99}$ across 1, 2, and 4 threads):
   - `maxiter=16` (400 column applications of $A_0$ including residual evaluation, ~27 ms): $e = 0.0773$, two-threshold estimate `0.2548` (above one-angle `0.2382`), one-cut estimate `0.0340` (above KSZ `0.0185`).
   - `maxiter=24` (560 applications, ~37 ms): $e = 0.0302$, two-threshold estimate `0.2983`, one-cut estimate `0.1221`.
@@ -52,10 +52,10 @@ To keep the manuscript concise, complete discrete inputs, solver settings, and r
 
 ## Reproduce the Checks
 
-From the repository root, run `cd 2026_Spectral_bounds_for_degenerate_saddle_point_operators`. Use Python 3.10 or newer. The exact example tests and archive-integrity test run with the standard library; numerical driver regression tests run automatically when NumPy and SciPy are installed. The symbolic checks, PDF citation audit, and tested numerical environment are documented in [requirements.txt](requirements.txt).
+Use the paper directory as the working directory. The full test suite imports NumPy, SciPy and Matplotlib unconditionally. Install the [tested stack](requirements.txt) before discovery. The standalone exact checks in verify_examples.py require only the Python standard library. Use Python 3.12 for the pinned environment.
 
 ```bash
-python3 -m unittest discover -v
+export PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r requirements.txt
@@ -67,6 +67,17 @@ To regenerate the numerical diagnostics and figures into a fresh directory witho
 ```bash
 OPENBLAS_NUM_THREADS=2 python3 run_experiments.py --outdir ./generated_figures
 ```
+
+To probe intermediate contrasts, run the command below separately with OPENBLAS_NUM_THREADS set to 1, 2 and 4. Repeat full discovery for each setting. The script raises an error on an unresolved positive-resistance mode instead of counting it as a common zero mode.
+
+~~~bash
+python3 - <<'PYEND'
+from run_experiments import analyze_darcy
+for mesh in (8, 12, 16):
+    for contrast in (1., 1.5, 2.):
+        print(mesh, contrast, analyze_darcy(mesh, 0., contrast)['r_comb'])
+PYEND
+~~~
 
 `make verify` also reconciles the coverage table with the recorded Lean declarations. A fresh kernel replay starts from the proof package and requires Elan, Python and Git:
 
@@ -101,4 +112,4 @@ The Makefile uses the release timestamp (`SOURCE_DATE_EPOCH=1796860800`) and run
 
 ## License and Acknowledgments
 
-The repository [MIT license](../LICENSE) covers the author's source code. The manuscript is copyright © 2026 Andrew V. Knyazev under the [repository's manuscript terms](../README.md#license). The bundled AMS class [mcom-l.cls](ams/mcom-l.cls) carries its original AMS LPPL 1.3c terms. The polynomial approximation code retains the upstream attribution and MIT notice in [RealPolynomialBridge.lean](lean_certificate/Saddle/RealPolynomialBridge.lean). The manuscript follows AMS *Mathematics of Computation* style, includes vector graphics, colorblind-aware styling, alt text, and clickable cross-references in the spirit of the AMS/EMS/LMS/SIAM *Author Guidelines for Preparing Accessible Mathematics Content*, and complies with the MCOM AI-tool disclosure policy in the Acknowledgments.
+The repository [MIT license](../LICENSE) covers the author's source code. The manuscript is copyright © 2026 Andrew V. Knyazev under the [repository's manuscript terms](../README.md#license). The bundled AMS class [mcom-l.cls](ams/mcom-l.cls) carries its original AMS LPPL 1.3c terms. The polynomial approximation code retains the upstream attribution and MIT notice in [RealPolynomialBridge.lean](lean_certificate/Saddle/RealPolynomialBridge.lean). The manuscript includes vector graphics, source-level alternative text and clickable cross-references. Its acknowledgments describe AI assistance.

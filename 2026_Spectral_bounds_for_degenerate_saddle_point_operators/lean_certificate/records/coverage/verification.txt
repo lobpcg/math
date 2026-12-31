@@ -1,10 +1,11 @@
-Final coverage reconciliation
+Coverage reconciliation for version 6.1
 
-Manuscript TeX SHA-256  af8f54e9b1cd33358fe9e0c2a0cb23dd4a911c7c81766b8556cd74d02670b996
-Manuscript PDF SHA-256  445c76ff7a58d8e80aff6a34793b22cc33ae8df4f988a48005243504570a04cf
+Manuscript TeX SHA-256  6b9e918b78bd340d745026f8aa7315110fbfc34099de2b6af487cb0011334eab
+Manuscript PDF SHA-256  71a635303434fe2164f775f0546239501e38d95a6f2fdf90e38b5a46c5db6013
 
-120 claim groups (109 proved, 4 external, 2 interpretation, 5 removed).
-All 14 numbered statements matched their formal evidence.
-All 578 nonblank body lines matched the final TeX, linked pages, and current group statuses.
-The unresolved mathematical-exception table contains no rows.
-A clean Lean 4.36.0 compiler and leanchecker kernel replay resolved all 587 distinct names linked to current and archived groups in 62 modules. Their transitive axioms were confined to propext, Classical.choice, and Quot.sound. The release-wide clean build and kernel replays have their own records.
+All 14 numbered statements have supporting declarations at the recorded scope.
+120 groups include 109 supported mathematical groups, 4 external, 2 interpretive and 5 removed.
+The exceptions table contains the header only. The eight completed groups have individual links in completed-links.csv.
+The source index covers 578 nonblank lines with 321 linked lines. Structural and navigation lines are retained.
+The index uses 735 distinct names in 99 modules. The current declaration inventory includes 1385 names.
+The integrity checker verifies the reviewed associations, digests and source locations. It cannot independently decide semantic equivalence.

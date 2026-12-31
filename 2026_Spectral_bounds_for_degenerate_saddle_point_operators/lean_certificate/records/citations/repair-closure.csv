@@ -1,4 +1,4 @@
-id,prior_review_or_patch,question_reviewed,revised_TeX_lines,disposition,evidence_or_boundary
+id,prior_review_or_patch,question_reviewed,historical_revised_TeX_lines,disposition,evidence_or_boundary
 R01,applications 1; N03; 01,Certified lower inputs can be negative or both zero,408,closed in TeX,The inputs are clipped and ordered before squaring; the no-mass branch returns zero. The original five-dimensional counterexample no longer enters the root fallback.
 R02,applications 2; 02,Necessity of a uniform constraint gap overstated,411,closed in TeX,The text uses its extremal witness to bound the certificate by c_t and by b. Therefore a uniformly positive certificate requires both b and c_t bounded below. This is not asserted for arbitrary actual positive edges.
 R03,math 1; applications 4; N01; 03,Angular gap and projection identity with an empty unit sphere,"41, 61",closed in TeX,The initial definition and the subsequent adjoint identity require a nonzero reduced constraint kernel.

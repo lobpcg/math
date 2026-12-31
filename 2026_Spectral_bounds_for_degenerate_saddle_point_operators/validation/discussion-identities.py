@@ -18,8 +18,8 @@ assert q.subs({z:R(1,2),s:R(55061614,10**8)})>0>q.subs({z:R(1,2),s:R(55061615,10
 assert (R(1,2)-R(1,4))/(R(5,12)*(1-R(1,4)))==R(4,5)
 assert simplify(q.subs(z,R(5,12))-(s+R(3,4))*(s-R(1,2))*(s-R(3,2)))==0
 assert factor(det(s*eye(5)-Q))==(s-3)*(s-1)*(s+3)*(s**2-2*s-9)
-print("saddle §7.1:",factor(det(s*eye(5)-one)))
-print("normalized §8.3 cubic:",q," factor at 5/12:",factor(q.subs(z,R(5,12))))
-print("§9 zero/negative inputs witness polynomial:",factor(det(s*eye(5)-Q)))
-print("§9 vanishing inf-sup witness polynomial:",factor(det(s*eye(3)-saddle(diag(1,2),Matrix([[0,d]])))))
+print("saddle §4.3:",factor(det(s*eye(5)-one)))
+print("normalized Appendix A cubic:",q," factor at 5/12:",factor(q.subs(z,R(5,12))))
+print("Auxiliary zero/negative inputs witness polynomial:",factor(det(s*eye(5)-Q)))
+print("Auxiliary vanishing inf-sup witness polynomial:",factor(det(s*eye(3)-saddle(diag(1,2),Matrix([[0,d]])))))
 print("Exact rational inclusions verified.")

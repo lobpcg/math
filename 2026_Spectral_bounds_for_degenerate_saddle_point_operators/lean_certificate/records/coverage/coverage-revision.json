@@ -1,13 +1,12 @@
 {
-  "tex_sha256": "af8f54e9b1cd33358fe9e0c2a0cb23dd4a911c7c81766b8556cd74d02670b996",
-  "pdf_sha256": "445c76ff7a58d8e80aff6a34793b22cc33ae8df4f988a48005243504570a04cf",
-  "synctex_sha256": "42c2b7b4026cd1888b8ca294c3036a1482b06616a82104b5173d023eaed31c7d",
+  "tex_sha256": "6b9e918b78bd340d745026f8aa7315110fbfc34099de2b6af487cb0011334eab",
+  "pdf_sha256": "71a635303434fe2164f775f0546239501e38d95a6f2fdf90e38b5a46c5db6013",
+  "synctex_sha256": "29cdf3ad8d41186bae36339ac6bc6dfe6e5f9350a28887393968b112553ca65a",
   "body_bounds_inclusive": [
     62,
     723
   ],
   "nonblank_body_lines": 578,
-  "same_text_as_review": 0,
   "reviewed_legacy_groups": 101,
   "repair_supplements": 9,
   "simax_rewrite_supplements": 5,
@@ -49,16 +48,36 @@
     "added_in_mcom_review_closure_combined_caps_and_darcy_decay": 2
   },
   "current_status_counts": {
-    "EXTERNAL": 4,
-    "INTERPRETATION": 2,
     "PROVED": 109,
-    "REMOVED": 5
+    "EXTERNAL": 4,
+    "REMOVED": 5,
+    "INTERPRETATION": 2
   },
   "numbered_result_counts": {
     "PROVED": 14
   },
-  "scoped_declarations_used": 587,
-  "source_modules_used": 62,
+  "scoped_declarations_used": 735,
+  "source_modules_used": 99,
   "numbered_results": 14,
-  "unlinked_structural_or_navigation_lines": 267
+  "unlinked_structural_or_navigation_lines": 257,
+  "numbered_PDF_destinations": {
+    "theorem.2.1": 4,
+    "theorem.3.1": 6,
+    "theorem.3.2": 7,
+    "theorem.4.1": 10,
+    "theorem.4.2": 11,
+    "theorem.4.3": 12,
+    "theorem.4.4": 13,
+    "theorem.4.5": 15,
+    "theorem.4.6": 16,
+    "theorem.4.7": 16,
+    "theorem.5.1": 17,
+    "theorem.6.1": 19,
+    "theorem.7.1": 19,
+    "theorem.8.1": 21
+  },
+  "declaration_inventory_sha256": "dfabbfbf5e56f28f83cd19f0dfc5d9e926b1ca3b7869bb805153ce783a780c80",
+  "reviewed_mapping_sha256": "0632bf18f58e99627a12f05f5bd47810a4ae547e6abb74bdc86237d0fb360711",
+  "previous_tex_sha256": "51ee7f6b49ba14d371f825009e2084e47f8ab7ff10631c4f33b1b7abcbf4699a",
+  "changed_body_lines": ""
 }

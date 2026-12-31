@@ -1,4 +1,4 @@
-"""Exact arithmetic checks for the finite examples in Sections 4, 7, and 8."""
+"""Exact arithmetic checks for the finite examples in Section 4 and Appendix A."""
 from fractions import Fraction as F
 from itertools import permutations
 from math import prod
@@ -77,7 +77,7 @@ def discussion_comparisons():
     envelope = ((1 - cosine_squared) / (1 + new_bound * (m - new_bound))
                 + cosine_squared / (1 + new_bound * (t - new_bound)))
     assert envelope < 1
-    print("Section 8 load sensitivities and normalized spectral comparison verified.")
+    print("Section 4 load sensitivities and Appendix A normalized comparison verified.")
 
 
 def sharp_normalized_coefficient():

@@ -11,7 +11,7 @@ replace the checked-in figures in the paper root):
                              computed bounds, Section 8, Figure 1)
   - fig_rst_comparison.pdf : Normalized RST/KSZ/HM comparison with sharp 4/5
                              tangency at (5/12, 1/2) (Appendix A, archived plot)
-  - Prints exact quantitative tables (including combined spectral caps,
+  - Prints floating-point diagnostics (including combined spectral caps,
     negative-side Darcy diagnostics, and matrix-vector / timing comparisons)
     matching Sections 4 and 8.
 """
@@ -51,7 +51,7 @@ def cubic_root(t: float, c: float, b: float) -> float:
 
     if p(hi) >= 0.0:
         return hi
-    return float(brentq(p, 0.0, hi, xtol=1e-14, rtol=1e-14))
+    return float(brentq(p, 0.0, hi, xtol=math.ulp(0.0), rtol=1e-14))
 
 
 def gs_cubic_root(norm_a: float, alpha: float, b: float) -> float:
@@ -65,7 +65,7 @@ def gs_cubic_root(norm_a: float, alpha: float, b: float) -> float:
     hi = min(alpha, b)
     if g(hi) >= 0.0:
         return hi
-    return float(brentq(g, 0.0, hi, xtol=1e-14, rtol=1e-14))
+    return float(brentq(g, 0.0, hi, xtol=math.ulp(0.0), rtol=1e-14))
 
 
 def hm_quartic_root(t: float, c: float, b: float) -> float:
@@ -77,7 +77,7 @@ def hm_quartic_root(t: float, c: float, b: float) -> float:
         return t * t * s * s + 2.0 * s**3 * (c - s) + (s * s - b * b) * (c - s) ** 2
 
     hi = min(c, b)
-    return float(brentq(q, 0.0, hi, xtol=1e-14, rtol=1e-14))
+    return float(brentq(q, 0.0, hi, xtol=math.ulp(0.0), rtol=1e-14))
 
 
 def multi_threshold_root(ts: list[float], kappas: list[float], b: float) -> float:
@@ -114,7 +114,7 @@ def multi_threshold_root(ts: list[float], kappas: list[float], b: float) -> floa
         )
 
     if ws[0] == 0.0:
-        return b if g(b) <= 0.0 else float(brentq(g, 0.0, b, xtol=1e-14, rtol=1e-14))
+        return b if g(b) <= 0.0 else float(brentq(g, 0.0, b, xtol=math.ulp(0.0), rtol=1e-14))
 
     hi = b * (1.0 - 1e-14)
     for _ in range(80):
@@ -126,7 +126,7 @@ def multi_threshold_root(ts: list[float], kappas: list[float], b: float) -> floa
         hi = nxt
     else:
         return hi
-    return float(brentq(g, 0.0, hi, xtol=1e-14, rtol=1e-14))
+    return float(brentq(g, 0.0, hi, xtol=math.ulp(0.0), rtol=1e-14))
 
 
 def combined_cap_root(ts: list[float] | np.ndarray, alphas: list[float] | np.ndarray, b: float) -> float:
@@ -232,7 +232,7 @@ def benchmark_L(A_red: np.ndarray, P_red: np.ndarray, b: float) -> float:
 
 
 def projection_infimum(subspace_basis: np.ndarray, target_basis: np.ndarray) -> float:
-    """Exact inf_{||x||=1, x in span(target)} ||P_subspace x|| with dimension guard."""
+    """Computed inf_{||x||=1, x in span(target)} ||P_subspace x|| with dimension guard."""
     if subspace_basis.shape[1] < target_basis.shape[1] or target_basis.shape[1] == 0:
         return 0.0
     sv = la.svdvals(subspace_basis.T @ target_basis)
@@ -330,7 +330,7 @@ def build_inclusion_darcy(N: int, eps: float, J: float, return_factors: bool = F
 
 
 def build_darcy_circulation_basis(N: int, Msqrt: np.ndarray) -> np.ndarray:
-    """Exact orthonormal basis of S = N(A_h) cap N(B_h) for eps = 0 on Omega_0 = [1/4, 1/2]^2.
+    """Orthonormalized circulation basis of S = N(A_h) cap N(B_h) for eps = 0 on Omega_0 = [1/4, 1/2]^2.
 
     Every interior vertex of the k x k zero-resistance subgrid (k = N/4) carries one
     divergence-free 4-edge circulation loop, giving (k - 1)^2 linearly independent loops.
@@ -354,6 +354,16 @@ def build_darcy_circulation_basis(N: int, Msqrt: np.ndarray) -> np.ndarray:
     S_raw = np.column_stack(cols)
     Q_S, _ = la.qr(S_raw, mode="economic")
     return Q_S
+
+
+def darcy_cap_grid(mA: float, normA: float) -> np.ndarray:
+    """Keep the geometric grid and omit anchors numerically coincident with its levels."""
+    levels = np.unique(np.geomspace(mA, normA, 50))
+    anchors = [
+        t for t in (0.5, 0.75, 0.99, 1.0, 1.5, 2.0)
+        if mA < t < normA and np.min(np.abs(levels - t)) > 1e-7 * t
+    ]
+    return np.sort(np.concatenate((levels, anchors)))
 
 
 def analyze_darcy(N: int, eps: float, J: float, t_cut: float = 0.99, t_neg: float = 1.05) -> dict:
@@ -387,14 +397,11 @@ def analyze_darcy(N: int, eps: float, J: float, t_cut: float = 0.99, t_neg: floa
         if alpha <= 1e-8 * max(1.0, normA_est) and alpha <= 1e-6:
             raise RuntimeError(f"Unresolved coercivity separation on N_0: alpha={alpha}")
     else:
-        AN = VN.T @ A @ VN
-        eAN, WAN = la.eigh(AN)
-        tol_AN = 1e-10 * max(1.0, float(eAN[-1]))
-        keep = eAN > tol_AN
-        dim_S = int(np.sum(~keep))
-        S_bas = VN @ WAN[:, ~keep]
-        VN0 = VN @ WAN[:, keep]
-        alpha = float(eAN[keep][0])
+        alpha = float(la.eigvalsh(VN.T @ A @ VN)[0])
+        if alpha <= 1e-10 * max(1.0, normA_est):
+            raise RuntimeError(f"Unresolved positive-resistance modes on N: alpha={alpha}")
+        dim_S = 0
+        VN0 = VN
 
     # Reduce onto H0 = S^perp
     if dim_S > 0:
@@ -459,13 +466,7 @@ def analyze_darcy(N: int, eps: float, J: float, t_cut: float = 0.99, t_neg: floa
     r_bg_kl = min(mA * delta, b * math.sqrt(delta))
 
     # Sampled spectral caps r_cap, combined-cap bound r_comb, and best Herzog-Mach over caps
-    t_grid = np.unique(
-        np.concatenate([
-            np.geomspace(mA, max(normA, mA * 1.01), 50),
-            [mA, 0.5, 0.75, 0.99, 1.0, 1.5, 2.0, normA],
-        ])
-    )
-    t_grid = t_grid[(t_grid >= mA - 1e-12) & (t_grid <= normA + 1e-12)]
+    t_grid = darcy_cap_grid(mA, normA)
     r_cap = 0.0
     r_hm = 0.0
     alpha_grid = []
@@ -491,7 +492,7 @@ def analyze_darcy(N: int, eps: float, J: float, t_cut: float = 0.99, t_neg: floa
         J=J, eps=eps, b=b, mA=mA, normA=normA, alpha=alpha,
         kappa=kappa, kappa_t=kappa_t, t_neg=t_neg_eff, nu_t=nu_t,
         r_gs=r_gs, r_ksz=r_ksz, r_bg_kl=r_bg_kl, r_one=r_one,
-        r_hm=r_hm, r_cap=r_cap, r_comb=r_comb, ell2=ell2, L=L_val,
+        r_hm=r_hm, r_cap=r_cap, r_comb=r_comb, n_cap_grid=len(t_grid), ell2=ell2, L=L_val,
         lam_pos=lam_pos, lam_neg=lam_neg,
         d_minus=d_minus, d_dual=d_dual,
         true_pinv=true_pinv, cert_pinv=cert_pinv,
@@ -551,7 +552,7 @@ def run_lobpcg_certification(data: dict, t_cut: float = 0.99, max_iters: list[in
         records.append(dict(
             it=it, matvecs=mv_count[0], time_ms=elapsed_ms,
             warnings=len(caught),
-            res=res_norm, e_dk=e_dk, q=q_val, kt_cert=kt_cert,
+            res=res_norm, gap=gap, e_dk=e_dk, q=q_val, kt_cert=kt_cert,
             ell1_cert=ell1_cert, ell2_cert=ell2_cert,
         ))
     return records
@@ -568,13 +569,7 @@ def measure_cost_comparison(data: dict, t_cut: float = 0.99) -> dict:
     t0 = time.perf_counter()
     lamA0, VA0 = la.eigh(A0)
     lamA0 = np.maximum(lamA0, 0.0)
-    t_grid = np.unique(
-        np.concatenate([
-            np.geomspace(mA, max(normA, mA * 1.01), 50),
-            [mA, 0.5, 0.75, 0.99, 1.0, 1.5, 2.0, normA],
-        ])
-    )
-    t_grid = t_grid[(t_grid >= mA - 1e-12) & (t_grid <= normA + 1e-12)]
+    t_grid = darcy_cap_grid(mA, normA)
     r_cap = 0.0
     alpha_grid = []
     X_proj = VA0.T @ VN0_H0
@@ -661,24 +656,38 @@ C_WNE = "#882255"  #  8.7:1
 
 def make_figure_darcy(sweep: list[dict], lobpcg_rec: list[dict], base_1e4: dict, outdir: pathlib.Path) -> pathlib.Path:
     configure_matplotlib(single_panel=False)
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(6.35, 3.85), constrained_layout=True)
+    fig = plt.figure(figsize=(6.35, 3.85), constrained_layout=True)
+    layout = fig.add_gridspec(2, 2, height_ratios=[0.85, 1.4])
+    ax1 = fig.add_subplot(layout[1, 0])
+    near = fig.add_subplot(layout[0, 0], sharex=ax1)
+    ax2 = fig.add_subplot(layout[:, 1])
 
+    # Use a separate vertical scale for the four near-edge curves.
     Js = [r["J"] for r in sweep]
-    ax1.loglog(Js, [r["lam_pos"] for r in sweep], color=C_BLK, ls="-", lw=2.0, marker="o", ms=4.6, label=r"$\lambda_{\min}^{+}(\mathcal{K}_h)$")
-    ax1.loglog(Js, [r["L"] for r in sweep], color=C_TEL, ls="--", lw=1.8, marker="s", mfc="white", mew=1.3, ms=4.6, label=r"Benchmark $L$")
-    ax1.loglog(Js, [r["r_cap"] for r in sweep], color=C_GRN, ls="-.", lw=1.8, marker="^", ms=4.8, label=r"Sampled $\widehat{r}_{\mathrm{cap}}$")
-    ax1.loglog(Js, [r["ell2"] for r in sweep], color=C_BLU, ls=(0, (6, 2)), lw=1.9, marker="D", mfc="white", mew=1.3, ms=4.4, label=r"Two-thresh. $\ell_{t}$")
-    ax1.loglog(Js, [r["r_one"] for r in sweep], color=C_AMB, ls=":", lw=2.0, marker="v", ms=4.8, label=r"One-angle $r$")
-    ax1.loglog(Js, [r["r_ksz"] for r in sweep], color=C_VER, ls="--", lw=1.8, marker="x", mew=1.5, ms=5.2, label=r"KSZ $r(\|A\|,\alpha)$")
-    ax1.loglog(Js, [r["r_gs"] for r in sweep], color=C_WNE, ls=(0, (3, 1, 1, 1, 1, 1)), lw=1.8, marker="*", ms=6.0, label="Gould\u2013Simoncini")
+    near.semilogx(Js, [r["lam_pos"] for r in sweep], color=C_BLK, ls="-", lw=1.5, marker="o", ms=4.0, label=r"$\lambda_{\min}^{+}(\mathcal{K}_h)$")
+    near.semilogx(Js, [r["L"] for r in sweep], color=C_TEL, ls="--", lw=1.3, marker="s", mfc="white", mew=1.2, ms=4.6, markevery=(0, 2), label=r"Benchmark $L$")
+    near.semilogx(Js, [r["r_comb"] for r in sweep], color=C_WNE, ls=":", lw=1.2, marker="+", mew=1.5, ms=6.0, markevery=(1, 2), label=r"Combined $\widehat{\ell}_{\mathrm{comb}}$")
+    near.semilogx(Js, [r["r_cap"] for r in sweep], color=C_GRN, ls="-.", lw=1.5, marker="^", ms=4.0, label=r"Sampled $\widehat{r}_{\mathrm{cap}}$")
+    near.set_title(r"(a) 2D $\mathrm{RT}_0$–$P_0$ Darcy ($N{=}12$, $\varepsilon{=}0$)")
+    near.set_ylim(0.351, 0.363)
+    near.set_yticks([0.352, 0.356, 0.360])
+    near.tick_params(labelbottom=False)
+    near.set_ylabel("Near edge")
+    near.grid(True, which="major", ls=":", lw=0.7, color="#6B7280", alpha=0.55)
+
+    ax1.semilogx(Js, [r["ell2"] for r in sweep], color=C_BLU, ls=(0, (6, 2)), lw=1.7, marker="D", mfc="white", mew=1.3, ms=4.4, label=r"Two-thresh. $\ell_{t}$")
+    ax1.semilogx(Js, [r["r_one"] for r in sweep], color=C_AMB, ls=":", lw=2.0, marker="v", ms=4.8, label=r"One-angle $r$")
+    ax1.semilogx(Js, [r["r_ksz"] for r in sweep], color=C_VER, ls="--", lw=1.8, marker="x", mew=1.5, ms=5.2, label=r"KSZ $r(\|A\|,\alpha)$")
+    ax1.semilogx(Js, [r["r_gs"] for r in sweep], color=C_WNE, ls=(0, (3, 1, 1, 1, 1, 1)), lw=1.6, marker="*", ms=5.0, label="Gould–Simoncini")
 
     ax1.set_xlabel(r"Stiff inclusion contrast $J$")
-    ax1.set_ylabel("Positive spectral bound")
-    ax1.set_title("(a) 2D $\\mathrm{RT}_0$\u2013$P_0$ Darcy ($N{=}12$, $\\varepsilon{=}0$)")
-    ax1.set_ylim(2e-4, 0.7)
-    ax1.set_xlim(0.8, 1.5e6)
+    ax1.set_ylabel("Positive bound")
+    ax1.set_ylim(-0.025, 0.40)
+    ax1.set_xticks([1., 1e2, 1e4, 1e6])
+    ax1.set_xlim(0.55, 1.85e6)
     ax1.grid(True, which="major", ls=":", lw=0.7, color="#6B7280", alpha=0.55)
-    ax1.legend(loc="upper center", bbox_to_anchor=(0.48, -0.24), frameon=False, ncol=2,
+    handles = near.get_lines() + ax1.get_lines()
+    ax1.legend(handles, [h.get_label() for h in handles], loc="upper center", bbox_to_anchor=(0.48, -0.40), frameon=False, ncol=2,
                columnspacing=0.65, handlelength=1.9, handletextpad=0.45, labelspacing=0.30)
 
     # Panel (b): LOBPCG inexact-subspace computed estimates (portable mathtext, no \underline)
@@ -721,9 +730,11 @@ def make_figure_neg_threshold(outdir: pathlib.Path) -> pathlib.Path:
     ]
     mk = slice(0, None, 4)
     for nu, col, ls, mrk, lbl in nus:
-        vals = [neg_threshold_root(t_neg, float(M), nu, b_neg) for M in Ms]
+        # At M = t the full low projection requires nu = 1 (Theorem 5.1).
+        norms = Ms if nu == 1.0 else Ms[1:]
+        vals = [neg_threshold_root(t_neg, float(M), nu, b_neg) for M in norms]
         mfc = "white" if mrk in ("s", "D") else col
-        ax.loglog(Ms, vals, color=col, ls=ls, lw=1.9, marker=mrk, mfc=mfc, mew=1.4, markevery=mk, ms=5.0, label=lbl)
+        ax.loglog(norms, vals, color=col, ls=ls, lw=1.9, marker=mrk, mfc=mfc, mew=1.4, markevery=mk, ms=5.0, label=lbl)
 
     ax.set_xlabel(r"Leading operator norm $\|A\|$")
     ax.set_ylabel(r"Negative spectral gap $d_-(1,\nu_1)$")
@@ -826,7 +837,7 @@ def main(argv: list[str] | None = None) -> None:
         print(
             f"  N={N:2d} ({d['n_u']:3d}+{d['n_p']:3d}) dimS={d['dim_S']:2d} dimKerK={d['dim_kerK']:2d} | "
             f"b={d['b']:.4f} m={d['mA']:.4f} kap={d['kappa']:.4f} kap_t={d['kappa_t']:.4f} | "
-            f"GS={d['r_gs']:.5f} KSZ={d['r_ksz']:.4f} BG/KL={d['r_bg_kl']:.4f} 1ang={d['r_one']:.4f} "
+            f"GS={d['r_gs']:.5g} KSZ={d['r_ksz']:.4f} BG/KL={d['r_bg_kl']:.4f} 1ang={d['r_one']:.4f} "
             f"HM={d['r_hm']:.4f} cap={d['r_cap']:.6f} comb={d['r_comb']:.6f} ell2={d['ell2']:.6f} "
             f"L={d['L']:.6f} TRUE+={d['lam_pos']:.6f}"
         )
@@ -841,7 +852,7 @@ def main(argv: list[str] | None = None) -> None:
             base_1e4 = d
         sweep.append({k: v for k, v in d.items() if not isinstance(v, np.ndarray)})
         print(
-            f"  J={J:<7g} | GS={d['r_gs']:.5f} KSZ={d['r_ksz']:.4f} 1ang={d['r_one']:.4f} "
+            f"  J={J:<7g} caps={d['n_cap_grid']} | GS={d['r_gs']:.5g} KSZ={d['r_ksz']:.4f} 1ang={d['r_one']:.4f} "
             f"cap={d['r_cap']:.4f} comb={d['r_comb']:.4f} ell2={d['ell2']:.4f} L={d['L']:.4f} TRUE+={d['lam_pos']:.4f}"
         )
 
@@ -859,7 +870,7 @@ def main(argv: list[str] | None = None) -> None:
     for r in lobpcg_rec:
         print(
             f"  maxiter={r['it']:2d} mv={r['matvecs']:4d} ms={r['time_ms']:5.1f} warn={r['warnings']} res={r['res']:.2e} "
-            f"e_DK={r['e_dk']:.4f} q={r['q']:.4f} a_t={r['kt_cert']:.4f} "
+            f"gap={r['gap']:.5g} e={r['e_dk']:.4f}{' (fallback)' if r['gap'] <= 0.0 else ''} q={r['q']:.4f} a_t={r['kt_cert']:.4f} "
             f"ell1={r['ell1_cert']:.4f} ell2={r['ell2_cert']:.4f}"
         )
 

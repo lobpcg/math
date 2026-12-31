@@ -1,11 +1,12 @@
 {
-  "tex_sha256": "af8f54e9b1cd33358fe9e0c2a0cb23dd4a911c7c81766b8556cd74d02670b996",
-  "pdf_sha256": "445c76ff7a58d8e80aff6a34793b22cc33ae8df4f988a48005243504570a04cf",
+  "tex_sha256": "6b9e918b78bd340d745026f8aa7315110fbfc34099de2b6af487cb0011334eab",
+  "pdf_sha256": "71a635303434fe2164f775f0546239501e38d95a6f2fdf90e38b5a46c5db6013",
   "individual_source_uses": 95,
   "citation_commands": 85,
   "bibliography_entries": 13,
   "status_counts": {
-    "verified": 80,
-    "verified-edition": 15
-  }
+    "verified": 81,
+    "verified-edition": 14
+  },
+  "ledger_sha256": "fbaf286f5ea2d86bd8501c05d0849c425d8422184be526e9ac503ad5e6332354"
 }
