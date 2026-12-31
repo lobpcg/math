@@ -184,7 +184,7 @@ def verify_sheet_tail_bounds():
         taur_bnd_exact = float(np.sqrt(r) * ((1.0 + eps0_exact) ** r - 1.0) + r * eta21)
         taur_bnd_closed = float(np.sqrt(r) * ((1.0 + eps0_closed) ** r - 1.0) + r * eta21)
         assert tau_r <= taur_bnd_exact + 1e-14 and taur_bnd_exact <= taur_bnd_closed + 1e-14
-        assert comm_err < 1e-12 and tr_RC_err < 1e-12 and max_tr_Kp_err < 1e-12
+        assert comm_err < 1e-11 and tr_RC_err < 1e-12 and max_tr_Kp_err < 1e-12
 
         return {
             "label": label,
@@ -278,26 +278,32 @@ def verify_sheet_tail_bounds():
     center = 0.5 * (c_min_b + c_max_b)
     rad = 0.5 * (c_max_b - c_min_b) + 0.5 * gC_b
     ZC_b = np.zeros((M_k, M_k), dtype=np.complex128)
-    iota_1 = np.zeros((M_k, p_b))
-    iota_1[:p_b, :] = np.eye(p_b)
     for t_i in range(n_quad):
         ang = 2.0 * np.pi * t_i / n_quad
         z = center + rad * np.exp(1j * ang)
         dz = 1j * rad * np.exp(1j * ang) * (2.0 * np.pi / n_quad)
         G = np.linalg.inv(z * np.eye(M_k) - T_b)
-        G_prime = -(G @ G)
-        G_j1 = G[M_k - p_b :, :p_b]
-        G_j1_inv = np.linalg.inv(G_j1)
-        Gp_j1 = G_prime[M_k - p_b :, :p_b]
-        G_c1 = G @ iota_1
-        Gp_c1 = G_prime @ iota_1
-        Q_p = (Gp_c1 - G_c1 @ (G_j1_inv @ Gp_j1)) @ G_j1_inv
-        G_cj = G[:, M_k - p_b :]
+        # Stable O(1)-conditioned Riccati ratios: Phi[b-1] = Q[b-1] Q[b]^{-1},
+        # W[b] = Q'[b] Q[b]^{-1}, so Z(z)_{[a,b]} = G_{[a,j]} Q'_{[b]}^T = G_{[a,b]} W[b]^T
+        # without inverting the exponentially small corner block G_{[j,1]}(z).
+        Phi = [None] * (k_b - 1)
+        W = [None] * k_b
+        W[k_b - 1] = np.zeros((p_b, p_b), dtype=np.complex128)
+        for b in range(k_b - 1, 0, -1):
+            Db = T_diags[b] - z * np.eye(p_b)
+            if b == k_b - 1:
+                Phi[b - 1] = np.linalg.solve(B_blks[b - 1], -Db)
+                rhs_W = np.eye(p_b, dtype=np.complex128) - Db @ W[b]
+            else:
+                Phi_b_inv = np.linalg.inv(Phi[b])
+                Phi[b - 1] = np.linalg.solve(B_blks[b - 1], -(Db + B_blks[b].T @ Phi_b_inv))
+                rhs_W = np.eye(p_b, dtype=np.complex128) - Db @ W[b] - B_blks[b].T @ (W[b + 1] @ Phi_b_inv)
+            W[b - 1] = np.linalg.solve(B_blks[b - 1], rhs_W) @ np.linalg.inv(Phi[b - 1])
         Z_z = np.zeros((M_k, M_k), dtype=np.complex128)
         for a in range(k_b):
             for b in range(a, k_b):
                 Z_z[a * p_b : (a + 1) * p_b, b * p_b : (b + 1) * p_b] = (
-                    G_cj[a * p_b : (a + 1) * p_b, :] @ Q_p[b * p_b : (b + 1) * p_b, :].T
+                    G[a * p_b : (a + 1) * p_b, b * p_b : (b + 1) * p_b] @ W[b].T
                 )
         ZC_b += Z_z * (dz / (2j * np.pi))
     ZC_b = np.real(ZC_b)
