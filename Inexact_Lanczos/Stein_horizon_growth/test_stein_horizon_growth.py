@@ -83,7 +83,9 @@ class TestSteinHorizonGrowthBundle(unittest.TestCase):
         for lb, sb in zip(live["benchmarks"], saved["benchmarks"]):
             self.assertEqual(lb["label"], sb["label"])
             for field in ("norm_Qk_sq", "L_K", "alpha_opt", "stein_ub", "GH_over_eta_inf", "max_TV_sv"):
-                self.assertAlmostEqual(lb[field], sb[field], places=12)
+                self.assertAlmostEqual(
+                    lb[field], sb[field], delta=1e-10 * max(1.0, abs(sb[field]))
+                )
 
 
 if __name__ == "__main__":

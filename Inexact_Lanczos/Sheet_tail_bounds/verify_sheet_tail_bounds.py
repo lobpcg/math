@@ -223,39 +223,18 @@ def verify_sheet_tail_bounds():
         )
 
     # Constant-block dual witness check (p=2, k=22, s=12 < N=20, lambda=50, m_i=2, r=6, q=3)
-    H4 = np.array([[1, 1, 1, 1], [1, -1, 1, -1], [1, 1, -1, -1], [1, -1, -1, 1]], dtype=np.float64) / 2.0
-    U20 = np.kron(np.eye(5), H4)
-    eigs_rep = np.array(
-        [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 7, 7, 10, 10, 50, 50, 15, 20, 35, 100],
-        dtype=np.float64,
-    )
-    A_rep64 = U20 @ np.diag(eigs_rep) @ U20.T
-    A_rep32 = A_rep64.astype(np.float32)
-    rng = np.random.default_rng(20261124)
-    V_cur, _ = np.linalg.qr(rng.standard_normal((20, 2)).astype(np.float32))
-    V_cur = V_cur.astype(np.float32)
-    Vs = [V_cur.astype(np.float64)]
-    T_diags, B_blks = [], []
-    V_prev = np.zeros_like(V_cur)
-    B_prev = np.zeros((2, 2), dtype=np.float32)
-    k_b, p_b = 22, 2
-    for step in range(k_b):
-        W = (A_rep32 @ V_cur).astype(np.float32)
-        if step > 0:
-            W = (W - V_prev @ B_prev.T).astype(np.float32)
-        Aj = (V_cur.T @ W).astype(np.float32)
-        Aj = (np.float32(0.5) * (Aj + Aj.T)).astype(np.float32)
-        W = (W - V_cur @ Aj).astype(np.float32)
-        W = (W - V_cur @ (V_cur.T @ W).astype(np.float32)).astype(np.float32)
-        Vn, Bn = np.linalg.qr(W)
-        signs = np.sign(np.diag(Bn))
-        signs[signs == 0] = 1.0
-        Vn = (Vn * signs[None, :]).astype(np.float32)
-        Bn = (signs[:, None] * Bn).astype(np.float32)
-        T_diags.append(Aj.astype(np.float64))
-        B_blks.append(Bn.astype(np.float64))
-        Vs.append(Vn.astype(np.float64))
-        V_prev, V_cur, B_prev = V_cur, Vn, Bn
+    # Load preserved binary32 block-Lanczos trajectory for cross-BLAS reproducibility.
+    block_npz = DATA_DIR / "block_p2_k22_recorded_run.npz"
+    if not block_npz.is_file():
+        raise FileNotFoundError(f"Required block trajectory data file missing: {block_npz}")
+    with np.load(block_npz) as bd:
+        Vs_arr = bd["Vs"].astype(np.float64)
+        T_diags_arr = bd["T_diags"].astype(np.float64)
+        B_blks_arr = bd["B_blks"].astype(np.float64)
+    Vs = [Vs_arr[i] for i in range(Vs_arr.shape[0])]
+    T_diags = [T_diags_arr[i] for i in range(T_diags_arr.shape[0])]
+    B_blks = [B_blks_arr[i] for i in range(B_blks_arr.shape[0])]
+    k_b, p_b = len(T_diags), Vs[0].shape[1]
 
     Vs_pol = []
     for V in Vs:
