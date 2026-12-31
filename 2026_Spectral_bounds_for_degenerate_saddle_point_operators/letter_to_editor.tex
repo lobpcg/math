@@ -1,0 +1,405 @@
+% Cover letter to the Editors of Mathematics of Computation (MCOM),
+% including a synchronized TikZ dependency and novelty map and a self-contained
+% References page for:
+% "Sharp two-sided spectral bounds for degenerate saddle point problems"
+% by Andrew V. Knyazev (27-page MCOM manuscript, 14 numbered results).
+\documentclass[10pt,letterpaper]{article}
+
+\usepackage[top=0.68in,bottom=0.68in,left=0.70in,right=0.70in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc}
+\usepackage[hidelinks,pdflang={en-US}]{hyperref}
+
+\pagestyle{plain}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6.5pt}
+\relpenalty=10000
+\binoppenalty=10000
+
+\providecommand{\bysame}{\leavevmode\hbox to3em{\hrulefill}\thinspace}
+
+\hypersetup{
+  pdftitle={Cover Letter: Sharp two-sided spectral bounds for degenerate saddle point problems},
+  pdfauthor={Andrew V. Knyazev},
+  pdfsubject={Submission cover letter, dependency-novelty graph, and references for Mathematics of Computation}
+}
+
+% Colorblind-safe (Okabe-Ito derived) pale-fill / dark-border palette (grayscale legible)
+\definecolor{FlagFill}{RGB}{228,239,250}
+\definecolor{FlagBorder}{RGB}{0,90,156}
+\definecolor{CoreFill}{RGB}{232,245,240}
+\definecolor{CoreBorder}{RGB}{0,118,90}
+\definecolor{WitFill}{RGB}{253,242,226}
+\definecolor{WitBorder}{RGB}{176,94,0}
+\definecolor{LeafFill}{RGB}{244,244,246}
+\definecolor{LeafBorder}{RGB}{85,92,102}
+\definecolor{EdgeColor}{RGB}{55,62,72}
+\definecolor{NoteText}{RGB}{45,52,60}
+
+\newcommand{\HH}{\mathbf{H}}
+\newcommand{\VV}{\mathbf{V}}
+\newcommand{\R}{\mathbf{R}}
+\newcommand{\N}{\mathbf{N}}
+\newcommand{\D}{\mathbf{D}}
+\newcommand{\PP}{\mathbf{P}}
+\newcommand{\K}{\mathcal{K}}
+
+\begin{document}
+
+% -----------------------------------------------------------------------------
+% PAGE 1: FORMAL COVER LETTER
+% -----------------------------------------------------------------------------
+\begin{minipage}[t]{0.68\textwidth}
+  {\large\bfseries Andrew V.~Knyazev}\\
+  Department of Mathematical and Statistical Sciences\\
+  University of Colorado Denver\\
+  Denver, Colorado 80217-3364, USA\\
+  \href{mailto:andrew.knyazev@ucdenver.edu}{\texttt{andrew.knyazev@ucdenver.edu}}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.30\textwidth}
+  \raggedleft
+  December 13, 2026
+\end{minipage}
+
+\vspace{5pt}
+\hrule
+\vspace{10pt}
+
+\textbf{To:} The Managing Editor and Editorial Board, \emph{Mathematics of Computation}\\
+\textbf{Re:} Submission of \emph{Sharp two-sided spectral bounds for degenerate saddle point problems}
+
+\vspace{5pt}
+Dear Editors of \emph{Mathematics of Computation},
+
+I~am pleased to submit the 27-page manuscript \emph{Sharp two-sided spectral bounds for degenerate saddle point problems} (14 numbered results, one figure, four tables, one appendix) for publication in \emph{Mathematics of Computation}.
+
+This paper is dedicated to the centenary of Professor Ivo Babu\v{s}ka (born March~22, 1926). My 2007 paper~\cite{K07} honoring his 80th birthday identified the minimum-gap geometry controlling stability of the reduced primal equation. The~present paper determines what that geometry guarantees about the nonzero spectrum of the coupled operator.
+
+On~the positive side of the spectrum, a scalar integral test and resolvent \(F_\mu\) yield sharp two-level, multithreshold, and general-profile endpoints, while combining exact coercivities across multiple spectral caps yields a sharp companion test matching the same resolvent structure. On~an explicit matrix, two measurements of spectral mass (and equally the combined-cap test) recover the exact positive edge \(0.6824\), strictly beating every individual capped cubic~\cite{KSZ} (\(0.5661\)) and every admissible penalty-free splitting~\cite{HM} (with a rescaled companion separating the bound on the full Moore--Penrose inverse norm, alongside a rational non-cap comparison operator showing what Lemma~3.1 achieves when searching over operators). On~a singular mixed Darcy discretization, the ordering between individual caps and two levels reverses: the best sampled cap gives \(0.3528\) and combining those same cap samples lifts the estimate to \(0.3558\) (nearly matching the full-operator ceiling \(L=0.3559\)) against \(0.3251\) for the two-level bound. On~the negative side of the spectrum, a sharp dual threshold bound recovers~\cite{RW} and adds a norm-independent positive lower estimate when \(\nu_t>0\) (illustrated on a Galerkin family), whereas on the \(N=12\) and \(N=16\) Darcy meshes an exact \((1,5,5,1)\) stiff-inclusion witness forces \(\nu_t=0\) for all \(t<J\) and proves fixed-mesh inverse-contrast decay governing \(\|\K_h^\dagger\|\).
+
+The accompanying \href{https://github.com/lobpcg/math/tree/main/2026_Spectral_bounds_for_degenerate_saddle_point_operators/lean_certificate}{Lean~4 / Mathlib} repository contains 851 kernel-checked theorems across 63 proof modules with zero nonstandard axioms; its coverage and citation ledgers specify the formal hypotheses, proved components, and exact scope for all 14 numbered results and exact witnesses, archived with the Python code at \href{https://github.com/lobpcg/math/tree/main/2026_Spectral_bounds_for_degenerate_saddle_point_operators}{\texttt{github.com/\allowbreak lobpcg/\allowbreak math}}. The~manuscript is original, not submitted elsewhere, incorporates vector graphics, colorblind-aware styling, alt text, and clickable cross-references in the spirit of the AMS/EMS/LMS/SIAM Accessible Mathematics Guidelines, and complies with the MCOM AI-tool disclosure policy in the Acknowledgments. Page~2 provides a synchronized dependency and novelty map; Page~3 lists all cited references.
+
+\vspace{8pt}
+Sincerely,\\*[14pt]
+\textbf{Andrew V.~Knyazev}
+
+% -----------------------------------------------------------------------------
+% PAGE 2: DEPENDENCY AND NOVELTY GRAPH (DRAWN IN TIKZ)
+% -----------------------------------------------------------------------------
+\newpage
+\begin{center}
+  {\large\bfseries Logical Dependency and Novelty Map}\\[2pt]
+  {\footnotesize\color{NoteText} Synchronized with the 27-page MCOM manuscript (14 numbered results, 1 figure, 4 tables, App.~A; 63 Lean modules, 851 theorems)}
+\end{center}
+
+\vspace{2pt}
+\begin{center}
+\begin{tikzpicture}[
+  >=Stealth,
+  font=\footnotesize,
+  every node/.style={align=center, inner sep=3.5pt},
+  flag/.style={
+    rectangle, rounded corners=3pt, draw=FlagBorder, fill=FlagFill,
+    line width=1.1pt, double, double distance=0.8pt,
+    text width=4.65cm, minimum height=1.24cm
+  },
+  core/.style={
+    rectangle, rounded corners=3pt, draw=CoreBorder, fill=CoreFill,
+    line width=0.95pt,
+    text width=4.65cm, minimum height=1.24cm
+  },
+  wit/.style={
+    rectangle, rounded corners=3pt, draw=WitBorder, fill=WitFill,
+    line width=0.95pt,
+    text width=3.46cm, minimum height=1.20cm
+  },
+  leaf/.style={
+    rectangle, rounded corners=3pt, draw=LeafBorder, fill=LeafFill,
+    line width=0.85pt, dashed,
+    text width=3.46cm, minimum height=1.20cm
+  },
+  arr/.style={->, draw=EdgeColor, line width=0.72pt, rounded corners=2pt, shorten >=1.5pt, shorten <=1.2pt},
+  darr/.style={->, draw=EdgeColor, line width=0.68pt, densely dashed, rounded corners=2pt, shorten >=1.5pt, shorten <=1.2pt}
+]
+
+% TIER 1 (y = 0.00): Foundation & Comparison Engine (Secs. 2-3)
+\node[core] (P21) at (-5.60, 0.00) {%
+  \textbf{Prop.~2.1} (Sec.~2)\\
+  Reduction \(\K_0\) \& compatibility\\[-0.5pt]
+  {\scriptsize\itshape\color{NoteText} Synthesis of~\cite{K92,K07}; domain via~\cite{ACG}}%
+};
+
+\node[core] (L31) at (0.00, 0.00) {%
+  \textbf{Lem.~3.1} (Sec.~3)\\
+  Hilbert Schur comparison \(r(t,c)\)\\[-0.5pt]
+  {\scriptsize\itshape\color{NoteText} Extends~\cite{KSZ}; beats~\cite{GS} (sing.),~\cite{HM}}%
+};
+
+\node[core] (T32) at (5.60, 0.00) {%
+  \textbf{Thm.~3.2} (Sec.~3)\\
+  Sharp 1-angle \((-d_-,r)\), 5D joint\\[-0.5pt]
+  {\scriptsize\itshape\color{NoteText} Lifts~\cite{K07}; recov.~\cite{RW}; vs.~\cite{BG,BG24,KL}}%
+};
+
+% TIER 2 (y = -2.25): Caps, Combined Caps, Unifying Profile & Dual Negative
+\node[flag] (T41) at (-5.60, -2.25) {%
+  \textbf{Thm.~4.1 \& Prop.~4.2} (Sec.~4.1)\\
+  Cap \(r_{\mathrm{cap}}\) \& sharp comb.\ \(\ell_{\mathrm{comb}}\)\\[-0.5pt]
+  {\scriptsize\itshape\color{NoteText} Concave caps; \((2k{+}1)\)D combined}%
+};
+
+\node[core] (PROF) at (0.00, -2.25) {%
+  \textbf{Sec.~4 Profile Test} (4.4)--(4.7)\\
+  Integral test \& scalar resolvent \(F_\mu\)\\[-0.5pt]
+  {\scriptsize\itshape\color{NoteText} Unified convexity/root engine}%
+};
+
+\node[flag] (T48) at (5.60, -2.25) {%
+  \textbf{Thm.~5.1} (Sec.~5, Flagship)\\
+  Dual negative \(d_-(t,\nu_t)\), 3D sharp\\[-0.5pt]
+  {\scriptsize\itshape\color{NoteText} Recov.~\cite{RW}; norm-free est.\ (\(\nu_t{>}0\))}%
+};
+
+% TIER 3 (y = -4.50): Flagship Sharp Positive Endpoints
+\node[flag] (T43) at (-5.60, -4.50) {%
+  \textbf{Thm.~4.3} (Sec.~4.2, Flagship)\\
+  Sharp 2-level \(\ell_t\), 5D pos.\ / 7D joint\\[-0.5pt]
+  {\scriptsize\itshape\color{NoteText} Core result; exact 3-level measure}%
+};
+
+\node[flag] (T45) at (0.00, -4.50) {%
+  \textbf{Thm.~4.5} (Sec.~4.4, Flagship)\\
+  Sharp \(k\)-level \(\ell_{t_1,\dots,t_k}\), \((2k{+}1)\)D\\[-0.5pt]
+  {\scriptsize\itshape\color{NoteText} Multithreshold; no closed \(\R(A)\)}%
+};
+
+\node[flag] (T47) at (5.60, -4.50) {%
+  \textbf{Thm.~4.7 \& (4.23)} (Sec.~4.4)\\
+  General-profile \(\ell_{\underline{\gamma}}\) on \(L^2(\mu)\)\\[-0.5pt]
+  {\scriptsize\itshape\color{NoteText} Intrinsic excl., eigenvec.\ \& ex.}%
+};
+
+% TIER 4 (y = -7.15): Corollaries, Separation & Computational Bridges
+\node[wit] (C44) at (-6.15, -7.15) {%
+  \textbf{Cor.~4.4} (Sec.~4.2)\\
+  Load bound \(1/c_t\)\\[-0.5pt]
+  {\scriptsize\itshape\color{NoteText} Quantifies~\cite{ACG}; sharp.~\cite{K07}}%
+};
+
+\node[wit] (S43) at (-2.05, -7.15) {%
+  \textbf{Sec.~4.3 \& (4.20)}\\
+  Cap \&~\cite{HM} separation\\[-0.5pt]
+  {\scriptsize\itshape\color{NoteText} Beats caps/\cite{HM}; non-cap \(C\)}%
+};
+
+\node[leaf] (C46) at (2.05, -7.15) {%
+  \textbf{Cor.~4.6} (Sec.~4.4)\\
+  Nonclosed \(\alpha{>}0\) iff\\[-0.5pt]
+  {\scriptsize\itshape\color{NoteText} Universal \(\ell^2\) witness}%
+};
+
+\node[leaf] (P49) at (6.15, -7.15) {%
+  \textbf{Prop.~6.1 \& Sec.~9}\\
+  Inexact \(\zeta{+}e\); invariance\\[-0.5pt]
+  {\scriptsize\itshape\color{NoteText} Rich.~\cite{K92} \& MINRES;~\cite{K01}}%
+};
+
+% TIER 5 (y = -9.40): Appendix A, Benchmark, PDE & Galerkin Validation
+\node[leaf] (APPA) at (-6.15, -9.40) {%
+  \textbf{Appendix~A}~\cite{RST}\\
+  Sharp \(4/5\) constant\\[-0.5pt]
+  {\scriptsize\itshape\color{NoteText} Weak dom.\ over~\cite{RST}, \(4/5\)}%
+};
+
+\node[leaf] (T51) at (-2.05, -9.40) {%
+  \textbf{Thm.~7.1} (Sec.~7)\\
+  Full-\(A\) benchmark \(L\)\\[-0.5pt]
+  {\scriptsize\itshape\color{NoteText} Pos.-bound ceiling (\(bWP\))}%
+};
+
+\node[wit] (DARCY) at (2.05, -9.40) {%
+  \textbf{Sec.~8 \& Prop.~8.1}\\
+  2D Darcy (Tabs.~2--3)\\[-0.5pt]
+  {\scriptsize\itshape\color{NoteText} Exact dims, \(O(J^{-1})\);~\cite{DK,K01}}%
+};
+
+\node[wit] (GAL) at (6.15, -9.40) {%
+  \textbf{Sec.~5} (5.4)\\
+  Galerkin family\\[-0.5pt]
+  {\scriptsize\itshape\color{NoteText} Satisfies \(\|\K_h^\dagger\|\le 5/2\)}%
+};
+
+% SOLID ARROWS: direct proof dependencies (all horizontal/vertical rails strictly separated)
+\draw[arr] (P21.east) -- (L31.west);
+\draw[arr] (L31.east) -- (T32.west);
+
+% Channel 1-2 (rails y = -0.96 and y = -1.26)
+\draw[arr] (L31.south) -- (PROF.north);
+\draw[arr] ([xshift=-0.95cm]L31.south) -- (-0.95,-1.26) -| (T41.north);
+\draw[arr] (T32.south) -- (T48.north);
+\draw[arr] (PROF.west) -- (T41.east);
+
+% Channel 2-3 (rail y = -3.25)
+\draw[arr] (T41.south) -- (T43.north);
+\draw[arr] (PROF.south) -- (T45.north);
+\draw[arr] ([xshift=-1.10cm]PROF.south) -- (-1.10,-3.25) -| ([xshift=1.10cm]T43.north);
+\draw[arr] ([xshift=1.10cm]PROF.south) -- (1.10,-3.25) -| ([xshift=-1.10cm]T47.north);
+
+% Channel 3-4 (five distinct horizontal rails: y = -5.32, -5.56, -5.80, -6.04, -6.28)
+\draw[arr] ([xshift=-0.55cm]T43.south) -- (C44.north);
+\draw[arr] ([xshift=0.95cm]T43.south) -- (-4.65,-5.32) -| ([xshift=-0.50cm]S43.north);
+\draw[arr] ([xshift=0.55cm]T45.south) -- (0.55,-5.32) -| (C46.north);
+\draw[arr] ([xshift=2.10cm]T41.south) -- (-3.50,-3.55) -- (-2.96,-3.55) -- (-2.96,-5.56) -| ([xshift=0.50cm]S43.north);
+\draw[arr] ([xshift=-1.75cm]L31.south) -- (-1.75,-0.96) -- (-2.62,-0.96) -- (-2.62,-5.80) -- (-4.10,-5.80) -- (-4.10,-8.04) -| (T51.north);
+\draw[arr] ([xshift=1.85cm]T43.south) -- (-3.75,-6.04) -| ([xshift=-0.55cm]P49.north);
+\draw[arr] (T43.west) -- (-8.32,-4.50) -- (-8.32,-9.40) -- (APPA.west);
+
+% DASHED ARROWS: evaluation / instantiation in analytical & PDE models (distinct lanes)
+\draw[darr] (T48.east) -- (8.32,-2.25) -- (8.32,-9.40) -- (GAL.east);
+\draw[darr] ([xshift=-1.90cm]T48.south) -- (3.70,-3.55) -- (2.80,-3.55) -- (2.80,-5.56) -- (3.96,-5.56) -- (3.96,-8.04) -| (DARCY.north);
+\draw[darr] ([xshift=2.20cm]T43.south) -- (-3.40,-6.28) -- (4.24,-6.28) -- (4.24,-8.04) -| (GAL.north);
+\draw[darr] ([xshift=-0.55cm]P49.south) -- (5.60,-8.38) -| ([xshift=0.70cm]DARCY.north);
+\draw[darr] (T51.east) -- (DARCY.west);
+
+\end{tikzpicture}
+\end{center}
+
+\vspace{2pt}
+\begin{center}
+\scriptsize
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabular}{@{}clll@{}}
+  \toprule
+  \textbf{Symbol} & \textbf{Role in manuscript} & \textbf{Representative items} & \textbf{Lean~4 formalization scope}\\
+  \midrule
+  \tikz[baseline=-0.5ex]\node[draw=FlagBorder,fill=FlagFill,double,rounded corners=1.5pt,minimum width=0.52cm,minimum height=0.24cm]{};
+  & Flagship sharp threshold / cap results & Prop.~4.2, Thms.~4.3, 4.5, 4.7, 5.1 & All 5 \texttt{PROVED} (intrinsic Thm.~4.7)\\
+  \tikz[baseline=-0.5ex]\node[draw=CoreBorder,fill=CoreFill,rounded corners=1.5pt,minimum width=0.52cm,minimum height=0.24cm]{};
+  & Core engine \& unifying profile test & Prop.~2.1, Lem.~3.1, Thm.~3.2, Thm.~4.1, (4.4)--(4.7) & All 4 numbered \texttt{PROVED}\\
+  \tikz[baseline=-0.5ex]\node[draw=WitBorder,fill=WitFill,rounded corners=1.5pt,minimum width=0.52cm,minimum height=0.24cm]{};
+  & Corollaries, witnesses \& PDE models & Cor.~4.4, Sec.~4.3, Galerkin~(5.4), Prop.~8.1 & Cor.~4.4, Prop.~8.1, witnesses \texttt{PROVED}\\
+  \tikz[baseline=-0.5ex]\node[draw=LeafBorder,fill=LeafFill,dashed,rounded corners=1.5pt,minimum width=0.52cm,minimum height=0.24cm]{};
+  & Self-contained extensions \& comparisons & Cor.~4.6, Prop.~6.1, Thm.~7.1, Sec.~9, App.~A & All 3 numbered \& App.~A \texttt{PROVED}\\
+  \midrule
+  \tikz[baseline=-0.5ex]\draw[->,>=Stealth,draw=EdgeColor,line width=0.75pt](0,0)--(0.56,0);
+  & Direct proof dependency & Upstream theorem, test, or witness invoked in proof & Verified along proof chain\\
+  \tikz[baseline=-0.5ex]\draw[->,>=Stealth,draw=EdgeColor,line width=0.70pt,densely dashed](0,0)--(0.56,0);
+  & Model evaluation or instantiation & Bound or obstruction tested in Galerkin / Darcy & Exact algebra \texttt{PROVED}; floats \texttt{INTERP.}\\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\vspace{2pt}
+{\footnotesize\color{NoteText}
+\textbf{Novelty summary for referees.}
+\textbf{(i)}~\emph{Unifying positive-spectrum theory:} Section~4 pairs one spectral-mass integral test~(4.4) and scalar resolvent~(4.6)--(4.7) with a sharp combined-cap test (Prop.~4.2), yielding sharp endpoints for two levels (Thm.~4.3), \(k\) levels without closed \(\R(A)\) (Thm.~4.5, Cor.~4.6), and arbitrary left-continuous profiles on \(L^2(\mu)\) (Thm.~4.7, linear example~(4.23)).
+\textbf{(ii)}~\emph{Cap separation and normalized comparisons:} Section~4.3 proves that \(\ell_4\) strictly beats every individual spectral-cap cubic (hence~\cite{GS,KSZ}) and directly beats every admissible~\cite{HM} splitting even for \(\|\K^\dagger\|\) on~(4.20), while Prop.~4.2 recovers \(\ell_4\) from combined cap samples and a rational non-cap matrix \(C\) shows that Lemma~3.1 can beat caps via operator search; Appendix~A establishes weak dominance over~\cite{RST} (strict when \(t>\|A^\dagger\|^{-1}\) and \(c_p>0\)) and the sharp universal constant~\(4/5\).
+\textbf{(iii)}~\emph{Two-sided contrast control:} Theorem~5.1 establishes the sharp dual negative-side bound on \(\PP=\R(B^*)\) recovering~\cite{RW} with a norm-independent positive lower estimate~(5.3) when \(\nu_t>0\); the Galerkin family~(5.4) satisfies \(\nu_1=1\) and \(\|\K_h^\dagger\|\le 5/2\) uniformly, whereas on the singular \(\mathrm{RT}_0\)--\(P_0\) Darcy mesh (Section~8) combined caps reach \(0.3558\) (vs.\ \(L=0.3559\) of Thm.~7.1) and Prop.~8.1 proves exact kernel dimensions, \(\nu_t=0\) for \(t<J\), and fixed-mesh \(O(J^{-1})\) decay of the negative edge on \(N=12,16\).}
+
+% -----------------------------------------------------------------------------
+% PAGE 3: SELF-CONTAINED REFERENCES
+% -----------------------------------------------------------------------------
+\newpage
+\renewcommand{\refname}{\large\bfseries References}
+\begingroup
+\small
+\setlength{\parskip}{2pt}
+\begin{thebibliography}{13}
+\setlength{\itemsep}{5pt}
+
+\bibitem{ACG}
+M.~L. Arias, G.~Corach, and M.~C. Gonzalez,
+\emph{Saddle point problems, Bott--Duffin inverses, abstract splines and oblique projections},
+Linear Algebra Appl. \textbf{457} (2014), 61--75,
+\href{https://doi.org/10.1016/j.laa.2014.05.006}{doi:10.1016/j.laa.2014.05.006}.
+
+\bibitem{BG}
+S.~Bradley and C.~Greif,
+\emph{Eigenvalue bounds for saddle-point systems with singular leading blocks},
+J. Comput. Appl. Math. \textbf{424} (2023), art.~114996,
+\href{https://doi.org/10.1016/j.cam.2022.114996}{doi:10.1016/j.cam.2022.114996}.
+Earlier version: \href{https://arxiv.org/abs/2205.15430v1}{arXiv:2205.15430v1}, 2022.
+
+\bibitem{BG24}
+\bysame,
+\emph{Augmentation-based preconditioners for saddle-point systems with singular leading blocks},
+Electron. Trans. Numer. Anal. \textbf{60} (2024), 221--237,
+\href{https://doi.org/10.1553/etna_vol60s221}{doi:10.1553/etna\_vol60s221}.
+
+\bibitem{DK}
+C.~Davis and W.~M. Kahan,
+\emph{The rotation of eigenvectors by a perturbation. III},
+SIAM J. Numer. Anal. \textbf{7} (1970), 1--46,
+\href{https://doi.org/10.1137/0707001}{doi:10.1137/0707001}.
+
+\bibitem{GS}
+N.~I.~M. Gould and V.~Simoncini,
+\emph{Spectral analysis of saddle point matrices with indefinite leading blocks},
+SIAM J. Matrix Anal. Appl. \textbf{31} (2009), 1152--1171,
+\href{https://doi.org/10.1137/080733413}{doi:10.1137/080733413}.
+
+\bibitem{HM}
+R.~Herzog and S.~Mach,
+\emph{Preconditioned solution of state gradient constrained elliptic optimal control problems},
+SIAM J. Numer. Anal. \textbf{54} (2016), 688--718,
+\href{https://doi.org/10.1137/130948045}{doi:10.1137/130948045}.
+Preprint version: November~22, 2013.
+
+\bibitem{KL}
+A.~Kaur and S.~H. Lui,
+\emph{New lower bounds on the minimum singular value of a matrix},
+Linear Algebra Appl. \textbf{666} (2023), 62--95,
+\href{https://doi.org/10.1016/j.laa.2023.02.013}{doi:10.1016/j.laa.2023.02.013}.
+
+\bibitem{K92}
+A.~V. Knyazev,
+\emph{Iterative solution of PDE with strongly varying coefficients: algebraic version},
+in \emph{Iterative Methods in Linear Algebra} (R.~Beauwens and P.~de~Groen, eds.),
+Elsevier Science Publishers B.V.\ (North-Holland), Amsterdam, 1992, pp.~85--89,
+ISBN~0-444-89248-6, \href{https://zbmath.org/440640}{Zbl~0785.65098}.
+
+\bibitem{K01}
+\bysame,
+\emph{Toward the optimal preconditioned eigensolver: Locally optimal block preconditioned conjugate gradient method},
+SIAM J. Sci. Comput. \textbf{23} (2001), 517--541,
+\href{https://doi.org/10.1137/S1064827500366124}{doi:10.1137/S1064827500366124}.
+
+\bibitem{K07}
+\bysame,
+\emph{Observations on degenerate saddle point problems},
+Comput.\ Methods Appl.\ Mech.\ Engrg. \textbf{196} (2007), no.~37--40, 3742--3749,
+\href{https://doi.org/10.1016/j.cma.2006.10.019}{doi:10.1016/j.cma.2006.10.019}.
+Open version: \href{https://arxiv.org/abs/0704.1066v1}{arXiv:0704.1066v1}.
+
+\bibitem{KSZ}
+W.~Krendl, V.~Simoncini, and W.~Zulehner,
+\emph{Stability estimates and structural spectral properties of saddle point problems},
+Numer. Math. \textbf{124} (2013), 183--213,
+\href{https://doi.org/10.1007/s00211-012-0507-3}{doi:10.1007/s00211-012-0507-3}.
+Open version: \href{https://arxiv.org/abs/1202.3330v1}{arXiv:1202.3330v1}.
+
+\bibitem{RST}
+D.~Ruiz, A.~Sartenaer, and C.~Tannier,
+\emph{Refining the lower bound on the positive eigenvalues of saddle point matrices with insights on the interactions between the blocks},
+SIAM J. Matrix Anal. Appl. \textbf{39} (2018), 712--736,
+\href{https://doi.org/10.1137/16M108152X}{doi:10.1137/16M108152X}.
+
+\bibitem{RW}
+T.~Rusten and R.~Winther,
+\emph{A preconditioned iterative method for saddlepoint problems},
+SIAM J. Matrix Anal. Appl. \textbf{13} (1992), 887--904,
+\href{https://doi.org/10.1137/0613054}{doi:10.1137/0613054}.
+
+\end{thebibliography}
+
+\vspace{6pt}
+{\footnotesize\color{NoteText}
+\textbf{Edition conventions (matching the manuscript).} Citations for~\cite{K07,KSZ} refer to the linked arXiv v1 preprints, those for~\cite{ACG,BG,BG24,DK,GS,KL,K01,RST,RW} to the journal articles, and~\cite{K92} to the 1992 proceedings chapter. Citations of~\cite{HM} refer to Assumption~3.2, Theorem~3.4, and Remark~3.5(1) of the November~22, 2013 preprint.}
+\endgroup
+
+\end{document}

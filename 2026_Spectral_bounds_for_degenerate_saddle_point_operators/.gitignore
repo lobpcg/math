@@ -1,0 +1,23 @@
+# Generated Python, TeX and Lean outputs
+__pycache__/
+*.py[cod]
+.venv/
+build/
+*.aux
+*.bbl
+*.blg
+*.fls
+*.fdb_latexmk
+*.log
+*.out
+*.synctex.gz
+*.thm
+*.toc
+# The committed verification records are inputs to the integrity check.
+!**/lean_certificate/records/**/*.log
+!**/lean_certificate/records/*.log
+# Local reading copies
+/references/
+**/references/
+saddle_point_cited_papers/
+*.zip

@@ -16,3 +16,7 @@ __pycache__/
 
 # Zip archives for uploads
 *.zip
+
+# Private copyrighted reading collections (never post/commit)
+references/
+**/references/

@@ -1,0 +1,18 @@
+python3 -m unittest discover -v
+test_all_caps_and_three_level_resolvent (test_spectral_bounds.SpectralBoundsTest.test_all_caps_and_three_level_resolvent) ... ok
+test_normalized_sharp_coefficient_and_strict_bracket (test_spectral_bounds.SpectralBoundsTest.test_normalized_sharp_coefficient_and_strict_bracket) ... ok
+test_one_angle_characteristic_polynomial (test_spectral_bounds.SpectralBoundsTest.test_one_angle_characteristic_polynomial) ... ok
+test_primary_load_and_published_comparisons (test_spectral_bounds.SpectralBoundsTest.test_primary_load_and_published_comparisons) ... ok
+test_two_sided_galerkin_constants (test_spectral_bounds.SpectralBoundsTest.test_two_sided_galerkin_constants) ... ok
+test_uniformity_concerns_the_certificate (test_spectral_bounds.SpectralBoundsTest.test_uniformity_concerns_the_certificate) ... ok
+test_zero_angular_data_have_no_positive_uniform_bound (test_spectral_bounds.SpectralBoundsTest.test_zero_angular_data_have_no_positive_uniform_bound) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.001s
+
+OK
+Best cap is in (0.5661,0.5662); sharp two-angle endpoint is in (0.6824,0.6825).
+Sharp coefficient 4/5 and strict rational root bracket verified.
+One-angle witness: characteristic cubic agrees at four distinct points.
+Section 8 load sensitivities and normalized spectral comparison verified.
+Galerkin uniform positive and negative gap tests hold at 2/5.

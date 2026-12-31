@@ -1,0 +1,821 @@
+% Manuscript source for Mathematics of Computation (MCOM).
+% Integrated bibliography in AMS style is included at the end of this file.
+%
+% arXiv upload checklist (for future preprint submission):
+%   1. Insert \pdfoutput=1 within the first 5 lines of this file.
+%   2. Switch \documentclass{mcom-l} to \documentclass{amsart} (avoids placeholder
+%      MCOM Volume 00/ISSN masthead and mcom-l.cls dependency).
+%   3. Update the archive reference in Code and data availability with the tagged
+%      GitHub release or Zenodo DOI, and upload only this .tex file plus the
+%      single vector figure fig_mixed_darcy.pdf.
+\documentclass{mcom-l}
+
+\usepackage{amssymb,mathtools,booktabs,graphicx,upref}
+\usepackage[section]{placeins}
+\usepackage[hidelinks,pdflang={en-US}]{hyperref}
+
+\relpenalty=10000
+\binoppenalty=10000
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\numberwithin{equation}{section}
+
+\newcommand{\HH}{\mathbf{H}}
+\newcommand{\VV}{\mathbf{V}}
+\newcommand{\R}{\mathbf{R}}
+\newcommand{\N}{\mathbf{N}}
+\newcommand{\D}{\mathbf{D}}
+\newcommand{\PP}{\mathbf{P}}
+\newcommand{\LL}{\mathbf{L}}
+\newcommand{\K}{\mathcal{K}}
+\DeclareMathOperator{\spc}{spec}
+\DeclareMathOperator{\diag}{diag}
+\DeclareRobustCommand{\reffn}{\texorpdfstring{\footnotemark}{}}
+
+\hypersetup{
+  pdftitle={Sharp two-sided spectral bounds for degenerate saddle point problems},
+  pdfauthor={Andrew V. Knyazev},
+  pdfsubject={Sharp nonzero spectral enclosures for degenerate symmetric saddle point problems}
+}
+
+\begin{document}
+
+\title[Two-sided spectral bounds for saddle point problems]{Sharp two-sided spectral bounds for degenerate saddle point problems}
+
+\author{Andrew V. Knyazev}
+\address{Department of Mathematical and Statistical Sciences, University of Colorado Denver, Denver, Colorado 80217-3364}
+\email{andrew.knyazev@ucdenver.edu}
+
+\dedicatory{Dedicated to the centenary of Professor Ivo Babu\v{s}ka (born March~22, 1926)}
+
+\subjclass[2020]{Primary 65F15, 65F20; Secondary 47A10, 65N12}
+
+\keywords{Degenerate saddle point problem, minimum gap, Friedrichs angle, inf--sup condition, Moore--Penrose inverse, spectral enclosure}
+
+\begin{abstract}
+A~small positive eigenvalue or a large norm of the leading block can drive classical spectral bounds for a symmetric saddle point operator to zero even when its linear system remains uniformly stable. After removing the common primal kernel and redundant multipliers, the positive spectral edge is governed by upper spectral mass in the reduced constraint kernel, whereas the negative edge depends on low spectral mass in the adjoint constraint range. First, the reduced minimum gap, block gaps, and leading norm give a sharp two-sided enclosure attained simultaneously in five dimensions. Second, a scalar integral test yields sharp positive endpoints for two levels, finitely many levels, and general nonincreasing spectral-mass profiles, alongside a sharp companion test combining exact coercivities across multiple spectral caps; on an explicit matrix, two spectral levels certify a strictly smaller bound on the Moore--Penrose inverse norm than every individual capped cubic, even with exact coercivity for each cap. Third, low spectral mass in the adjoint constraint range yields a sharp dual negative-side bound that stays independent of the leading norm whenever that mass is positive. In~a high-contrast singular mixed Darcy discretization, combined caps approach the full-operator ceiling on the positive side, while an exact stiff-inclusion witness proves fixed-mesh inverse-contrast decay of the negative edge governing the inverse norm.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+Consider real Hilbert spaces \(\HH\) and \(\VV\), a bounded self-adjoint nonnegative operator \(A\geq0\) on \(\HH\), and a bounded constraint operator \(B:\HH\to\VV\). Write \(\R(T)\), \(\N(T)\), and \(T^\dagger\) for the range, null space, and Moore--Penrose pseudoinverse of a bounded operator \(T\). For compatible data \(g,f\in\HH\), we study the mixed system
+\begin{equation}\label{eq:mixed}
+ A\sigma+B^*u=g,\qquad B(\sigma-f)=0,
+\end{equation}
+together with the full self-adjoint block operator
+\begin{equation}\label{eq:full}
+ \K=\begin{bmatrix}A&B^*\\ B&0\end{bmatrix}:\HH\oplus\VV\longrightarrow\HH\oplus\VV
+\end{equation}
+equipped with the Hilbert product norm. When \(A\) becomes singular or exhibits extreme coefficient contrast, classical spectral enclosures for \(\K\) can collapse toward zero even while the normal solution of~\eqref{eq:mixed} stays uniformly stable.
+
+A~two-coordinate example exposes this mechanism directly. Take
+\begin{equation}\label{eq:opening}
+ A_\varepsilon=\diag(\varepsilon,1),\qquad
+ B=\frac{1}{\sqrt2}\begin{bmatrix}1 & -1\end{bmatrix},\qquad
+ 0<\varepsilon<1 .
+\end{equation}
+Here \(\|A_\varepsilon\|=1\), the smallest nonzero singular value of \(B\) is \(\|B^\dagger\|^{-1}=1\), and the smallest positive eigenvalue of \(A_\varepsilon\) is \(\|A_\varepsilon^\dagger\|^{-1}=\varepsilon\). As \(\varepsilon\downarrow0\), the best guaranteed positive lower bound from \(\|A_\varepsilon^\dagger\|^{-1}\), \(\|B^\dagger\|^{-1}\), and the angle between \(\R(A_\varepsilon)\) and \(\N(B)\) equals \(\varepsilon\). Yet every unit vector \(x\in\N(B)=\operatorname{span}\{(1,1)^T/\sqrt2\}\) places half its squared norm in the eigenspace of \(A_\varepsilon\) at \(1\); its Rayleigh quotient \((A_\varepsilon x,x)=(1+\varepsilon)/2\) stays above \(1/2\), and separating the spectrum of \(A_\varepsilon\) at the spectral cutoff \(t=1\) certifies a positive distance from zero to the spectrum of \(\K\) exceeding \(2/5\) uniformly down to \(\varepsilon=0\) (exact positive eigenvalue \(0.4030\ldots\) at \(\varepsilon=0\)). Conversely, adjoining a stiff block with \(\|A\|\gg1\) forces global-norm positive bounds such as the Krendl--Simoncini--Zulehner cubic~\cite[Theorem~2]{KSZ} below \(b\sqrt{\alpha/\|A\|}\) and classical negative bounds below \(b^2/\|A\|\), driving both to zero when \(b^2\alpha/\|A\|\to0\) and \(b^2/\|A\|\to0\) even while both true edges stay well away from zero.
+
+Two distinct geometric mechanisms govern the nonzero spectrum of~\eqref{eq:full}. After factoring out the common primal kernel \(S=\N(A)\cap\N(B)\) and redundant multipliers \(\N(B^*)\), the positive spectral edge depends on how much of every unit vector in the reduced constraint kernel lies in upper spectral subspaces of \(A\). By~contrast, the negative spectral edge remains separated from zero as \(\|A\|\to\infty\) whenever unit vectors in \(\R(B^*)\) retain a positive component in a low spectral subspace of \(A\). Together, the positive and negative distances from zero bound \(\|\K^\dagger\|\), controlling perturbation amplification of the normal solution of~\eqref{eq:mixed} in the product norm, and provide the signed spectral endpoints entering two-interval convergence estimates for Krylov solvers such as MINRES and GMRES.
+
+Mixed formulations and corresponding saddle point problems are governed by the Ladyzhenskaya--Babu\v{s}ka--Brezzi inf--sup condition and coercivity on \(\N(B)\). Building on an algebraic projector reduction and subspace-invariant solver for saddle point systems~\cite[Sections~2--3, Theorems~2.2--2.3 and~3.1--3.2]{K92}, the degenerate limit was investigated in~\cite{K07} in the \emph{Special Issue Honoring the 80th Birthday of Professor Ivo Babu\v{s}ka} of \emph{Computer Methods in Applied Mechanics and Engineering}. Motivated by composite materials with extreme coefficient contrast, where \(A\geq0\) becomes singular, constraints may be redundant, and even \(\K\) acquires a nontrivial kernel, eliminating the multiplier showed that coercivity of the compressed primal operator is governed by a minimum gap between \(\R(A)\) and \(\N(B)\). The~2026 centenary of Professor Babu\v{s}ka's birth motivates revisiting this operator-theoretic framework and unifying it with the matrix-spectral literature developed over the past two decades.
+
+Work in the literature has followed two largely separate tracks. Extending~\cite{K07}, Arias, Corach, and Gonzalez~\cite{ACG} characterized compatibility for~\eqref{eq:mixed} and expressed the normal primal load response via the generalized Bott--Duffin inverse, without bounding the spectrum of~\eqref{eq:full}. On~the matrix-spectral side, beginning with Rusten and Winther~\cite{RW} and continuing through Gould and Simoncini~\cite{GS}, Krendl, Simoncini, and Zulehner~\cite{KSZ}, Herzog and Mach~\cite{HM}, Ruiz, Sartenaer, and Tannier~\cite{RST}, Bradley and Greif~\cite{BG,BG24}, and Kaur and Lui~\cite{KL}, authors derived eigenvalue bounds via cubics, nonnegative splittings, low-eigenspace angles, and block augmentations. Most of these assume finite dimension, nonsingular \(\K\), or full-rank \(B\), and none combines singular leading blocks, redundant constraints, continuous spectrum, and extreme contrast between \(\|A^\dagger\|^{-1}\) and \(\|A\|\).
+
+The~minimum-gap estimate for the compressed primal equation in~\cite[Theorem~4.4 and eq.~(21)]{K07} motivates determining how far from zero the nonzero spectrum of~\eqref{eq:full} must lie given the reduced block gaps and the position of the constraint kernel relative to the spectrum of~\(A\). Section~\ref{sec:framework} removes the common kernel and summarizes the recurring notation in Table~\ref{tab:notation}. Section~\ref{sec:cubic} proves a Hilbert-space comparison lemma extending~\cite[Theorem~2]{KSZ} (distinct from its inf--sup counterpart~\cite[Theorem~1]{KSZ}) and strictly dominating~\cite[Proposition~2.2]{GS} and~\cite[Theorem~3.4 and Remark~3.5(1)]{HM} on nonnegative leading blocks, yielding a sharp one-angle two-sided enclosure attained in five dimensions. Section~\ref{sec:cap} develops the positive-side theory: one scalar integral test from the spectral-mass profile, single and combined spectral caps, sharp two-level, multilevel, and general-profile endpoints without requiring closed~\(\R(A)\), and strict separation examples against individual caps and Herzog--Mach splittings. Section~\ref{sec:negthresh} derives the dual negative-side threshold bound and illustrates two-sided contrast-uniformity on a continuous-spectrum Galerkin family. Section~\ref{sec:inexact} proves perturbation stability for approximate spectral subspaces, and Section~\ref{sec:benchmark} characterizes the positive-side ceiling when the full reduced leading operator is known.
+
+Two~contrasting examples illustrate what each positive estimate gains and costs. On~an explicit matrix in Section~\ref{sec:strict}, the two-level bound and combined-cap test recover the exact positive edge and strictly beat every individual capped cubic, even with exact coercivity for each cap; a rescaled companion transfers that strict separation to~\(\|\K^\dagger\|\). On~the singular two-dimensional mixed Darcy discretization of Section~\ref{sec:darcy}, the ordering between single caps and two levels reverses while combined caps approach the full-operator ceiling, iterative LOBPCG certification is evaluated in floating-point arithmetic, and an exact stiff-inclusion witness proves fixed-mesh inverse-contrast decay of the negative edge governing~\(\|\K_h^\dagger\|\). Section~\ref{sec:next} relates our full-operator bounds to subspace-invariant Krylov convergence and summarizes the hierarchy of estimates, and Appendix~\ref{app:rst} compares the two-threshold bound with normalized eigenspace-angle bounds~\cite[Theorem~4.1]{RST}.
+
+\section{Degenerate saddle point operators, exact reduction, and notation}\label{sec:framework}
+We do not assume any operator range is closed unless stated explicitly. For bounded bilinear forms \(a(\sigma,\tau)=(A\sigma,\tau)_\HH\) and \(b(\tau,v)=(B\tau,v)_\VV\) with right-hand sides \((g,\tau)_\HH\) and \(b(f,v)\), \eqref{eq:mixed} is the operator formulation of~\cite[Sections~2.1--2.2, eqs.~(4)--(6)]{K07}. Write \(P_E\) for the orthogonal projection onto any closed subspace \(E\). Defining
+\[
+ \N=\N(B),\qquad \PP=\N^\perp,\qquad P=P_{\PP},\qquad Q=I-P=P_\N,
+\]
+we introduce the common primal kernel and reduced spaces
+\[
+ S=\N(A)\cap \N,\qquad \HH_0=S^\perp,\qquad \VV_0=\N(B^*)^\perp,\qquad \N_0=\N\cap \HH_0=\N\ominus S .
+\]
+As in~\cite[eq.~(14)]{K07}, we write \(A_{\N}=QA|_\N\) for the compressed primal operator (denoted \(K\) in~\cite{K07}). Orthogonality and norms on \(\HH\oplus\VV\) always refer to the original Hilbert product norm \(\|(x,y)\|=(\|x\|_\HH^2+\|y\|_\VV^2)^{1/2}\), and we omit space subscripts on inner products and norms when clear from context. For real spaces, the spectrum \(\spc(\K)\) is defined via the canonical complexification; since \(\K\) is self-adjoint, \(\spc(\K)\subset\mathbb{R}\) and every shift criterion below is unchanged by complexification.
+
+Before bounding the spectrum, we need an exact kernel reduction for the coupled operator \(\K\). For finite-dimensional systems with \(g=0\) and injective \(B^*\), the projector reduction and kernel identity \(\N(QA)\cap\N=\N(A)\cap\N\) were given in~\cite[Section~2, Theorems~2.2--2.3 and eq.~(2.6)]{K92}. In~\cite[Sections~3--4]{K07}, multiplier stability under closed \(\R(B)\) (Section~3) and primal coercivity of \(A_{\N}\) (Section~4) were analyzed separately without forming \(\K\). Moreover, Arias, Corach, and Gonzalez~\cite[Remark~4.6]{ACG} showed that solvability in~\cite[Lemma~4.3]{K07} for all \(f\in\HH\) and all \(g\in\R(A)+\N(B)^\perp\) requires the compatibility identity \(\R(QA)=\R(QAQ)\) (where their projection \(P\) is our \(Q\)). Combining the two reductions of~\cite[Sections~3--4]{K07} onto the full block operator~\eqref{eq:full}, the following proposition identifies \(\N(\K)\), shows that \(\HH_0\oplus\VV_0\) reduces \(\K\), and characterizes bounded invertibility of the restriction \(\K_0=\K|_{\HH_0\oplus\VV_0}\) (including \(\N_0=\{0\}\)), under which \(\R(\K)\) is closed automatically and compatibility reduces to \(g\perp S\).
+
+\begin{proposition}[Reduction and compatible data]\label{prop:reduction}
+We have \(\N(\K)=S\oplus\N(B^*)\), and \(\HH_0\oplus \VV_0\) reduces \(\K\). Suppose that \(\R(B)\) is closed. If \(\N_0\ne\{0\}\), the restriction \(\K_0=\K|_{\HH_0\oplus \VV_0}\) has a bounded inverse if and only if
+\begin{equation}\label{eq:alpha}
+ \alpha=\inf_{\substack{x\in \N_0\\\|x\|=1}}(Ax,x)>0 .
+\end{equation}
+If \(\N_0=\{0\}\), then \(\K_0\) has a bounded inverse without any coercivity assumption. In~either invertible case \(\R(\K)=\HH_0\oplus \VV_0\), the data in~\eqref{eq:mixed} are compatible precisely when \(g\perp S\), and their unique normal solution lies in \(\HH_0\oplus \VV_0\).
+\end{proposition}
+\begin{proof}
+If \(Bx=0\) and \(Ax+B^*y=0\), taking the inner product with \(x\) gives \(\|A^{1/2}x\|^2=0\), hence \(Ax=0\) and \(B^*y=0\). The converse is immediate, and self-adjointness shows that \(\HH_0\oplus\VV_0=\N(\K)^\perp\) reduces \(\K\). By the closed range theorem, \(B|_{\PP}:\PP\to \VV_0\) and \(B^*|_{\VV_0}:\VV_0\to\PP\) are bounded isomorphisms. For \((g,v_0)\in \HH_0\oplus \VV_0\), set \(z=(B|_{\PP})^{-1}v_0\) and decompose \(x=z+w\) with \(w\in \N_0\). Then \(A_{\N}w=Q(g-Az)\in \N_0\). Since \(A_{\N}|_{\N_0}\) is self-adjoint and nonnegative, condition~\eqref{eq:alpha} makes it a bounded isomorphism. After solving for \(w\), the residual \(g-Ax\) lies in \(\PP\), giving \(y=(B^*|_{\VV_0})^{-1}(g-Ax)\) with bounded dependence on \((g,v_0)\). When \(\N_0=\{0\}\), the projected equation is vacuous. Conversely, taking \(g\in \N_0\) and \(v_0=0\) transfers surjectivity of \(\K_0\) to \(A_{\N}|_{\N_0}\); since \(A_{\N}|_{\N_0}\) is injective and nonnegative, its bounded inverse yields~\eqref{eq:alpha} by the spectral theorem. Finally, \(Bf\in \VV_0\), and orthogonality to \(\N(\K)\) uniquely characterizes the normal least-norm solution.
+\end{proof}
+
+For the original system~\eqref{eq:mixed}, the construction gives \(z=Pf\), normal primary solution \(\sigma=Pf+\psi\) with \(\psi\in\N_0\) solving \(A_{\N}\psi=Q(g-APf)\), and normal multiplier \(u\in\VV_0\) solving \(B^*u=P(g-A\sigma)\), recovering~\cite[eqs.~(2.3)--(2.4) and~(3.1)]{K92} (for \(g=0\)) and~\cite[eqs.~(6)--(9)]{K07}.
+
+We now record the optimal block constants in the nontrivial regime \(A\ne0\), \(B\ne0\), \(\N_0\ne\{0\}\). When \(\R(B)\) is closed, the Moore--Penrose pseudoinverse \(B^\dagger\) is bounded and the reduced inf--sup constant is
+\begin{equation}\label{eq:bconst}
+ b=\|B^\dagger\|^{-1}=\inf_{\substack{x\in\PP\\\|x\|=1}}\|Bx\|>0 .
+\end{equation}
+Similarly, for bounded \(A\geq0\) with \(A\ne0\), closedness of \(\R(A)\) is equivalent to boundedness of \(A^\dagger\); its leading spectral gap (least positive spectral value of \(A\)) is
+\begin{equation}\label{eq:aconst}
+ \|A^\dagger\|^{-1}=\inf_{\substack{x\perp\N(A)\\\|x\|=1}}(Ax,x)>0,
+\end{equation}
+which is the reciprocal of the optimal constant \(\rho_D\) in~\cite[eq.~(20)]{K07}. When \(\R(A)\) is closed, write \(\D=\R(A)\) and \(D=P_{\D}\), and define the reduced projection infimum
+\begin{equation}\label{eq:gap}
+ \kappa=\inf_{\substack{x\in \N_0\\\|x\|=1}}\|Dx\|,\qquad
+ \|A^\dagger\|^{-1}\kappa^2\leq\alpha\leq \|A\|\kappa^2 .
+\end{equation}
+The two-sided bound in~\eqref{eq:gap} follows by taking infima over unit \(x\in\N_0\) in the inequality \(\|A^\dagger\|^{-1}\|Dx\|^2\leq(Ax,x)\) and its upper counterpart \((Ax,x)\leq\|A\|\|Dx\|^2\). Whenever \(\kappa>0\), the optimal constant \(\rho\) of~\cite[eq.~(16)]{K07} obeys \(\rho=\alpha^{-1}\leq\|A^\dagger\|/\kappa^2\). Because a vector in \(\N\) orthogonal to \(Q\D\) lies in \(S\), we have \(\overline{Q\D}=\N_0\), so taking the infimum in~\eqref{eq:gap} over the dense subspace \(Q\D\) recovers the minimum gap of~\cite[eq.~(21)]{K07}. Moreover, the projection of any \(x\in\N_0\) onto \(\N(A)\) is orthogonal to \(S\). By~duality, \(\|P_{\N(A)}|_{\N_0}\|\) equals the cosine of the Friedrichs angle between \(\N(A)\) and \(\N\) after removing \(S\) (zero if one reduced space vanishes), whose sine is \(\kappa\).
+
+Whenever we work on the reduced operator \(\K_0\), we keep the same symbols \(A,B,P,Q\) for their restrictions; on \(\HH_0\), \(Q=P_{\N_0}\), and the nonzero spectral values of \(A\), \(B^*B\), and \(\K\) are unchanged. Proposition~\ref{prop:reduction} and Lemma~\ref{lem:chord} below require only \(b>0\) and \(\alpha>0\), without closedness of \(\R(A)\). Table~\ref{tab:notation} collects the principal notation used throughout the paper.
+
+\begin{table}[tb]
+\caption{Principal notation across Sections~\ref{sec:framework}--\ref{sec:darcy} and Appendix~\ref{app:rst}.}
+\label{tab:notation}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Symbol & Meaning (defining section)\\
+\midrule
+\(\K,\ \K_0\) & Full block operator~\eqref{eq:full} and reduced restriction on \(\HH_0\oplus\VV_0\) (\S\ref{sec:framework})\\
+\(\N,\ \PP,\ Q,\ P\) & Constraint kernel \(\N(B)\), \(\N^\perp\), and projections \(P_{\N}, P_{\PP}\) (\S\ref{sec:framework})\\
+\(S,\ \HH_0,\ \VV_0,\ \N_0\) & Common kernel \(\N(A)\cap\N\), \(S^\perp\), \(\N(B^*)^\perp\), and \(\N\ominus S\) (\S\ref{sec:framework})\\
+\(A_{\N},\ \alpha\) & Compressed primal operator \(QA|_{\N}\) and coercivity~\eqref{eq:alpha} (\S\ref{sec:framework})\\
+\(b,\ \|A^\dagger\|^{-1},\ \D,\ D\) & Inf--sup gap~\eqref{eq:bconst}, leading gap~\eqref{eq:aconst}, closed \(\R(A)\), and \(P_{\D}\) (\S\ref{sec:framework})\\
+\(\kappa,\ \kappa_t,\ \gamma(u)\) & Infima \(\inf\|Dx\|\), \(\inf\|E_tx\|\) on \(\N_0\); profile \(\gamma(u)=\kappa_u^2\) (\S\ref{sec:framework}, \S\ref{sec:cap})\\
+\(p_{t,c}(s),\ r(t,c)\) & Comparison cubic~\eqref{eq:cubic} and first positive root in \((0,\min(t,b)]\) (\S\ref{sec:cubic})\\
+\(d_-,\ d_-(t,\nu_t)\) & Classical negative gap~\eqref{eq:edges} and dual threshold gap~\eqref{eq:negthresh} (\S\ref{sec:cubic}, \S\ref{sec:negthresh})\\
+\(A_t,\ \alpha_t,\ c_t\) & Capped operator \(\min(A,tI)\), cap coercivity~\eqref{eq:cap}, two-angle bound~\eqref{eq:ct} (\S\ref{sec:cap})\\
+\(E_t,\ G_t,\ \nu_t\) & Projections \(\mathbf{1}_{[t,\infty)}(A),\mathbf{1}_{[0,t]}(A)\) on \(\HH_0\); \(\inf_{\|x\|=1,x\in\PP}\|G_tx\|\) (\S\ref{sec:cap}, \S\ref{sec:negthresh})\\
+\(r_{\mathrm{cap}},\ q_j,\ \ell_{\mathrm{comb}}\) & Best cap cubic~\eqref{eq:optcap}, cap slopes~\eqref{eq:comb-weights}, combined-cap endpoint (\S\ref{sec:cap})\\
+\(F_\mu,\ \ell_t,\ \ell_{t_1,\dots,t_k},\ \ell_{\underline{\gamma}}\) & Scalar resolvent~\eqref{eq:Fmu} and sharp positive endpoints (\S\ref{sec:cap})\\
+\(\widehat{E},\ \zeta,\ e\) & Approximate low-subspace projector, \(\|\widehat{E}|_{\N_0}\|\), \(\|\widehat{E}-(I-E_t)\|\) (\S\ref{sec:inexact})\\
+\(L,\ W\) & Full-\(A\) positive ceiling~\eqref{eq:benchmark} and polar isometry \(B_{\mathrm{ext}}=bWP\) (\S\ref{sec:benchmark})\\
+\(h,\ J,\ \varepsilon,\ \delta_\pm(J)\) & Mesh size \(1/N\), stiff/soft resistances, signed Darcy edges (\S\ref{sec:negthresh}, \S\ref{sec:darcy})\\
+\(c_p,\ \chi_z(s)\) & Cosine of~\cite[Theorem~4.1]{RST} and Appendix~\ref{app:rst} cubic (App.~\ref{app:rst})\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Comparison principle and one-angle bounds}\label{sec:cubic}
+Fix \(b=\|B^\dagger\|^{-1}>0\). For any \(t>0\) and \(0<c\leq t\), let \(r(t,c)\) denote the unique root on \((0,\min(t,b)]\) of the monic cubic
+\begin{equation}\label{eq:cubic}
+ p_{t,c}(s)=s^3-ts^2-b^2s+b^2c .
+\end{equation}
+Existence and uniqueness on \((0,\min(t,b)]\) follow directly from \(p_{t,c}(0)=b^2c>0\), \(p_{t,c}(t)=b^2(c-t)\leq0\), \(p_{t,c}(b)=b^2(c-t)\leq0\), and the fact that \(p_{t,c}'(s)=3s^2-2ts-b^2\) is strictly negative on \((0,\min(t,b))\). By~compactness and uniqueness, \(r(t,c)\) is jointly continuous on \(\{(t,c):0<c\leq t\}\), strictly increases with \(c\) at fixed \(t\), and equals \(\min(t,b)\) when \(c=t\), including a double root at \(t=b\).
+
+Matrix cubic enclosures~\cite[Proposition~2.2]{GS}, \cite[Theorem~2]{KSZ} and penalty-free splittings~\cite[Theorem~3.4 and Remark~3.5(1)]{HM} rely on finite-dimensional eigenvalue equations and full-rank constraints. To unify and extend them to bounded operators with continuous spectrum and singular blocks, all positive cubic bounds below follow from one Hilbert-space Schur-complement comparison lemma.
+
+\begin{lemma}[Positive lower comparison operator]\label{lem:chord}
+Assume \(b=\|B^\dagger\|^{-1}>0\) on the reduced spaces. If a bounded self-adjoint operator \(C\) on \(\HH_0\) satisfies \(0\leq C\leq A\), \(C\leq tI\), and \((Cx,x)\geq c\|x\|^2\) for all \(x\in\N_0\) with \(0<c\leq t\), then
+\[
+ (0,r(t,c))\cap\spc(\K)=\varnothing .
+\]
+\end{lemma}
+\begin{proof}
+For \(s>0\), eliminating the multiplier in \(\K_0-sI\) via its invertible lower-right block \(-sI\) shows by bounded block Gaussian elimination that \(\K_0-sI\) is invertible if and only if the quadratic pencil \(sA+B^*B-s^2I\) is invertible on \(\HH_0\). Because~\(A\geq C\) and \(B^*B\geq b^2P\), it suffices to verify uniform positivity of \(sC+b^2P-s^2I\). For~\(0<s<r(t,c)\), set \(\Delta_s=b^2-s^2>0\) and \(T=\Delta_s I+sC\), so that \(sC+b^2P-s^2I=T-b^2Q\); factoring out \(T^{1/2}\) on both sides reduces uniform positivity to \(b^2\|QT^{-1}|_{\N_0}\|<1\), since \(\|T^{-1/2}Q\|^2=\|QT^{-1}Q\|\).
+
+On \([0,t]\), convexity of \(\lambda\mapsto(\Delta_s+s\lambda)^{-1}\) yields the chord inequality
+\[
+ (\Delta_s+s\lambda)^{-1}\leq \Delta_s^{-1}-\frac{s\lambda}{\Delta_s(\Delta_s+st)} .
+\]
+Applying functional calculus to \(C\) and compressing to \(\N_0\) gives
+\[
+ b^2\|QT^{-1}|_{\N_0}\|\leq \frac{b^2(\Delta_s+st-sc)}{\Delta_s(\Delta_s+st)} .
+\]
+The denominator minus the numerator equals \(s\,p_{t,c}(s)>0\) for \(0<s<r(t,c)\). Hence~\(sA+B^*B-s^2I\) is uniformly positive, excluding continuous as well as point spectrum. The kernel summand \(\N(\K)\) contributes no nonzero spectrum.
+\end{proof}
+
+Lemma~\ref{lem:chord} yields three immediate literature improvements. First, taking \(C=A\) and \(t=\|A\|\) extends the singular semidefinite cubic \(r(\|A\|,\alpha)\) of Krendl, Simoncini, and Zulehner~\cite[Theorem~2]{KSZ} to Hilbert-space operators with continuous spectrum. That cubic is optimal over operators consistent with \((\|A\|,\alpha,b)\), whereas~\cite[Theorem~1]{KSZ} uses the full inf--sup constant. Second, for a finite reduced matrix with singular \(A\geq0\), full-row-rank \(B\), and \(\alpha>0\), let \(g_{\mathrm{GS}}\) be the monic cubic of Gould and Simoncini~\cite[Proposition~2.2]{GS}, which also covers indefinite~\(A\). With smallest eigenvalue \(\lambda_{\min}(A)=0\), subtraction against~\eqref{eq:cubic} yields
+\[
+ p_{\|A\|,\alpha}(s)-g_{\mathrm{GS}}(s)=s\big[\|A\|^2-(\|A\|-\alpha)s\big]>0\qquad(0<s\leq\|A\|) .
+\]
+At \(s=r(\|A\|,\alpha)\) we thus have \(g_{\mathrm{GS}}(s)<0\) while \(g_{\mathrm{GS}}(0)=b^2\alpha>0\), proving that the Gould--Simoncini root lies strictly below \(r(\|A\|,\alpha)\). Third, Herzog and Mach~\cite[Assumption~3.2, Theorem~3.4, and Remark~3.5(1), eq.~(3.9)]{HM} (November~2013 preprint, imposing finite dimension before eq.~(3.3)) split a finite-dimensional leading block into a nonnegative base operator \(C\) with norm \(t\) and reduced coercivity \(c>0\), plus a nonnegative penalty term. Their penalty-independent bound is the unique root \(s\in(0,c)\) of
+\begin{equation}\label{eq:hm-quartic}
+ g_{\mathrm{HM}}(s)=t^2s^2+2s^3(c-s)+(s^2-b^2)(c-s)^2=0 .
+\end{equation}
+Dividing~\eqref{eq:hm-quartic} by \((c-s)^2\) gives \(t^2[s/(c-s)]^2+2s^3/(c-s)+s^2=b^2\), whose left-hand side increases strictly from \(0\) to \(\infty\) on \((0,c)\) and forces \(s<b\). Rearranging~\eqref{eq:hm-quartic} yields
+\[
+ (c-s)\,p_{t,c}(s)=s^2\big[t(t-c)+c^2+s(c-s)+s(t-s)\big]>0 .
+\]
+Since \(s<\min(t,b)\), the cubic sign test yields \(s<r(t,c)\) strictly for all \(0<c\leq t\), \(b>0\). With zero penalty, the \(3\times3\) witness in Theorem~\ref{thm:gap} below (with leading block \(\diag(t,0)\) and \(\kappa^2=c/t\)) attains \(r(t,c)\), while Lemma~\ref{lem:chord} certifies \(r(t,c)\) for every \(A\geq C\). Thus \(r(t,c)\) is the optimal penalty-independent bound over operators consistent with \((t,c,b)\).
+
+To remove the dependence on \(\|A\|\) on the positive side when \(\R(A)\) is closed, we take \(C=\|A^\dagger\|^{-1}D\) in Lemma~\ref{lem:chord}. For positive definite \(A\) and full-row-rank \(B\), Rusten and Winther~\cite[Lemma~2.1]{RW} proved a two-interval enclosure whose inner negative endpoint equals~\eqref{eq:edges} below and whose inner positive endpoint is \(\lambda_{\min}(A)\). They established sharpness via direct sums of the blocks in~\cite[eq.~(2.7)]{RW} with eigenvalues~\cite[eq.~(2.8)]{RW} (see~\cite[p.~890]{RW}). Bradley and Greif~\cite[Lemma~2]{BG} noted that this proof extends to semidefinite \(A\), yielding zero as the positive lower endpoint whenever \(A\) is singular. Theorem~\ref{thm:gap} lifts the reduced minimum gap of~\cite[Theorem~4.4]{K07} to the full block operator \(\K\), upgrading that zero positive endpoint to \(r(\|A^\dagger\|^{-1},\|A^\dagger\|^{-1}\kappa^2)>0\) while preserving the classical negative endpoint. Both endpoints are optimal over operators consistent with \((\|A^\dagger\|^{-1},\|A\|,b,\kappa)\) and attained simultaneously by a five-dimensional matrix. Adjoining null coordinates gives a singular system with the same reduced data and nonzero spectrum.
+
+\begin{theorem}[Sharp gap from the reduced kernel angle]\label{thm:gap}
+Suppose \(A\ne0\) and \(B\ne0\) have closed ranges with \(\N_0\ne\{0\}\), \(b=\|B^\dagger\|^{-1}>0\), \(\|A^\dagger\|^{-1}>0\), and \(\kappa>0\) as in \eqref{eq:bconst}--\eqref{eq:gap}. Set
+\begin{equation}\label{eq:edges}
+ r=r\big(\|A^\dagger\|^{-1},\,\|A^\dagger\|^{-1}\kappa^2\big),\qquad
+ d_-=\frac{2b^2}{\sqrt{\|A\|^2+4b^2}+\|A\|}.
+\end{equation}
+Then
+\begin{equation}\label{eq:enclosure}
+ \spc(\K)\cap(-d_-,r)\subseteq\{0\},\qquad
+ \|\K^\dagger\|\leq\max\{d_-^{-1},r^{-1}\}.
+\end{equation}
+For every admissible choice of \(0<\|A^\dagger\|^{-1}\leq\|A\|\), \(b>0\), and \(0<\kappa\leq1\), both endpoints in~\eqref{eq:enclosure} are attained simultaneously by a single finite-dimensional system, which may also have nontrivial primal and multiplier null spaces.
+\end{theorem}
+\begin{proof}
+Applying Lemma~\ref{lem:chord} to \(C=\|A^\dagger\|^{-1}D\), which has upper bound \(\|A^\dagger\|^{-1}\) and reduced coercivity at least \(\|A^\dagger\|^{-1}\kappa^2\), gives \((0,r)\cap\spc(\K)=\varnothing\). For the negative side, let \(s>0\) and eliminate the primal block in \(\K_0+sI\). Its lower-right Schur complement on \(\VV_0\) is \(sI-B(A+sI)^{-1}B^*\), and on \(\VV_0\) we have
+\[
+ B(A+sI)^{-1}B^*\geq\frac{BB^*}{\|A\|+s}\geq\frac{b^2}{\|A\|+s}I,
+\]
+using the equal lower singular bounds of \(B|_{\PP}\) and \(B^*|_{\VV_0}\). This Schur complement is uniformly negative whenever \(0<s<d_-\). By Proposition~\ref{prop:reduction}, \(0\notin\spc(\K_0)\), so the spectral theorem bounds \(\|\K_0^{-1}\|=\|\K^\dagger\|\) by \(\max\{d_-^{-1},r^{-1}\}\).
+
+For simultaneous attainment, first take \(\HH_1=\mathbb{R}^2\), \(\VV_1=\mathbb{R}\), \(A_1=\diag(\|A^\dagger\|^{-1},0)\), and \(B_1=b(\sqrt{1-\kappa^2},\,\kappa)\). A~unit vector spanning \(\N(B_1)\) has first entry of magnitude \(\kappa\), realizing~\eqref{eq:gap}, and expanding \(\det(sI-\K_1)\) reproduces the cubic~\eqref{eq:cubic} with root \(r\). Next adjoin an independent scalar saddle pair \((\|A\|,b)\) on \(\mathbb{R}\oplus\mathbb{R}\); its eigenvalues are \(-d_-\) and \((\|A\|+\sqrt{\|A\|^2+4b^2})/2>\|A\|\geq r\), and its primal direction belongs to neither \(\N(A)\) nor \(\N(B)\), leaving \(\|A^\dagger\|^{-1}\), \(b\), and \(\kappa\) unchanged while setting the leading norm to \(\|A\|\). By~\eqref{eq:enclosure}, no eigenvalue can lie closer to zero on either side. Adjoining~independent zero primal and multiplier coordinates produces a singular full matrix with the same reduced constants and nonzero spectrum.
+\end{proof}
+
+For compatible original data (\(g\perp S\)), Theorem~\ref{thm:gap} yields
+\[
+ \|(\sigma,u)_{\mathrm{normal}}\|\leq\|\K^\dagger\|\big(\|g\|^2+\|Bf\|^2\big)^{1/2},
+\]
+sharp in the norm of \((g,Bf)\). At \(\kappa=1\) the positive endpoint is \(\min(\|A^\dagger\|^{-1},b)\), while at fixed positive \(\|A^\dagger\|^{-1}\) and \(b\), \eqref{eq:cubic} gives \(r/(\|A^\dagger\|^{-1}\kappa^2)\to1\) as \(\kappa\downarrow0\), so small-angle loss on the positive side is quadratic in \(\kappa\). In the exceptional cases: if \(\N_0=\{0\}\) and \(B\ne0\) has closed range, then \(B^*B\geq b^2I\) on \(\HH_0\) gives the positive bound \(b\) directly while the negative proof still holds; if \(A=0\), the nonzero spectrum is the symmetric singular spectrum of \(B\); if \(B=0\), it is the nonzero spectrum of \(A\); and the zero operator has zero pseudoinverse.
+
+In~finite dimensions with invertible \(\K\), singular \(A\geq0\), and \(0<\dim\N<n\), Bradley and Greif~\cite[Theorem~11]{BG} bound positive eigenvalues via any splitting \(0\leq A_1\leq A\) with \(\operatorname{rank}(A_1)=\dim\N\) and the smallest principal angle between \(\R(A_1)\) and \(\PP=\R(B^*)\). Choosing the projected subspace \(\LL=D\N\) of~\cite[Lemma~4.6]{K07} gives the admissible summand \(A_1=\|A^\dagger\|^{-1}P_{\LL}\). For every \(x\in\N\) and every subspace \(\LL'\subseteq\D\) with \(\dim\LL'=\dim\N\), orthogonality gives \(P_{D\N}x=Dx\) and \(\|P_{\LL'}x\|\leq\|Dx\|\). Because \(P_{\LL'}|_{\N}\) and \(P_\N|_{\LL'}\) are adjoints between equal-dimensional spaces, they share the same least singular value, so \(\LL=D\N\) maximizes that smallest-angle sine over all \(\dim\N\)-dimensional subspaces of \(\D\) and attains \(\kappa\), while not necessarily optimizing all factors of an arbitrary splitting. Substituting \(A_1\) into~\cite[Theorem~11]{BG} (equivalently, applying Kaur and Lui~\cite[Theorem~3.1]{KL} to \(A+\beta B^*B\) inside~\cite[Theorem~4]{BG}) yields the augmentation bound
+\[
+ \min\big\{\|A^\dagger\|^{-1}\delta,\ b\sqrt\delta\big\},\qquad
+ \delta=1-\sqrt{1-\kappa^2} .
+\]
+Evaluating this estimate on the \(3\times3\) extremizer of Theorem~\ref{thm:gap} shows that \(r\) in~\eqref{eq:edges} dominates this bound, with strict improvement on the matrix of Section~\ref{sec:strict}, where \(\min\{\delta,\sqrt\delta\}=1-1/\sqrt3\) lies below \(1/2\) while \(r>1/2\). Meanwhile,~\cite[Corollary~3.12]{KL} targets the smallest singular value (combining both signs) and~\cite[Theorem~3.4]{BG24} clusters eigenvalues of an ideally preconditioned pencil.
+
+\section{Positive spectral edge from caps and thresholds}\label{sec:cap}
+Work on the reduced spaces of Proposition~\ref{prop:reduction}, with \(A\geq0\) bounded, \(\|A\|>0\), \(b=\|B^\dagger\|^{-1}>0\), and \(\N_0\ne\{0\}\). For \(0<t\leq\|A\|\), introduce the capped operator \(A_t=\min(A,tI)\) by spectral calculus, corresponding to the eigenvalue function \(\lambda\mapsto\min(\lambda,t)\); it serves as a lower comparison for the original operator in the original product norm. In~\eqref{eq:opening}, capping at \(t=1\) retains energy on every constraint-kernel vector even as the smallest leading eigenvalue \(\varepsilon\downarrow0\).
+
+For any threshold \(t>0\), let \(E_t=\mathbf{1}_{[t,\infty)}(A)|_{\HH_0}\) be the orthogonal spectral projection of \(A|_{\HH_0}\) onto \([t,\infty)\) (which vanishes for \(t>\|A\|\)), and define the upper-subspace projection infimum and reduced cap coercivity
+\begin{align}
+ \kappa_t&=\inf_{\substack{x\in\N_0\\\|x\|=1}}\|E_t x\|,
+ \qquad
+ \kappa_t^2=1-\|(I-E_t)|_{\N_0}\|^2, \label{eq:kappat}\\
+ \alpha_t&=\inf_{\substack{x\in\N_0\\\|x\|=1}}(A_t x,x) . \label{eq:cap}
+\end{align}
+Here the second identity in~\eqref{eq:kappat} follows from \(\|E_tx\|^2+\|(I-E_t)x\|^2=\|x\|^2\) (including when the operator norm is an unattained supremum). Algebraically, \(\R(E_t)\) is the largest closed \(A\)-invariant subspace \(F\subseteq\HH_0\) on which \((Ax,x)\geq t\|x\|^2\), since any such \(F\) reduces \(A|_{\HH_0}\) with spectrum in \([t,\infty)\).
+
+\medskip\noindent\textbf{A positive spectral bound from one function.}
+For \(u>0\) put \(\gamma(u)=\kappa_u^2\), and let \(\underline{\gamma}:(0,\|A\|]\to[0,1]\) be any nonincreasing lower bound for \(\gamma\). For every unit vector \(x\in\N_0\), the spectral measure of \(A|_{\HH_0}\) at \(x\) assigns at least \(\underline{\gamma}(u)\) to \([u,\|A\|]\). Fix \(0<s<b\) and set
+\begin{equation}\label{eq:phis}
+ \Delta_s=b^2-s^2,\qquad
+ \phi_s(\lambda)=\frac{b^2\lambda}{\Delta_s+s\lambda},\qquad
+ \phi_s'(u)=\frac{b^2 \Delta_s}{(\Delta_s+su)^2} .
+\end{equation}
+A~sufficient condition for \((0,s]\cap\spc(\K)=\varnothing\) is
+\begin{equation}\label{eq:inttest}
+ \int_0^{\|A\|}\phi_s'(u)\,\underline{\gamma}(u)\,du>s .
+\end{equation}
+Theorem~\ref{thm:profile} proves that~\eqref{eq:inttest} is sharp for every admissible left-continuous profile \(\underline{\gamma}\), not only for finite step functions. To~see why~\eqref{eq:inttest} holds, write \(\phi_s(\lambda)=\int_0^\lambda\phi_s'(u)\,du\). Integrating against the spectral measure of a unit vector \(x\in\N_0\) and applying Tonelli's theorem (as \(u=\lambda\) has measure zero) gives
+\begin{equation}\label{eq:phi-int}
+ (\phi_s(A)x,x)=\int_0^{\|A\|}\phi_s'(u)\|E_u x\|^2\,du .
+\end{equation}
+Condition~\eqref{eq:inttest} therefore bounds \(\inf_{x\in\N_0,\,\|x\|=1}(\phi_s(A)x,x)\) strictly above \(s\). The~exact identity \(b^2(\Delta_s I+sA)^{-1}=(b^2I-s\phi_s(A))/\Delta_s\) yields \(b^2\|Q(\Delta_s I+sA)^{-1}|_{\N_0}\|<1\). Factoring \(\Delta_s I+sA-b^2Q\) as in Lemma~\ref{lem:chord} gives uniform positivity of \(sA+B^*B-s^2I\). Dividing by \(s\) produces \(A+B^*B/s-sI\), which increases in operator order as \(s\) decreases; the Schur complement therefore excludes every shift in \((0,s]\), including continuous spectrum.
+
+Every sharp positive endpoint in this section is obtained by associating to a left-continuous profile \(\underline{\gamma}:(0,\Lambda]\to[0,1]\) (nonincreasing and positive somewhere on \((0,\Lambda]\)) the unique Borel probability measure \(\mu\) on \([0,\Lambda]\) with closed upper tails \(\mu([u,\Lambda])=\underline{\gamma}(u)\) for \(u\in(0,\Lambda]\) (having atom \(1-\underline{\gamma}(0^+)\) at \(0\)) and defining
+\begin{equation}\label{eq:Fmu}
+ F_\mu(s)=\int_{[0,\Lambda]}\frac{b^2}{b^2-s^2+s\lambda}\,d\mu(\lambda),\qquad 0\leq s<b .
+\end{equation}
+Each positive integrand is strictly convex on \([0,b)\): for \(\xi(s)=b^2+s\lambda-s^2>0\), its second derivative \((1/\xi)''\) equals \(2[(\lambda-2s)^2+\xi]/\xi^3>0\). Moreover, \(F_\mu(0)=1\) and \(F_\mu'(0)=-\int_{[0,\Lambda]}\lambda\,d\mu/b^2<0\) (differentiation under the integral sign is justified on compact subintervals since \(\lambda\in[0,\Lambda]\)). Hence \(F_\mu(s)=1\) has at most one solution in \((0,b)\); define \(\ell_{\underline{\gamma}}\) to be that unique positive root if it exists and \(\ell_{\underline{\gamma}}=b\) otherwise, so \(F_\mu(s)<1\) on \((0,\ell_{\underline{\gamma}})\). Writing \(I_{\underline{\gamma}}(s)=\int_0^\Lambda\phi_s'(u)\,\underline{\gamma}(u)\,du\), Tonelli's theorem gives \(I_{\underline{\gamma}}(s)=\int_{[0,\Lambda]}\phi_s(\lambda)\,d\mu(\lambda)\), and direct algebra yields
+\begin{equation}\label{eq:Fmu-sub}
+ F_\mu(s)-1=\frac{s\bigl(s-I_{\underline{\gamma}}(s)\bigr)}{b^2-s^2} .
+\end{equation}
+Since \(\gamma(u)=0\) for \(u>\|A\|\), any operator with \(\|A\|\leq\Lambda\) and \(\gamma\geq\underline{\gamma}\) forces \(\underline{\gamma}(u)=0\) for \(u>\|A\|\); thus \(F_\mu(s)<1\) on \((0,\ell_{\underline{\gamma}})\) implies \(I_{\underline{\gamma}}(s)=\int_0^{\|A\|}\phi_s'(u)\,\underline{\gamma}(u)\,du>s\), and~\eqref{eq:inttest} excludes the entire interval \((0,\ell_{\underline{\gamma}})\) from \(\spc(\K)\).
+
+The~spectral cap measures a different quantity. For \(0<t\leq\|A\|\), writing \(\min(\lambda,t)=\int_0^t\mathbf{1}_{[u,\infty)}(\lambda)\,du\) and integrating against the spectral measure gives
+\begin{equation}\label{eq:cap-int}
+ A_t=tE_t+A(I-E_t),\qquad
+ \alpha_t=\inf_{\substack{x\in\N_0\\\|x\|=1}}\int_0^t\|E_u x\|^2\,du
+ \ \geq\ \int_0^t\gamma(u)\,du\ \geq\ t\kappa_t^2 .
+\end{equation}
+Different vectors may minimize the projection at different levels, so an independent value of \(\alpha_t\) can retain information lost by pointwise lower bounds. For the capped cubic, the scalar inequality \(\phi_s(\lambda)\geq b^2\min(\lambda,t)/(\Delta_s+st)\) gives the sufficient condition \(b^2\alpha_t>s(\Delta_s+st)\), equivalently \(p_{t,\alpha_t}(s)>0\) up to its first positive root; thus the cubic uses the exact capped energy whenever it is available. For finite step data \(0=t_0<t_1<\dots<t_k\leq\|A\|\) with \(1\geq\kappa_1\geq\dots\geq\kappa_k\geq0\) and \(\kappa_j\leq\kappa_{t_j}\), the largest pointwise lower bound is the staircase \(\underline{\gamma}(u)=\kappa_j^2\) on \((t_{j-1},t_j]\) (vanishing above \(t_k\)), for which~\eqref{eq:inttest} becomes
+\begin{equation}\label{eq:step-test}
+ \sum_{j=1}^k \kappa_j^2\bigl[\phi_s(t_j)-\phi_s(t_{j-1})\bigr]>s .
+\end{equation}
+For one step this reduces to \(s^3-t_1s^2-b^2s+b^2t_1\kappa_1^2>0\) up to its first positive root; for two steps the extra guaranteed mass at \(t_2\) contributes \(\kappa_2^2[\phi_s(t_2)-\phi_s(t_1)]\), showing why both levels should enter the same test.
+
+\subsection{Spectral caps and the two-projection estimate}\label{sec:caps}
+In~Sections~\ref{sec:caps}--\ref{sec:strict}, assume closed ranges with \(\|A^\dagger\|^{-1}>0\) and \(\kappa>0\); closedness of \(\R(A)\) is dropped in Section~\ref{sec:multi}. The~cap theorem uses Lemma~\ref{lem:chord} with a continuous family of comparison bases in the spirit of~\cite[Assumption~3.2]{HM}, with \(E_{\|A^\dagger\|^{-1}}=D|_{\HH_0}\), \(\kappa_{\|A^\dagger\|^{-1}}=\kappa\), and \(0\leq\kappa_t\leq\kappa\) (for \(t>\|A^\dagger\|^{-1}\), \(\kappa_t\) may vanish). Theorem~\ref{thm:cap} identifies the best bound within the capped-cubic family, unifying the Krendl--Simoncini--Zulehner bound~\cite[Theorem~2]{KSZ} and Theorem~\ref{thm:gap} as endpoints of a concave feasibility problem.
+
+\begin{theorem}[Optimizing the spectral cap]\label{thm:cap}
+Every positive spectral value of \(\K\) is bounded below by the attained maximum
+\begin{equation}\label{eq:optcap}
+ r_{\mathrm{cap}}=\max_{\|A^\dagger\|^{-1}\leq t\leq\|A\|} r(t,\alpha_t),
+\end{equation}
+which includes both the Krendl--Simoncini--Zulehner bound \(r(\|A\|,\alpha)\) at \(t=\|A\|\) and the one-angle bound \(r(\|A^\dagger\|^{-1},\|A^\dagger\|^{-1}\kappa^2)\) at \(t=\|A^\dagger\|^{-1}\). For \(0<s<b\), some cap certifies \(r(t,\alpha_t)\geq s\) if and only if some \(t\in[\max(\|A^\dagger\|^{-1},s),\|A\|]\) satisfies
+\begin{equation}\label{eq:captest}
+ \alpha_t-(s^2/b^2)t\geq s-s^3/b^2,
+\end{equation}
+and the left-hand side of~\eqref{eq:captest} is concave in \(t\).
+\end{theorem}
+\begin{proof}
+Since \(0\leq A_t\leq A\) and \(A_t\leq tI\), Lemma~\ref{lem:chord} yields \((0,r(t,\alpha_t))\cap\spc(\K)=\varnothing\). Both \(t\mapsto A_t\) and \(t\mapsto\alpha_t\) are \(1\)-Lipschitz by functional calculus and~\eqref{eq:cap}, so~\eqref{eq:optcap} is attained. The endpoint values follow from \(A_{\|A\|}=A\) and \(A_{\|A^\dagger\|^{-1}}=\|A^\dagger\|^{-1}D\). For \(s\leq t\) and \(s<b\), rearranging \(p_{t,\alpha_t}(s)\geq0\) produces~\eqref{eq:captest}, and monotonicity of \(p_{t,\alpha_t}\) on \((0,\min(t,b)]\) gives the equivalence. Each Rayleigh quotient \((A_tx,x)\) integrates the concave function \(t\mapsto\min(\lambda,t)\) against a positive spectral measure, and taking the infimum preserves concavity.
+\end{proof}
+
+Because \(\spc(A)\) misses \((0,\|A^\dagger\|^{-1})\), comparing scalar functions on \(\{0\}\) and \([\|A^\dagger\|^{-1},\|A\|]\) and taking Rayleigh quotients on \(\N_0\) yields
+\begin{equation}\label{eq:ct}
+ A_t\geq\|A^\dagger\|^{-1}D+(t-\|A^\dagger\|^{-1})E_t,\quad
+ \alpha_t\geq c_t:=\|A^\dagger\|^{-1}\kappa^2+(t-\|A^\dagger\|^{-1})\kappa_t^2,
+\end{equation}
+so Lemma~\ref{lem:chord} certifies the positive spectral lower bound \(r(t,c_t)\) using only \(\|A^\dagger\|^{-1}\), \(t\), \(\kappa\), and \(\kappa_t\) (via~\eqref{eq:kappat}).
+
+While Theorem~\ref{thm:cap} optimizes over the family of individual capped cubics, sampling \(\alpha_t\) at several thresholds \(0=t_0<t_1<\dots<t_k\leq\|A\|\) supports a sharper combined test using the same data. Setting \(a_0=0\), given cap lower bounds \(a_j\leq\alpha_{t_j}\) (\(1\leq j\leq k\)), define the finite slopes and positive secant-difference weights
+\begin{equation}\label{eq:comb-weights}
+ q_j=\frac{a_j-a_{j-1}}{t_j-t_{j-1}},\quad
+ \theta_j=\begin{cases}
+  \frac{\phi_s(t_j)-\phi_s(t_{j-1})}{t_j-t_{j-1}}-\frac{\phi_s(t_{j+1})-\phi_s(t_j)}{t_{j+1}-t_j}, & 1\leq j<k,\\[4pt]
+  \frac{\phi_s(t_k)-\phi_s(t_{k-1})}{t_k-t_{k-1}}, & j=k,
+ \end{cases}
+\end{equation}
+where \(\theta_j>0\) for every \(0<s<b\) because \(\phi_s\) is strictly increasing and strictly concave on \([0,\infty)\).
+
+\begin{proposition}[Sharp combined spectral caps]\label{prop:combcaps}
+Assume \(b=\|B^\dagger\|^{-1}>0\), \(\N_0\ne\{0\}\), \(A\geq0\) is bounded, and \(0=t_0<t_1<\dots<t_k\leq\|A\|\).
+\textup{(i)}~For any real lower bounds \(a_j\leq\alpha_{t_j}\) (\(1\leq j\leq k\), \(a_0=0\)), if \(0<s<b\) satisfies
+\begin{equation}\label{eq:comb-test}
+ \sum_{j=1}^k q_j\bigl[\phi_s(t_j)-\phi_s(t_{j-1})\bigr]
+ =\sum_{j=1}^k \theta_j a_j > s,
+\end{equation}
+then \((0,s]\cap\spc(\K)=\varnothing\).
+\textup{(ii)}~When the exact cap coercivities \(a_j=\alpha_{t_j}\) are prescribed with \(a_k>0\), concavity and \(0\leq\alpha_t\leq t\) force \(1\geq q_1\geq\dots\geq q_k\geq0\). Consequently, the atomic probability measure \(\mu_{\mathrm{comb}}\) with weights \(1-q_1\) at \(0\), \(q_j-q_{j+1}\) at \(t_j\) (\(1\leq j<k\)), and \(q_k\) at \(t_k\) defines via~\eqref{eq:Fmu} a positive endpoint \(\ell_{\mathrm{comb}}\in(0,b]\) satisfying \((0,\ell_{\mathrm{comb}})\cap\spc(\K)=\varnothing\) and \(\ell_{\mathrm{comb}}\geq\max_{1\leq j\leq k}r(t_j,a_j)\). Over operators with \(0\leq A\leq t_kI\) (in particular when \(t_k=\|A\|\)), \(\|B^\dagger\|^{-1}=b\), and \(\alpha_{t_j}=a_j\), \(\ell_{\mathrm{comb}}\) is attained by the \((k{+}1)\)-primal, \(k\)-multiplier matrix with \(A=\diag(0,t_1,\dots,t_k)\), \(v=(\sqrt{1-q_1},\sqrt{q_1-q_2},\dots,\sqrt{q_k})^T\), and \(B=bP_{v^\perp}\).
+\end{proposition}
+\begin{proof}
+For~\textup{(i)}, the function \(\psi_s(\lambda)=\sum_{j=1}^k\theta_j\min(\lambda,t_j)\) is continuous and piecewise linear on \([0,\infty)\), vanishes at \(0\), has slope \(\sum_{i=j}^k\theta_i=(\phi_s(t_j)-\phi_s(t_{j-1}))/(t_j-t_{j-1})\) on \([t_{j-1},t_j]\), agrees with \(\phi_s\) at each node \(t_j\), and stays constant at \(\phi_s(t_k)\) for \(\lambda\geq t_k\). Since \(\phi_s\) is increasing and concave on \([0,\infty)\), \(\psi_s(\lambda)\leq\phi_s(\lambda)\) for all \(\lambda\geq0\), giving the operator inequality \(\phi_s(A)\geq\sum_{j=1}^k\theta_j A_{t_j}\) on \(\HH_0\). Taking the quadratic form at any unit \(x\in\N_0\) and using \(\theta_j>0\) and summation by parts yields
+\[
+ (\phi_s(A)x,x)\geq\sum_{j=1}^k\theta_j\alpha_{t_j}\geq\sum_{j=1}^k\theta_j a_j=\sum_{j=1}^k q_j\bigl[\phi_s(t_j)-\phi_s(t_{j-1})\bigr]>s .
+\]
+The Schur-complement factorization after~\eqref{eq:phi-int} thus excludes \((0,s]\) from \(\spc(\K)\).
+
+For~\textup{(ii)}, concavity of \(t\mapsto\alpha_t\) on \((0,\infty)\) together with \(0\leq\alpha_t\leq t\) yields \(1\geq q_1\geq\dots\geq q_k\geq0\), so \(\mu_{\mathrm{comb}}\) is a probability measure with positive mass above \(0\) (since \(a_k=\sum_{j=1}^k q_j(t_j-t_{j-1})>0\) implies \(q_1>0\)). By~\eqref{eq:Fmu-sub}, \(F_{\mu_{\mathrm{comb}}}(s)<1\) is equivalent to~\eqref{eq:comb-test}, so~\textup{(i)} excludes \((0,\ell_{\mathrm{comb}})\). On the stated matrix, the unit vector \(v\) spans \(\N_0\) (as \(q_1>0\) rules out \(v\in\N(A)\)), its exact capped energy at \(t_m\) equals \(\sum_{i=0}^k v_i^2\min(t_i,t_m)\), which sums by parts to \(\sum_{j=1}^m q_j(t_j-t_{j-1})=a_m\) for \(1\leq m\leq k\), and the rank-one Schur determinant matches \(1-F_{\mu_{\mathrm{comb}}}(s)\) (with the zero-level coordinate supplying the fallback eigenvalue \(b\) when \(q_1=1\) and no interior root exists). Applying Lemma~\ref{lem:chord} to each cap \(A_{t_j}\) on this common witness proves \(\ell_{\mathrm{comb}}\geq\max_{1\leq j\leq k}r(t_j,a_j)\).
+\end{proof}
+
+Notice that the slopes \(q_j\) need not lie below the pointwise projection infima \(\gamma(u)=\kappa_u^2\), and finite cap samples have no universal dominance over unrelated projection measurements. For example, take \(A=\diag(1,2)\) and \(B=(0,2)\), so \(\|A\|=b=2\) and \(\N_0=\operatorname{span}\{e_1\}\). The single cap at \(t_1=2\) gives \(\alpha_2=1\), slope \(q_1=1/2>0=\kappa_2^2\), and bound \(r(2,1)<1\) (since \(p_{2,1}(1)=-1<0\)), whereas the projector at \(t=1\) gives \(\kappa_1=1\) and the exact positive edge \(r(1,1)=1\). Proposition~\ref{prop:combcaps} operates directly on the integrated cap values rather than through~\eqref{eq:inttest}. When cap values are uncertain, one substitutes rigorous lower bounds \(a_j\leq\alpha_{t_j}\) into the nonnegative combination \(\sum_{j=1}^k\theta_j a_j>s\) without requiring monotone slopes. Passing to the entire cap curve \(a(t)=\alpha_t\) on \([0,\|A\|]\) uses its nonincreasing left-continuous left derivative \(q(t)=a'_-(t)\in[0,1]\), which satisfies \(\alpha_t=\int_0^t q(u)\,du\). The representation \(\phi_s(\lambda)=\phi_s'(\|A\|)\lambda+\int_0^{\|A\|}[-\phi_s''(t)]\min(\lambda,t)\,dt\) and Theorem~\ref{thm:profile} then yield the sharp full-curve endpoint, which dominates the exact-profile endpoint \(\ell_\gamma\) because \(\alpha_t\geq\int_0^t\gamma(u)\,du\) in~\eqref{eq:cap-int}.
+
+\subsection{The sharp two-threshold positive endpoint}\label{sec:two-thresh}
+Specializing~\eqref{eq:Fmu} to two levels \(0<\|A^\dagger\|^{-1}<t\leq\|A\|\) with \(b>0\), \(0<\kappa\leq1\), and \(0\leq\kappa_t\leq\kappa\) assigns weights
+\begin{align}
+ w_0&=1-\kappa^2,\qquad w_1=\kappa^2-\kappa_t^2,\qquad w_2=\kappa_t^2,\label{eq:w}\\
+ F_t(s)&=\frac{b^2w_0}{b^2-s^2}
+       +\frac{b^2w_1}{b^2+s\|A^\dagger\|^{-1}-s^2}
+       +\frac{b^2w_2}{b^2+st-s^2},\qquad 0\leq s<b, \label{eq:Ft}
+\end{align}
+corresponding to the atomic measure \(\mu=w_0\delta_0+w_1\delta_{\|A^\dagger\|^{-1}}+w_2\delta_t\), and defines the positive endpoint \(\ell_t\in(0,b]\) by the root convention of~\eqref{eq:Fmu}.
+
+\begin{theorem}[Sharp two-threshold positive endpoint]\label{thm:sharpbands}
+Under these assumptions,
+\begin{equation}\label{eq:optimalbands}
+ (0,\ell_t)\cap\spc(\K)=\varnothing,\qquad
+ \ell_t\geq \max\big\{r(t,c_t),\,r\big(\|A^\dagger\|^{-1},\,\|A^\dagger\|^{-1}\kappa^2\big)\big\}.
+\end{equation}
+For every admissible tuple \((\|A^\dagger\|^{-1},t,b,\kappa,\kappa_t)\), \(\ell_t\) is attained as the least positive eigenvalue of a saddle matrix with three primal and two multiplier coordinates. It remains optimal when \(\|A\|\geq t\) is also prescribed, when the sharp negative endpoint \(-d_-\) is required simultaneously (in seven dimensions), and when \(\K\) is required to be singular.
+\end{theorem}
+\begin{proof}
+Because \(F_t\) is the discrete case~\eqref{eq:Fmu} of the two-step profile, exclusion of \((0,\ell_t)\) follows directly from~\eqref{eq:Fmu-sub} and~\eqref{eq:inttest}.
+
+For attainment, set \(\HH=\mathbb{R}^3\), \(A=\diag(0,\|A^\dagger\|^{-1},t)\), \(v=(\sqrt{w_0},\sqrt{w_1},\sqrt{w_2})^T\), and \(B=bP_{v^\perp}:\mathbb{R}^3\to v^\perp\cong\mathbb{R}^2\). Because \(w_1+w_2=\kappa^2>0\), the unit vector \(v\) spans \(\N=\N_0\), realizing \(\|Dv\|=\kappa\) and \(\|E_tv\|=\kappa_t\) identically. For~\(0<s<b\), the Schur complement \(sA+b^2P_{v^\perp}-s^2I=((b^2-s^2)I+sA)-b^2vv^T\) is singular if and only if \(b^2(((b^2-s^2)I+sA)^{-1}v,v)=F_t(s)=1\). If no root exists in \((0,b)\), then \(w_0=0\) (otherwise \(F_t(s)\to\infty\) as \(s\uparrow b\)), so the first coordinate vector lies in \(v^\perp\) and pairs with its multiplier to produce eigenvalues \(\pm b\); thus \(\ell_t\) is attained in every case. Applying Theorem~\ref{thm:gap} and~\eqref{eq:ct} to this extremizer yields the second inequality in~\eqref{eq:optimalbands} (where equality can occur, for instance when \(\kappa_t=0\)). To prescribe \(\|A\|\geq t\) and attain \(-d_-\) simultaneously, adjoin the scalar saddle pair \((\|A\|,b)\) from Theorem~\ref{thm:gap} (a \(7\times7\) matrix): its positive eigenvalue exceeds \(\|A\|\geq t\geq\ell_t\) (immediate if \(b\leq t\); if \(t<b\), then \(F_t(t)\geq1\) since \(b^2+t\lambda-t^2\leq b^2\) for \(\lambda\in\{0,\|A^\dagger\|^{-1},t\}\)), and it leaves \(\N_0,\kappa,\kappa_t\) unchanged. Adjoining independent zero primal and multiplier summands makes \(\K\) singular without altering its nonzero spectrum or reduced data.
+\end{proof}
+
+Thus \(\max\{\ell_t^{-1},d_-^{-1}\}\) gives a sharp bound on \(\|\K^\dagger\|\) over operators consistent with the prescribed two-threshold and block data (when the two levels coincide at \(t=\|A^\dagger\|^{-1}\), we take the one-level value \(r(\|A^\dagger\|^{-1},\|A^\dagger\|^{-1}\kappa^2)\)). The same three-level witness attains the primal coercivity bound of~\cite[Theorems~4.2--4.4]{K07} and the load-response bound~\eqref{eq:load-response} below for changes in the load in the generalized Bott--Duffin representation of Arias, Corach, and Gonzalez~\cite[Theorem~4.5 and Proposition~4.8]{ACG}.
+
+\begin{corollary}[Primal and load-response stability]\label{cor:load}
+Under the hypotheses of Theorem~\ref{thm:sharpbands}, the optimal coercivity reciprocal \(\rho=\alpha^{-1}\) in~\cite[Theorems~4.2--4.4]{K07} satisfies
+\begin{equation}\label{eq:rho-two}
+ \rho=\frac{1}{\alpha}\ \leq\ \frac{1}{c_t}\ =\ \frac{1}{\|A^\dagger\|^{-1}\kappa^2+(t-\|A^\dagger\|^{-1})\kappa_t^2}\ \leq\ \frac{\|A^\dagger\|}{\kappa^2},
+\end{equation}
+improving the one-angle bound strictly whenever \(t>\|A^\dagger\|^{-1}\) and \(\kappa_t>0\). For compatible \((g,f)\) in~\eqref{eq:mixed}, the normal solution obeys \(\|\sigma\|^2\leq \|f\|^2+\|g-APf\|^2/c_t^2\), and fixing \(f\) while perturbing \(g\) by any admissible load \(\Delta g\perp S\) yields \(\Delta\sigma\in\N_0\) solving \(A_{\N}|_{\N_0}\Delta\sigma=P_{\N_0}\Delta g\) with
+\begin{equation}\label{eq:load-response}
+ \|\Delta\sigma\|\leq\frac{\|P_{\N_0}\Delta g\|}{c_t} .
+\end{equation}
+Both \(1/c_t\) in~\eqref{eq:rho-two} and~\eqref{eq:load-response} are optimal over operators consistent with \((\|A^\dagger\|^{-1},\allowbreak t,\allowbreak \kappa,\allowbreak \kappa_t)\), attained on the extremizer of Theorem~\ref{thm:sharpbands} at \(\Delta g=v\).
+\end{corollary}
+\begin{proof}
+Since \(A\geq A_t\), \eqref{eq:ct} yields \(\alpha\geq\alpha_t\geq c_t\geq\|A^\dagger\|^{-1}\kappa^2\), giving~\eqref{eq:rho-two} and (via~\cite[eq.~(17)]{K07}) the primary norm estimate. By Proposition~\ref{prop:reduction}, subtracting two solutions with the same \(f\) yields \(A_{\N}|_{\N_0}\Delta\sigma=P_{\N_0}\Delta g\), whose inverse has norm \(\alpha^{-1}\leq c_t^{-1}\). On the three-level extremizer of Theorem~\ref{thm:sharpbands}, \((Av,v)=c_t\) with \(v\in\N_0\) unit, so \(\alpha=c_t\) and \(\Delta g=v\) attains~\eqref{eq:rho-two} and~\eqref{eq:load-response}.
+\end{proof}
+
+\subsection{Strict separation from individual caps and non-cap comparison}\label{sec:strict}
+The following exact rational examples show that Theorem~\ref{thm:sharpbands} can strictly improve on the optimal spectral cap \(r_{\mathrm{cap}}\) of Theorem~\ref{thm:cap} (and hence on~\cite[Theorem~2]{KSZ} and~\cite[Proposition~2.2]{GS}), as well as on every admissible penalty-free splitting of~\cite[Theorem~3.4 and Remark~3.5(1)]{HM}, first for the positive spectral edge and then, by rescaling \(B\), for the full pseudoinverse norm~\(\|\K^\dagger\|\).
+
+First set \(A=\diag(0,1,4)\), \(v=(1,1,1)^T/\sqrt3\), and \(B=P_{v^\perp}:\mathbb{R}^3\to v^\perp\). Here~\(\N_0=\operatorname{span}\{v\}\), \(b=\|A^\dagger\|^{-1}=1\), \(\|A\|=4\), \(\kappa^2=2/3\), \(\kappa_4^2=1/3\), and for every cap threshold \(u\in[1,4]\) the exact capped coercivity is \(\alpha_u=(1+u)/3\). (In Corollary~\ref{cor:load}, the one-angle load sensitivity is \(3/2\), whereas the two-threshold sensitivity \(3/5\) is exact.) Direct rational evaluation at \(s=3/5\) gives
+\[
+ p_{u,\alpha_u}(3/5)=-\frac{19}{375}-\frac{2u}{75}<0\qquad(1\leq u\leq4),
+\]
+so every capped cubic satisfies \(r(u,\alpha_u)<3/5\), and hence the best member of the capped-cubic family satisfies \(r_{\mathrm{cap}}<3/5\). By contrast, the two-threshold weights at \(t=4\) are \(w_0=w_1=w_2=1/3\), giving
+\[
+ F_4(3/5)=\frac13\left(\frac{25}{16}+\frac{25}{31}+\frac{25}{76}\right)=\frac{8475}{9424}<1,
+\]
+so \(\ell_4>3/5\). Because this matrix is the extremizer of Theorem~\ref{thm:sharpbands}, \(\ell_4\) is both the sharp two-threshold endpoint and the exact least positive eigenvalue of this matrix. Moreover, at \(s=1/\sqrt3\) the coefficient \(1/3-s^2\) of \(u\) in \(p_{u,\alpha_u}(s)\) vanishes and the constant term is \(1/3-2/(3\sqrt3)<0\); hence every cap root is below \(1/\sqrt3\), where increasing \(u\) strictly increases \(p_{u,\alpha_u}\) and its root, placing the best cap at \(u=4\). Rational bracketing yields
+\[
+ \frac{5661}{10000}<r_{\mathrm{cap}}<\frac{5662}{10000},
+ \qquad
+ \frac{6824}{10000}<\ell_4<\frac{6825}{10000},
+\]
+a gain exceeding \(20\%\) purely from retaining mass at all three spectral levels.
+
+Above, the nearest negative eigenvalue near \(-0.4438\) lies closer to zero than either positive bound, leaving the bound on \(\|\K^\dagger\|\) unchanged. Rescaling \(B\) resolves this. Keep \(A=\diag(0,1,4)\) and \(v=(1,1,1)^T/\sqrt3\), and set \(B=2\sqrt3\,P_{v^\perp}:\mathbb{R}^3\to v^\perp\), so that \(b^2=12\). The certified negative gap in~\eqref{eq:edges} evaluates cleanly to
+\[
+ d_-=\frac{24}{\sqrt{16+48}+4}=2
+\]
+(the displayed matrix's nearest negative eigenvalue lies farther from zero, near \(-2.5030\)). At \(s=4/3\), exact rational arithmetic yields
+\begin{equation}\label{eq:rescaled}
+ \max_{1\leq u\leq4}p_{u,\alpha_u}(4/3)=\max_{1\leq u\leq4}\big(\tfrac{20}{9}u-\tfrac{260}{27}\big)=-\tfrac{20}{27}<0,
+ \quad
+ F_4(4/3)=\tfrac{20817}{20930}<1 .
+\end{equation}
+Every capped cubic therefore lies strictly below \(4/3\) (the best cap at \(u=4\) gives \(r_{\mathrm{cap}}=r(4,5/3)\approx1.2906\)), whereas the two-threshold formula certifies \(\ell_4>4/3\) (attaining the matrix's exact positive edge \(\ell_4\approx1.3734\)) alongside the certified negative gap \(d_-=2>4/3\). Consequently, Theorem~\ref{thm:sharpbands} certifies a full two-sided gap exceeding \(4/3\) and hence \(\|\K^\dagger\|<3/4\) (true value \(\|\K^\dagger\|\approx0.7281\)), which no individual capped cubic certifies even with exact coercivity for every cap. On~this rank-one-kernel matrix, however, combining the two exact cap samples \((1,2/3)\) and \((4,5/3)\) via Proposition~\ref{prop:combcaps} yields slopes \(q_1=2/3\) and \(q_2=1/3\), recovering the exact three-atom test \(F_4(s)<1\) and endpoint \(\ell_4\) for both scalings of~\(B\). Thus the strict separation above compares \(\ell_4\) against individual capped cubics \(r_{\mathrm{cap}}\) rather than against combined uses of multiple cap values.
+
+\medskip\noindent\textbf{Non-cap comparison operators and Herzog--Mach splittings.}
+Because the Loewner order is not a lattice, an admissible comparison operator \(0\leq C\leq A\) with \(C\leq tI\) need not satisfy \(C\leq A_t=\min(A,tI)\), so separation from~\cite[Theorem~3.4 and Remark~3.5(1)]{HM} does not follow from \(r_{\mathrm{cap}}\) alone. Nevertheless, every admissible splitting \(0\leq C\leq A\) with \(C\leq tI\) on \(A=\diag(0,1,4)\) obeys \(0<c=(Cv,v)\leq\min(t,5/3)\) and \(t\geq c\). By the strict monotonicity of \(g_{\mathrm{HM}}(s)/(c-s)^2+b^2\) established after~\eqref{eq:hm-quartic}, the unique root \(s_{\mathrm{HM}}\in(0,\min(c,b))\) satisfies \(s_{\mathrm{HM}}<s_0\) whenever \(c\leq s_0\) or \(g_{\mathrm{HM}}(s_0)>0\). For \(s_0<c\leq5/3\), replacing \(t^2\) by \(c^2\) and writing \(x=c-s_0\) yields concave quadratics that remain strictly positive on \((0,5/3-s_0]\): at \(b=1\) and \(s_0=3/5\), \(g_{\mathrm{HM}}(3/5)\geq-\tfrac{7}{25}x^2+\tfrac{108}{125}x+\tfrac{81}{625}>0\) on \((0,16/15]\); at \(b^2=12\) and \(s_0=4/3\), \(g_{\mathrm{HM}}(4/3)\geq-\tfrac{76}{9}x^2+\tfrac{256}{27}x+\tfrac{256}{81}>0\) on \((0,1/3]\). Hence every admissible Herzog--Mach splitting yields \(s_{\mathrm{HM}}<3/5<\ell_4\) at \(b=1\) and \(s_{\mathrm{HM}}<4/3<\ell_4\) at \(b^2=12\).
+
+By~contrast, Lemma~\ref{lem:chord} applied to a non-cap comparison operator \(C\) can strictly beat every spectral cap. On~\(A=\diag(0,1,4)\), consider the rational matrix
+\[
+ C=\diag(0,\,C_0),\qquad
+ C_0=\begin{bmatrix}1/2 & 3/4\\ 3/4 & 11/4\end{bmatrix} .
+\]
+Completing the square on the \(2\times2\) block shows directly that \(0\leq C\leq A\) and \(C\leq 3I\), yet \((Cv,v)=19/12>4/3=\alpha_3\), so \(C\not\leq A_3\). Evaluating the cubic~\eqref{eq:cubic} at \(t=3\) and \(c=19/12\) gives
+\[
+ p_{3,19/12}(3/5)\big|_{b=1}=\frac{179}{1500}>0,
+ \qquad
+ p_{3,19/12}(4/3)\big|_{b^2=12}=\frac{1}{27}>0 .
+\]
+By Lemma~\ref{lem:chord}, \(r(3,19/12)\) exceeds \(3/5>r_{\mathrm{cap}}\) at \(b=1\) and exceeds \(4/3>r_{\mathrm{cap}}\) at \(b^2=12\), certifying \(\|\K^\dagger\|<3/4\) alongside \(d_-=2\). Optimizing over all comparison operators \(0\leq C\leq A\) can therefore recover most of the gap to \(\ell_4\), at the cost of searching over operators \(C\) (a semidefinite program in finite dimensions), whereas Theorems~\ref{thm:sharpbands} and~\ref{thm:multi} require only scalar spectral projection data and Proposition~\ref{prop:combcaps} requires only scalar cap coercivities. Appendix~\ref{app:rst} compares Theorem~\ref{thm:sharpbands} further with the normalized eigenspace-angle bound of Ruiz, Sartenaer, and Tannier~\cite[Theorem~4.1]{RST}, establishing weak dominance (with strict improvement whenever a maximizing index has \(t>\|A^\dagger\|^{-1}\) and \(c_p>0\)) and the sharp linear constant~\(4/5\).
+
+\subsection{Finite step data, general profiles, and nonclosed range}\label{sec:multi}
+Dropping closedness of \(\R(A)\), prescribe finite step data
+\begin{equation}\label{eq:multi-data}
+ 0=t_0<t_1<\dots<t_k\leq\|A\|,\qquad
+ 1=\kappa_0\geq\kappa_1\geq\dots\geq\kappa_k\geq\kappa_{k+1}=0
+\end{equation}
+with \(\kappa_1>0\) and \(\kappa_j\leq\kappa_{t_j}\) (\(1\leq j\leq k\)), weights \(w_j=\kappa_j^2-\kappa_{j+1}^2\geq0\) (\(0\leq j\leq k\)), and the discrete case of~\eqref{eq:Fmu},
+\begin{equation}\label{eq:Fmulti}
+ F_{t_1,\dots,t_k}(s)=\sum_{j=0}^k\frac{b^2w_j}{b^2+st_j-s^2},\qquad 0\leq s<b,
+\end{equation}
+with endpoint \(\ell_{t_1,\dots,t_k}\in(0,b]\) defined as in~\eqref{eq:Fmu}.
+
+\begin{theorem}[Sharp multithreshold positive endpoint]\label{thm:multi}
+Suppose \(b=\|B^\dagger\|^{-1}>0\), \(\N_0\ne\{0\}\), and \(A\geq0\) is bounded. Under~\eqref{eq:multi-data} with \(\kappa_1>0\) and lower inputs \(\kappa_j\leq\kappa_{t_j}\) (\(1\leq j\leq k\)), \((0,\ell_{t_1,\dots,t_k})\cap\spc(\K)=\varnothing\). For every admissible tuple satisfying~\eqref{eq:multi-data} with \(\kappa_1>0\), \(\ell_{t_1,\dots,t_k}\) is optimal over operators consistent with~\eqref{eq:multi-data}, \(\kappa_j\leq\kappa_{t_j}\), and \(b\), attained as the least positive eigenvalue of the \((k{+}1)\)-primal, \(k\)-multiplier saddle matrix with
+\[
+ A=\diag(0,t_1,\dots,t_k),\qquad
+ v=(\sqrt{w_0},\dots,\sqrt{w_k})^T,\qquad
+ B=bP_{v^\perp} .
+\]
+\end{theorem}
+\begin{proof}
+Applying~\eqref{eq:Fmu-sub} to \(\mu=\sum_{j=0}^k w_j\delta_{t_j}\) excludes \((0,\ell_{t_1,\dots,t_k})\) from \(\spc(\K)\). On this witness, \(\sum_{j=0}^k w_j=1\) and \(\sum_{i=j}^k w_i=\kappa_j^2\) for \(1\leq j\leq k\), while \(\sum_{j=1}^k w_j=\kappa_1^2>0\) ensures \(\N=\N_0=\operatorname{span}\{v\}\). For \(0<s<b\), the Schur complement is singular precisely when \(F_{t_1,\dots,t_k}(s)=1\), which equals \(b^2(((b^2-s^2)I+sA)^{-1}v,v)\); if no root lies in \((0,b)\), then \(w_0=0\) and the first coordinate pairs with its multiplier to produce eigenvalues \(\pm b\).
+\end{proof}
+
+Theorem~\ref{thm:multi} unifies the positive bounds of Theorem~\ref{thm:gap} (\(k=1\), \(t_1=\|A^\dagger\|^{-1}\)) and Theorem~\ref{thm:sharpbands} (\(k=2\)). For \(k=1\) with arbitrary \(t>0\), it also characterizes \(\alpha>0\) (and hence boundedness of \(\K_0^{-1}\) and the Bott--Duffin load map in~\cite[Theorem~4.5 and Proposition~4.8]{ACG}) without closed \(\R(A)\).
+
+\begin{corollary}[Threshold without closed leading range]\label{cor:openrange}
+Suppose \(\N_0\ne\{0\}\), \(A\geq0\) is bounded with \(\|A\|>0\), and \(b=\|B^\dagger\|^{-1}>0\). Then \(\alpha>0\) if and only if \(\kappa_t>0\) for some \(t\in(0,\|A\|]\). Whenever \(\kappa_t>0\), every positive spectral value of \(\K\) is at least \(r(t,t\kappa_t^2)\), and for every admissible \(t,b>0\) and \(\kappa_t\in(0,1]\) this endpoint is attained even when \(\R(A)\) is nonclosed.
+\end{corollary}
+\begin{proof}
+Compressing \(tE_t\leq A\leq tI+(\|A\|-t)E_t\) to \(\N_0\) yields \(t\kappa_t^2\leq\alpha\) and \(\alpha\leq t+(\|A\|-t)\kappa_t^2\); hence \(\alpha>0\) forces \(\kappa_t>0\) for \(0<t<\alpha\), while \(\kappa_t>0\) excludes \((0,r(t,t\kappa_t^2))\) by Theorem~\ref{thm:multi} with \(k=1\). For every admissible \((t,b,\kappa_t)\), adjoining a primal and multiplier copy of \(\ell^2\) with \(Ae_j=(t/(j+1))e_j\) and \(B=bI\) to the \(3\times3\) block of Theorem~\ref{thm:gap} (leading gap \(t\), angle \(\kappa_t\)) leaves \(\N_0\) and \(\kappa_t\) unchanged, ensures that every added positive eigenvalue exceeds \(b\) and accumulates at the limit point \(b\geq r(t,t\kappa_t^2)\) (covering the closed spectrum), and produces nonclosed \(\R(A)\).
+\end{proof}
+
+Beyond finite step functions, the integral test~\eqref{eq:inttest} is sharp for every admissible left-continuous survival profile \(\underline{\gamma}\) at the cost of a possibly infinite-dimensional extremizer.
+
+\begin{theorem}[Sharp general-profile positive endpoint]\label{thm:profile}
+Assume \(b,\Lambda>0\), and let \(\underline{\gamma}:(0,\Lambda]\to[0,1]\) be nonincreasing, left-continuous on \((0,\Lambda]\), and positive at some argument in \((0,\Lambda]\), with associated probability measure \(\mu\), resolvent \(F_\mu\) in~\eqref{eq:Fmu}, and endpoint \(\ell_{\underline{\gamma}}\in(0,b]\). Then every bounded saddle point operator with \(A\geq0\), \(\|A\|\leq\Lambda\), \(\N_0\ne\{0\}\), \(\|B^\dagger\|^{-1}\geq b\), and \(\gamma\geq\underline{\gamma}\) on \((0,\Lambda]\) satisfies \((0,\ell_{\underline{\gamma}})\cap\spc(\K)=\varnothing\). Moreover, \(\ell_{\underline{\gamma}}\) is attained as the least positive eigenvalue of a bounded Hilbert-space saddle operator with \(\|A\|\leq\Lambda\), \(\|B^\dagger\|^{-1}=b\), and \(\gamma=\underline{\gamma}\) (and remains attained when \(\|A\|=\Lambda\) is also prescribed).
+\end{theorem}
+\begin{proof}
+Exclusion of \((0,\ell_{\underline{\gamma}})\) follows directly from~\eqref{eq:Fmu-sub} and~\eqref{eq:inttest}. For attainment, take \(\HH_1=L^2(\mu)\), let \(A_1\) be multiplication by \(\lambda\) on \([0,\Lambda]\), put \(v=1\in\HH_1\) (a unit vector), and define \(B_1=bP_{v^\perp}:\HH_1\to v^\perp\), which restricts to \(b\) times an isometry on \(v^\perp\). Because \(\mu((0,\Lambda])>0\), we have \((A_1v,v)>0\), so \(v\notin\N(A_1)\) and \(\N_0=\operatorname{span}\{v\}\) with profile \(\gamma=\underline{\gamma}\). For \(0<s<b\), the Schur pencil is \(T-b^2vv^*\) with \(T=(b^2-s^2)I+sA_1>0\); at an interior root \(s=\ell_{\underline{\gamma}}\in(0,b)\), the vector \(T^{-1}v\ne0\) satisfies \((T-b^2vv^*)(T^{-1}v)=(1-F_\mu(s))v=0\), giving an eigenvalue at \(\ell_{\underline{\gamma}}\). Adjoining an independent scalar saddle pair \((0,b)\) preserves \(\N_0=\operatorname{span}\{v\}\) and \(\gamma=\underline{\gamma}\), guarantees \(\|B^\dagger\|^{-1}=b\) even if \(\dim L^2(\mu)=1\), and supplies the eigenvalue \(b\) whenever no interior root exists. If \(\|A\|=\Lambda\) is also prescribed, adjoining a second scalar saddle pair \((\Lambda,b)\) attains \(\|A\|=\Lambda\), and its sole added positive eigenvalue is \((\Lambda+\sqrt{\Lambda^2+4b^2})/2>b\geq\ell_{\underline{\gamma}}\).
+\end{proof}
+
+As~a non-step example, take the linear profile \(\underline{\gamma}(u)=1-u/\Lambda\) on \((0,\Lambda]\). Its extremal measure is the uniform distribution \(\mu=\Lambda^{-1}\,d\lambda\) on \([0,\Lambda]\), for which~\eqref{eq:Fmu} evaluates in closed form to
+\begin{equation}\label{eq:F-uniform}
+ F_\mu(s)=\frac{b^2}{s\Lambda}\log\!\left(1+\frac{s\Lambda}{b^2-s^2}\right),\qquad 0<s<b .
+\end{equation}
+Although \(\mu\) has no atom at \(0\), the logarithm diverges as \(s\uparrow b\), so \(F_\mu(s)=1\) always has a unique interior root \(\ell_{\underline{\gamma}}\in(0,b)\) attained as an eigenvalue on \(L^2([0,\Lambda],\Lambda^{-1}\,d\lambda)\). For \(\Lambda=b=1\), putting \(s_0=\sqrt2-1\) gives \(p_{t,t-t^2/2}(s_0)=-(t-2s_0)^2/2\leq0\) with equality at \(t=2s_0\), so every individual spectral-cap cubic is at most \(s_0\approx0.4142\), whereas \(e^{s_0}>1+s_0+s_0^2/2=3/2\) yields \(F_\mu(s_0)=\log(3/2)/s_0<1\) and hence \(\ell_{\underline{\gamma}}>s_0\) (\(\ell_{\underline{\gamma}}\approx0.4617\)).
+
+\section{Negative spectral edge and high-contrast Galerkin model}\label{sec:negthresh}
+While \(\ell_{t_1,\dots,t_k}\) and \(\ell_{\underline{\gamma}}\) do not depend on \(\|A\|\), the classical negative endpoint \(d_-\) of Rusten and Winther~\cite[Lemma~2.1]{RW} in~\eqref{eq:edges} decays as \(b^2/\|A\|\). On~the negative side, the Schur complement \(sI-B(A+sI)^{-1}B^*\) acts on the reduced multiplier space \(\VV_0\), and its quadratic form evaluates \((A+sI)^{-1}\) on vectors \(B^*y\in\PP=\R(B^*)=\N^\perp\) rather than on \(\N_0\): if unit vectors in \(\PP\) retain a positive norm fraction in a low spectral subspace of \(A\), the negative spectral gap stays bounded away from zero as \(\|A\|\to\infty\).
+
+For any threshold \(0\leq t\leq\|A\|\), let \(G_t=\mathbf{1}_{[0,t]}(A)|_{\HH_0}\) be the orthogonal spectral projection of \(A|_{\HH_0}\) onto \([0,t]\); algebraically, \(\R(G_t)\) is the maximal closed \(A\)-invariant subspace of \(\HH_0\) on which \((Ax,x)\leq t\|x\|^2\) (equivalently, the upper spectral cutoff of the nonnegative operator \(\|A\|I-A\) at threshold \(\|A\|-t\)). Define the dual low-projection infimum
+\begin{equation}\label{eq:nut}
+ \nu_t=\inf_{\substack{x\in\PP\\\|x\|=1}}\|G_t x\| .
+\end{equation}
+For \(b>0\), \(0\leq t\leq\|A\|\), and \(0\leq\nu_t\leq1\), the right-hand side of
+\begin{equation}\label{eq:negthresh}
+ s=b^2\left(\frac{\nu_t^2}{t+s}+\frac{1-\nu_t^2}{\|A\|+s}\right),\qquad s>0,
+\end{equation}
+is strictly positive and decreases strictly to \(0\) on \((0,\infty)\) (with a finite positive limit at \(s=0\) whenever \(t>0\)), defining a unique positive root \(d_-(t,\nu_t)\). Theorem~\ref{thm:negthresh} provides the negative-side dual to Theorem~\ref{thm:sharpbands} and upgrades~\cite[Lemma~2.1]{RW} to an \(\|A\|\)-independent bound whenever \(\nu_t>0\). In~contrast to the simultaneous two-sided attainment of Theorems~\ref{thm:gap} and~\ref{thm:sharpbands}, sharpness in Theorem~\ref{thm:negthresh} is a separate negative-side optimality statement over operators consistent with \((t,\allowbreak \|A\|,\allowbreak \nu_t,\allowbreak b)\).
+
+\begin{theorem}[Sharp dual negative-side threshold endpoint]\label{thm:negthresh}
+Let \(A\geq0\) be bounded with \(b=\|B^\dagger\|^{-1}>0\), \(0\leq t\leq\|A\|\), and \(\nu_t\) defined by~\eqref{eq:nut}. Then
+\begin{equation}\label{eq:negbound}
+ (-d_-(t,\nu_t),0)\cap\spc(\K)=\varnothing,
+ \qquad
+ d_-(t,\nu_t)\geq\frac{\sqrt{t^2+4b^2\nu_t^2}-t}{2},
+\end{equation}
+and \(d_-(t,0)=d_-\). Whenever \(\nu_t>0\), the lower bound in~\eqref{eq:negbound} is strictly positive and independent of \(\|A\|\). Moreover, for every admissible \(0\leq t\leq\|A\|\), \(b>0\), and \(0\leq\nu_t\leq1\) (requiring \(\nu_{\|A\|}=1\) when \(t=\|A\|\), since \(G_{\|A\|}=I\) on \(\HH_0\)), the endpoint \(-d_-(t,\nu_t)\) is attained as the negative eigenvalue closest to zero of the \(3\times3\) saddle matrix with \(A=\diag(t,\|A\|)\) and \(B=b\begin{bmatrix}\nu_t & \sqrt{1-\nu_t^2}\end{bmatrix}\).
+\end{theorem}
+\begin{proof}
+Fix \(0<s<d_-(t,\nu_t)\). Because \(\R(G_t)\) reduces \(A|_{\HH_0}\), it reduces \((A+sI)^{-1}\). On \(\R(G_t)\) one has \(A\leq tI\), and on its complement \(A\leq\|A\|I\). Hence, for every \(y\in\VV_0\), putting \(z=B^*y\in\PP\) (which obeys \(\|z\|\geq b\|y\|\) and \(\|G_tz\|\geq\nu_t\|z\|\)) gives
+\begin{align*}
+ \big(B(A+sI)^{-1}B^*y,y\big)
+ &\geq \frac{\|G_tz\|^2}{t+s}+\frac{\|(I-G_t)z\|^2}{\|A\|+s}\\
+ &=\left(\frac{1}{t+s}-\frac{1}{\|A\|+s}\right)\|G_tz\|^2+\frac{\|z\|^2}{\|A\|+s}\\
+ &\geq b^2\left(\frac{\nu_t^2}{t+s}+\frac{1-\nu_t^2}{\|A\|+s}\right)\|y\|^2 .
+\end{align*}
+Because \(s<d_-(t,\nu_t)\), this coefficient strictly exceeds \(s\); hence \(sI-B(A+sI)^{-1}B^*\) is uniformly negative on \(\VV_0\), proving \((-d_-(t,\nu_t),0)\cap\spc(\K)=\varnothing\). Omitting the second summand \((1-\nu_t^2)/(\|A\|+s)\) in~\eqref{eq:negthresh} gives the \(\|A\|\)-independent bound in~\eqref{eq:negbound}, and setting \(\nu_t=0\) recovers \(d_-\). On the \(3\times3\) matrix with \(A=\diag(t,\|A\|)\) and \(B=b(\nu_t,\sqrt{1-\nu_t^2})\), direct expansion yields
+\[
+ \det(-sI-\K)=-(t+s)(\|A\|+s)\left[s-b^2\left(\frac{\nu_t^2}{t+s}+\frac{1-\nu_t^2}{\|A\|+s}\right)\right],
+\]
+whose unique positive root is \(d_-(t,\nu_t)\), proving sharpness.
+\end{proof}
+
+In particular, when the stiff spectral subspace above \(t\) decouples from \(\PP\) (so \(\nu_t=1\)), Theorem~\ref{thm:negthresh} certifies the full negative gap \((\sqrt{t^2+4b^2}-t)/2\) independently of \(\|A\|\), whereas \(\nu_t=0\) recovers \(d_-\leq b^2/\|A\|\). The proof extends directly to multiple negative-side thresholds by the same summation-by-parts argument as Theorem~\ref{thm:multi}.
+
+To demonstrate uniform two-sided stability on an infinite-dimensional problem and its Galerkin discretizations, put \(X=L^2(0,1)\), \(\HH=X^5\), \(\VV=X^3\), and take \(0<\varepsilon<1\), \(J\geq2\). Let \(T_J\) be multiplication by \(1+(J-1)x\) on \(X\), and define
+\begin{equation}\label{eq:galmodel}
+ A=\diag(0,\varepsilon I,I,T_J,0),\qquad
+ B\sigma=\big(\sigma_1,\,(\sigma_2-\sigma_3)/\sqrt2,\,0\big) .
+\end{equation}
+The fifth primal coordinate and third multiplier are undetermined, so \(\K\) has an infinite-dimensional kernel; on \(X\), \(T_J\) has continuous spectrum \([1,J]\). Let \(X_h\) be the piecewise constants on an arbitrary partition of \((0,1)\) with mesh size \(h\), equipped with the original \(L^2\) inner products on \(X_h^5\oplus X_h^3\), and denote the exact Galerkin compressions of \(T_J,A,\K\) by \(T_{J,h},A_h,\K_h\). Because the eigenvalues of \(T_{J,h}\) are cell averages of \(1+(J-1)x\), we have \(I\leq T_{J,h}\leq JI\) and \(\|A_h\|\geq(J+1)/2\) (on \(X\), \(\|A\|=J\)). Removing null directions leaves \(\N_0=\{(0,z/\sqrt2,z/\sqrt2,w,0):z,w\in X_h\}\), with \(b=1\), \(\|A_h^\dagger\|^{-1}=\varepsilon\), \(\kappa=1\), \(\kappa_1^2=1/2\) at \(t=1\), and \(c_1=(1+\varepsilon)/2\) (so Corollary~\ref{cor:load} gives exact load sensitivity \(2/(1+\varepsilon)<2\) vs.\ \(1/\varepsilon\) from one angle). On the positive side, the KSZ cubic obeys \(r(\|A_h\|,c_1)<\sqrt{c_1/\|A_h\|}\) (since \(p_{\|A_h\|,c_1}(s)=s^3-s<0\) at \(s=\sqrt{c_1/\|A_h\|}<1\)) and Theorem~\ref{thm:gap} gives \(r(\varepsilon,\varepsilon)=\varepsilon\); along \(\varepsilon=1/J\to0\), both collapse to zero. By contrast, \(p_{1,c_1}(2/5)=c_1-62/125\geq1/250>0\), so Theorem~\ref{thm:sharpbands} and~\eqref{eq:ct} certify \(\ell_1\geq r(1,c_1)>2/5\) uniformly in \(\varepsilon\), \(J\), and \(h\). On the negative side, the fourth primal coordinate lies in \(\N_0\perp\PP\), giving \(\nu_1=1\) and the uniform negative gap \(d_-(1,1)=(\sqrt5-1)/2>2/5\) via Theorem~\ref{thm:negthresh}. Consequently, \(\|\K_h^\dagger\|\leq5/2\) uniformly in \(\varepsilon\), \(J\), and \(h\), and the same enclosure holds on \(X\).
+
+\section{Certification from approximate subspaces}\label{sec:inexact}
+In large-scale problems, exact projectors \(E_t\) are rarely available, whereas low-dimensional subspaces approximating \(I-E_t\) can be computed iteratively (for example, by block Lanczos or LOBPCG~\cite[Section~5]{K01}). Unlike~\cite[Theorem~11]{BG} and~\cite[Theorem~4.1]{RST}, which require exact eigenvectors or splittings, Proposition~\ref{prop:inexact} converts projector error bounds and conservative angle lower bounds directly into conditional spectral enclosures, and proves that nonpositive angle inputs certify no positive universal bound.
+
+\begin{proposition}[Inexact spectral-subspace certification]\label{prop:inexact}
+Suppose \(\N_0\ne\{0\}\), \(b=\|B^\dagger\|^{-1}>0\), and \(0<\|A^\dagger\|^{-1}<t\leq\|A\|\).
+If a bounded operator \(\widehat{E}\) on \(\HH_0\) approximates \(I-E_t\) with \(\|\widehat{E}-(I-E_t)\|\leq e\) and \(\|\widehat{E}|_{\N_0}\|\leq \zeta\), then
+\begin{equation}\label{eq:inexact-kt}
+ \kappa_t^2\geq 1-\min(1,\,\zeta+e)^2 .
+\end{equation}
+Furthermore, given any real lower bounds \(k\leq\kappa\) and \(k_t\leq\kappa_t\), set \(a=\max\{0,k,k_t\}\) and \(a_t=\max\{0,k_t\}\). Whenever \(a>0\), evaluating~\eqref{eq:Ft} at \((a,a_t)\) produces a valid lower bound \(\ell_t(a,a_t)\leq\ell_t\) on the positive spectrum of \(\K\). Conversely, from the two raw angular lower bounds \(k\leq0\) and \(k_t\leq0\) alone (without a subspace bound \(\zeta+e<1\)), no positive universal lower bound is certified.
+\end{proposition}
+\begin{proof}
+By the triangle inequality, \(\|(I-E_t)|_{\N_0}\|\leq\|\widehat{E}|_{\N_0}\|+\|\widehat{E}-(I-E_t)\|\leq \zeta+e\); since \(\|(I-E_t)|_{\N_0}\|\leq1\), substituting into~\eqref{eq:kappat} gives~\eqref{eq:inexact-kt}. Since \(0\leq\kappa_t\leq\kappa\leq1\), we have \(0\leq a_t\leq\kappa_t\) and \(a_t\leq a\leq\kappa\leq1\). On \((0,b)\), setting \(\xi_\lambda=(b^2-s^2+s\lambda)^{-1}\) and rewriting~\eqref{eq:Ft} as
+\[
+ F_t(s)=b^2\Big(\xi_0-\big(\xi_0-\xi_{\|A^\dagger\|^{-1}}\big)a^2-\big(\xi_{\|A^\dagger\|^{-1}}-\xi_t\big)a_t^2\Big)
+\]
+shows that \(F_t(s)\) decreases monotonically as \(a\) or \(a_t\) increases; hence \(\ell_t(a,a_t)\leq\ell_t\) whenever \(a>0\). If \(k\leq0\) and \(k_t\leq0\), then the three-level extremizer of Theorem~\ref{thm:sharpbands} with \(\kappa_t=0\) and arbitrarily small \(\kappa>0\) matches these bounds while its positive edge approaches zero.
+\end{proof}
+
+\section{Benchmark with the full leading operator prescribed}\label{sec:benchmark}
+To separate what the coarse projection bounds of Sections~\ref{sec:cubic}--\ref{sec:cap} lose from what is lost by retaining only the smallest nonzero constraint singular value \(b=\|B^\dagger\|^{-1}\), prescribe \(A|_{\HH_0}\), \(\N_0\), and \(b\) while leaving the upper singular spectrum of \(B\) unknown. Theorem~\ref{thm:benchmark} determines the exact upper ceiling for all such positive bounds and constructs an extremal constraint operator attaining it in arbitrary Hilbert spaces.
+
+\begin{theorem}[Extremal constraint operator]\label{thm:benchmark}
+Assume \(b=\|B^\dagger\|^{-1}>0\), \(\alpha>0\), \(\N_0\ne\{0\}\), and \(A\geq0\) is bounded. Define
+\begin{equation}\label{eq:benchmark}
+ L=\max\{s>0:\ sA+b^2P-s^2I\geq0\text{ on }\HH_0\} .
+\end{equation}
+Then every positive spectral value of \(\K\) is at least \(L\). Keeping \(A\), \(\N_0\), \(\VV_0\), and \(b\) fixed, there exists a constraint operator \(B_{\mathrm{ext}}\) for which \(L\in\spc(\K)\) (whether as an eigenvalue or continuous spectrum), so \(L\) is the greatest positive lower bound guaranteed by these data.
+\end{theorem}
+\begin{proof}
+Define \(\vartheta(s)=\inf\spc(A+b^2P/s-sI)\) for \(s>0\). Then \(\vartheta\) is continuous, obeys \(\vartheta(s_2)\leq \vartheta(s_1)-(s_2-s_1)\) for \(s_2>s_1>0\), and satisfies \(\vartheta(s)\to-\infty\) as \(s\to\infty\). Applying the proof of Lemma~\ref{lem:chord} with \(C=A\) shows \(\vartheta(s)>0\) for small \(s>0\), so \(\vartheta\) has a unique positive zero, which equals the maximum~\eqref{eq:benchmark}. For \(0<s<L\), \(A+B^*B/s-sI\geq A+b^2P/s-sI\) is uniformly positive, excluding \(s\) from \(\spc(\K)\).
+
+Let \(W:\PP\to\VV_0\) be the isometric isomorphism in the polar decomposition of \(B|_{\PP}\), and set \(B_{\mathrm{ext}}=bWP\) (extended by zero on \(S\) if needed). Then \(\|B_{\mathrm{ext}}^\dagger\|^{-1}=b\) and \(B_{\mathrm{ext}}^*B_{\mathrm{ext}}=b^2P\) on \(\HH_0\). At \(s=L\), zero belongs to \(\spc(LA+b^2P-L^2I)\), so \(L\) belongs to the spectrum of the reduced saddle operator with constraint \(B_{\mathrm{ext}}\).
+\end{proof}
+
+Every positive bound in Sections~\ref{sec:cubic}--\ref{sec:cap} is at most \(L\), since each applies to \(B_{\mathrm{ext}}\); when \(B^*B=b^2P\), \(L\) equals the exact positive spectral edge. Computing \(L\) requires positivity tests on \(\HH_0\), so \(L\) serves as a calibration benchmark measuring how closely selected projection or cap bounds approach the full-operator limit.
+
+\section{Numerical experiment: singular mixed Darcy flow}\label{sec:darcy}
+For a finite-element discretization with nontrivial primal and multiplier kernels, consider two-dimensional mixed Darcy flow on \(\Omega=(0,1)^2\) with homogeneous normal flux \(\sigma\cdot n=0\) on \(\partial\Omega\), discretized on a uniform \(N\times N\) square mesh (\(h=1/N\)) by lowest-order Raviart--Thomas elements \(\mathrm{RT}_0\) for flux \(\sigma\) and piecewise constants \(P_0\) for pressure \(u\). The bilinear forms are \(a(\sigma,\tau)=\int_\Omega \eta(x)\,\sigma\cdot\tau\,dx\) and \(b(\tau,u)=-\int_\Omega(\operatorname{div}\tau)\,u\,dx\), with three-zone resistance
+\[
+ \eta(x)=\begin{cases}
+  \varepsilon & \text{on }\Omega_0=[1/4,\,1/2]^2,\\
+  J & \text{on }\Omega_1=[5/8,\,7/8]^2,\\
+  1 & \text{elsewhere}.
+ \end{cases}
+\]
+We evaluate \(\eta\) at each cell midpoint \(((i+1/2)h,(j+1/2)h)\), assigning constant resistance per cell. On \(N=8\) and \(N=16\), both inclusions align with mesh edges (\(\Omega_0\) and \(\Omega_1\) contain \(2\times2\) and \(4\times4\) cells, respectively); on \(N=12\), the boundaries \(5/8=7.5/12\) and \(7/8=10.5/12\) pass through cell midpoints and belong to \(\Omega_1\) under the closed inequalities, placing \(4\times4=16\) cells in \(\Omega_1\) (\([7/12,11/12]^2\)) while \(\Omega_0\) aligns with \(3\times3=9\) cells. Writing \(M_\sigma\) for the \(\mathrm{RT}_0\) flux mass matrix (with \(P_0\) mass matrix \(h^2I\)) and \(A_{\mathrm{fem}},B_{\mathrm{fem}}\) for the assembled bilinear-form matrices, we form the discrete \(L^2(\Omega)\times L^2(\Omega)\)-orthonormalized blocks \(A_h=M_\sigma^{-1/2}A_{\mathrm{fem}}M_\sigma^{-1/2}\), \(B_h=h^{-1}B_{\mathrm{fem}}M_\sigma^{-1/2}\), and full saddle matrix \(\K_h\) as in~\eqref{eq:full}. We denote by \(\lambda_{\min}^+(\K_h)\) the smallest positive eigenvalue of \(\K_h\) and by \(\lambda_{\max}^-(\K_h)\) its negative eigenvalue closest to zero. In~our reproducible Python prototype, \(M_\sigma^{-1/2}\) is formed via symmetric eigendecomposition of \(M_\sigma\), \(\PP\) and \(\N(B_h^*)\) are separated via singular value decomposition of \(B_h\), and \(S=\N(A_h)\cap\N(B_h)\) is constructed directly from the exact algebraic circulation basis in \(M_\sigma^{1/2}\) coordinates and verified against the scaled residual and gap of \(A_h|_{\N}\) (preventing floating-point rank drift at high contrast \(J=10^6\); on larger meshes, sparse Cholesky solves for \(M_\sigma\) and local curl bases for \(\N\) would replace these dense setup steps).
+
+We set \(\varepsilon=0\) (an exact singular inclusion) and vary \(J\in[1,10^6]\). By~Proposition~\ref{prop:darcy-decay} below, \(\dim S=(N/4-1)^2\) and \(\dim\N(\K_h)=(N/4-1)^2+1\) identically for every \(J>0\). On \(N=8,12,16\), the full systems have \(176\), \(408\), and \(736\) degrees of freedom with \(\dim S=1,4,9\); in particular, on the \(N=12\) mesh (\(n_\sigma=264\), \(n_p=144\)) at \(J=10^4\) and \(t=0.99\), the geometric inputs are \(b=3.151\), \(\|A_h^\dagger\|^{-1}=0.490\) (\(0.49047\ldots\)), \(\kappa=0.699\), and \(\kappa_{0.99}=0.425\) (inputs for all three meshes are recorded in the reproducibility archive). For the sampled cap bounds \(\widehat{r}_{\mathrm{cap}}\) and \(\widehat{\ell}_{\mathrm{comb}}\), we evaluate \(\alpha_t\) on the \(56\)-point grid formed by taking \(50\) logarithmically spaced points spanning \([\|A_h^\dagger\|^{-1},\|A_h\|]\) together with the six anchors \(\{0.5,0.75,0.99,1.0,1.5,2.0\}\) (clipping anchors above \(\|A_h\|\) when \(J=1\)). On~all three meshes, \(t\mapsto r(t,\alpha_t)\) peaks sharply at the background-resistance spectral floor \(t=1\), matching continuous optimization of~\eqref{eq:optcap} to within \(10^{-9}\) (whereas a pure geometric grid omitting \(t=1\) incurs a grid discrepancy of order \(10^{-5}\)--\(10^{-4}\)).
+
+\begin{table}[htb]
+\caption{Positive spectral lower bounds (floating-point evaluations of the Section~\ref{sec:cubic} BG/KL bound, best sampled cap \(\widehat{r}_{\mathrm{cap}}\), and combined-cap bound \(\widehat{\ell}_{\mathrm{comb}}\) of Proposition~\ref{prop:combcaps}), benchmark \(L\), and positive edge \(\lambda_{\min}^+(\K_h)\) for 2D \(\mathrm{RT}_0\)--\(P_0\) Darcy (\(\varepsilon=0\), \(J=10^4\), \(t=0.99\); \(56\)-point cap grid).}
+\label{tab:darcy-pos}
+\footnotesize
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{@{}cccccccccc@{}}
+\toprule
+\(N\) & GS & KSZ & BG/KL & \(1\)-ang \(r\) & \(\ell_{0.99}\) & \(\widehat{r}_{\mathrm{cap}}\) & \(\widehat{\ell}_{\mathrm{comb}}\) & \(L\) & \(\lambda_{\min}^+(\K_h)\)\\
+\midrule
+\(8\)  & \(<1.0\times10^{-5}\) & \(0.0188\) & \(0.146\) & \(0.244\) & \(0.340\) & \(0.3623\) & \(0.3656\) & \(0.3656\) & \(0.3708\)\\
+\(12\) & \(<1.0\times10^{-5}\) & \(0.0185\) & \(0.140\) & \(0.238\) & \(0.325\) & \(0.3528\) & \(0.3558\) & \(0.3559\) & \(0.3617\)\\
+\(16\) & \(<1.0\times10^{-5}\) & \(0.0182\) & \(0.127\) & \(0.221\) & \(0.299\) & \(0.3427\) & \(0.3447\) & \(0.3448\) & \(0.3506\)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:darcy-pos} reports the positive bounds on \(N=8,12,16\) in the discrete \(L^2\) product norm (where \(b\approx3.15\), \(\|A_h^\dagger\|^{-1}\approx0.47\text{--}0.50\), \(\kappa\approx0.67\text{--}0.73\), and \(\kappa_{0.99}\approx0.41\text{--}0.43\) vary mildly with~\(N\)). The full-\(A\) benchmark \(L\) captures over \(98\%\) of \(\lambda_{\min}^+(\K_h)\), the sampled cap \(\widehat{r}_{\mathrm{cap}}\) captures \(97\%\), and combining those \(56\) cap samples via Proposition~\ref{prop:combcaps} lifts \(\widehat{\ell}_{\mathrm{comb}}\) to \(0.3558\) on \(N=12\) (within \(1.5\times10^{-4}\) of \(L=0.3559\) at negligible scalar cost), while \(\ell_{0.99}\) reaches \(85\%\text{--}92\%\) of \(\lambda_{\min}^+(\K_h)\) (over \(16\times\) above KSZ and \(2.3\times\) above BG/KL). Notably, \(\widehat{\ell}_{\mathrm{comb}}>\widehat{r}_{\mathrm{cap}}>\ell_{0.99}\) (hence \(r_{\mathrm{cap}}>\ell_{0.99}\)) on all three meshes, reversing the ordering between individual caps and two levels from Section~\ref{sec:strict}. In~Figure~\ref{fig:darcy}(a), sweeping \(J\in[1,10^6]\) at \(N=12\) drives Gould--Simoncini below \(b^2\alpha/J^2\) and KSZ below \(b\sqrt{\alpha/J}\) (to \(0.0019\)), while \(\lambda_{\min}^+(\K_h)\) (\(0.3605\text{--}0.3617\)), \(L\) (\(0.3549\text{--}0.3559\)), \(\widehat{\ell}_{\mathrm{comb}}\) (\(0.3549\text{--}0.3558\)), \(\widehat{r}_{\mathrm{cap}}\approx0.3528\), \(\ell_{0.99}\approx0.3251\), and \(r\approx0.2382\) stay nearly constant across the tested contrasts.
+
+On~the negative side, the \(4\times4\) stiff inclusion on \(N\in\{12,16\}\) produces an exact geometric obstruction that both kills \(\nu_t\) for every \(t<J\) and forces the actual negative spectral edge to decay inversely with~\(J\).
+
+\begin{proposition}[Exact Darcy kernels and fixed-mesh inverse-contrast decay]\label{prop:darcy-decay}
+Consider the \(\mathrm{RT}_0\)--\(P_0\) mixed Darcy operator \(\K_h\) above with \(\varepsilon=0\) and \(J>0\).
+\textup{(i)}~For \(N\in\{8,12,16\}\), \(\N(B_h^*)=\operatorname{span}\{\mathbf{1}\}\) and \(S=\N(A_h)\cap\N(B_h)\) is spanned by the \((N/4-1)^2\) interior circulation loops supported strictly inside \(\Omega_0\); hence \(\dim S=(N/4-1)^2\) and \(\dim\N(\K_h)=(N/4-1)^2+1\).
+\textup{(ii)}~Fix \(N\in\{12,16\}\) and \(J\geq1\). On the \(4\times4\) stiff block \(\Omega_1\), let \(u\) be the \(P_0\) pressure \(pp^T\) with \(p=(1,5,5,1)^T\) and zero outside, put \(y=P_{\VV_0}u\), and set \(z=B_h^*u=B_h^*y\in\PP\setminus\{0\}\). Then \(A_hz=Jz\), forcing \(G_tz=0\) and \(\nu_t=0\) for every \(t<J\). Moreover, with \(C_N=\|z\|^2/\|y\|^2\) (explicitly \(C_{12}=1404/5\) and \(C_{16}=1277952/2623\)), the nearest negative and positive eigenvalue magnitudes \(\delta_-(J)=|\lambda_{\max}^-(\K_h)|\) and \(\delta_+(J)=\lambda_{\min}^+(\K_h)\) satisfy
+\begin{equation}\label{eq:darcy-decay}
+ \frac{2b^2}{J+\sqrt{J^2+4b^2}}\leq\delta_-(J)\leq\frac{2C_N}{J+\sqrt{J^2+4C_N}}\leq\frac{C_N}{J},
+ \quad
+ \delta_+(J)\geq\delta_+(1)>0 .
+\end{equation}
+Consequently, whenever \(J>C_N/\delta_+(1)\), the negative edge governs the pseudoinverse norm and
+\begin{equation}\label{eq:darcy-crossover}
+ \frac{J}{C_N}\ \leq\ \|\K_h^\dagger\|\ \leq\ \frac{J+\sqrt{J^2+4b^2}}{2b^2} .
+\end{equation}
+\end{proposition}
+\begin{proof}
+For~\textup{(i)}, on the connected \(N\times N\) grid, \(B_{\mathrm{fem}}^Tu=0\) equates pressure across every shared interior edge, so \(\N(B_h^*)=\operatorname{span}\{\mathbf{1}\}\). If \(z=M_\sigma^{1/2}w\in S\), local strict positivity of each cell flux mass matrix forces \(w\) to vanish on every cell outside \(\Omega_0\), and normal-flux continuity kills all edges on \(\partial\Omega_0\). Thus \(w\) is a divergence-free flow on the \(2k(k-1)\) interior edges of the connected \(k\times k\) zero-cell subgraph (\(k=N/4\)), whose incidence matrix has rank \(k^2-1\); hence \(\dim S=2k(k-1)-(k^2-1)=(k-1)^2\), spanned by the \((k-1)^2\) elementary four-cell circulation loops.
+
+For~\textup{(ii)}, define the \(\mathrm{RT}_0\) flux \(w\) on the \(16\) interior edges adjacent to \(\partial\Omega_1\) with values \((+6/h,0,-6/h)p_j\) along each stiff row \(j\) and \((+6/h,0,-6/h)p_i\) along each stiff column \(i\). Direct one-dimensional \(\mathrm{RT}_0\) stencil arithmetic gives \(M_\sigma w=B_{\mathrm{fem}}^Tu\) and \(A_{\mathrm{fem}}w=JM_\sigma w\) (supported inside \(\Omega_1\)); hence \(z=B_h^*u=h^{-1}M_\sigma^{1/2}w\in\PP\setminus\{0\}\) obeys \(A_hz=Jz\), forcing \(G_tz=0\) and \(\nu_t=0\) for all \(t<J\). Since \(\sum p_i=12\), \(\sum p_i^2=52\), and \(w^TM_\sigma w=4992\), direct summation yields \(\|y\|^2=2704-20736/N^2\) and \(\|z\|^2=4992N^2\), giving \(C_{12}\) and \(C_{16}\). Since \(0\leq A_h(1)\leq A_h(J)\leq JI\), Theorem~\ref{thm:gap} gives \(2b^2/(J+\sqrt{J^2+4b^2})\leq\delta_-(J)\). For the upper bound, \(y\in\VV_0\) is compatible, giving \((x,v)\) with \(\K_h(x,v)=(0,y)\), \((z,x)=\|y\|^2\), and \((y,v)=-(A_hx,x)\). Positivity of \(A_h\) on \(C_Nx-z\) yields \(C_N(A_hx,x)\geq J\|y\|^2\). Choosing \(s_*>0\) with \(s_*(J+s_*)=C_N\) and \(U=(C_Nx,\,C_Nv-s_*y)\) gives
+\[
+ \K_h U=(-s_*z,\,C_N y)\ne0,\qquad
+ \|\K_h U\|^2+s_*(\K_h U,U)\leq0 .
+\]
+In an orthonormal eigenbasis of \(\K_h\), this quadratic form weights each eigenvalue \(\lambda\) by \(\lambda(\lambda+s_*)\), so \(\K_h U\ne0\) forces an eigenvalue in \([-s_*,0)\). Thus \(\delta_-(J)\leq s_*\), where \(s_*=2C_N/(J+\sqrt{J^2+4C_N})\) obeys \(s_*\leq C_N/J\). Because \(A_h(1)\leq A_h(J)\) with fixed \(\N(A_h)\), the reduced Schur pencil \(sA_h+B_h^*B_h-s^2I\) from the proof of Lemma~\ref{lem:chord} increases on \(\HH_0\) with~\(J\), giving \(\delta_+(J)\geq\delta_+(1)>0\). For \(J>C_N/\delta_+(1)\), we have \(\delta_-(J)\leq C_N/J<\delta_+(1)\), giving~\eqref{eq:darcy-crossover} and linear growth of \(\|\K_h^\dagger\|\).
+\end{proof}
+
+Table~\ref{tab:darcy-neg} illustrates Proposition~\ref{prop:darcy-decay} on \(N=12\). Across \(J\in[1,10^6]\) on this mesh, the low-subspace inputs \(\|A_h^\dagger\|^{-1}\), \(\kappa\), and \(\kappa_{0.99}\) remain unchanged to printed accuracy, so the same positive endpoint \(\ell_{0.99}=0.3251\) applies in every row of Table~\ref{tab:darcy-neg}. Unlike the Galerkin model~\eqref{eq:galmodel} (\(\nu_1=1\)), here \(\PP\) intersects the \(J\)-eigenspace nontrivially (in finite dimensions, a single nonzero vector of \(\PP\) above \(t\) forces \(\nu_t=0\)), and the fixed-mesh inverse-contrast decay~\eqref{eq:darcy-decay} explains why even an exact positive-edge estimate eventually ceases to govern \(\|\K_h^\dagger\|\). Perturbing \(\Omega_0\) to \(\varepsilon=\omega>0\) also illustrates the invariance discussion in Section~\ref{sec:next}: every interior circulation loop \(v\in S\) satisfies \(A_hv=\omega v\) and \(B_hv=0\), forming an invariant subspace \(S\oplus\{0\}\) of the \(\omega\)-eigenspace bypassed by exact-arithmetic MINRES for \(g=0\) and zero initial guess, while whether a particular full-block iteration sees the small negative edge also depends on its initial residual.
+
+\begin{table}[tb]
+\caption{Negative-side diagnostics and Moore--Penrose inverse norm estimates on the \(N=12\) singular Darcy mesh (\(\varepsilon=0\), \(b=3.151\), common \(\ell_{0.99}=0.3251\)) at \(t_{\mathrm{neg}}=\min(1.05,\|A_h\|)\). Floating-point lower bounds \(d_-\) are rounded downward and upper estimates \(\max\{d_-^{-1},\ell_{0.99}^{-1}\}\) upward in scientific notation.}
+\label{tab:darcy-neg}
+\footnotesize
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{@{}cccccccc@{}}
+\toprule
+\(J\) & \(|\lambda_{\max}^-(\K_h)|\) & \(d_-\) & \(t_{\mathrm{neg}}\) & \(\nu_{t_{\mathrm{neg}}}\) & \(d_-(t_{\mathrm{neg}},\nu_{t_{\mathrm{neg}}})\) & True \(\|\K_h^\dagger\|\) & Est.\ \(\|\K_h^\dagger\|\)\\
+\midrule
+\(1\)    & \(2.738\)              & \(2.690\)              & \(1.00\) & \(1.000\) & \(2.690\)              & \(2.77\)             & \(3.08\)\\
+\(10^2\) & \(1.558\)              & \(9.9\times10^{-2}\)   & \(1.05\) & \(0.000\) & \(9.9\times10^{-2}\)   & \(2.77\)             & \(1.1\times10^{1}\)\\
+\(10^4\) & \(2.0\times10^{-2}\)   & \(9.9\times10^{-4}\)   & \(1.05\) & \(0.000\) & \(9.9\times10^{-4}\)   & \(4.9\times10^{1}\)  & \(1.1\times10^{3}\)\\
+\(10^6\) & \(2.0\times10^{-4}\)   & \(9.9\times10^{-6}\)   & \(1.05\) & \(0.000\) & \(9.9\times10^{-6}\)   & \(4.9\times10^{3}\)  & \(1.1\times10^{5}\)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[tb]
+\includegraphics[width=\textwidth,alt={Two-panel chart: panel a shows threshold and cap bounds staying nearly constant while global-norm bounds decay with stiff contrast; panel b shows iterative LOBPCG computed lower estimates converging toward the exact two-threshold bound. See caption and Section 8.}]{fig_mixed_darcy}
+\caption{Two-dimensional \(\mathrm{RT}_0\)--\(P_0\) mixed Darcy test with singular inclusion \(\Omega_0\) (\(\varepsilon=0\)) and stiff inclusion \(\Omega_1\) (contrast \(J\)). (a)~Positive spectral lower bounds across \(J\in[1,10^6]\) at \(N=12\) (\(\dim S=4\), \(\dim\N(\K_h)=5\)). (b)~Floating-point diagnostics for Proposition~\ref{prop:inexact} using diagonal-preconditioned LOBPCG on \(A_0=A_h|_{\HH_0}\) at \(J=10^4\).}
+\label{fig:darcy}
+\end{figure}
+
+\medskip\noindent\textbf{Iterative LOBPCG certification.}
+Figure~\ref{fig:darcy}(b) illustrates Proposition~\ref{prop:inexact} on the \(408\times408\) singular matrix (\(N=12\), \(J=10^4\)), where \(A_0=A_h|_{\HH_0}\) (\(\dim\HH_0=260\)) has \(k_{\mathrm{low}}=20\) eigenvalues below the background floor \(1\) (eight zeros on \(\Omega_0\) and twelve interface modes lying approximately in \([0.490,0.510]\)); choosing \(t=0.99\) yields separation near \(0.48\) without knowing~\(J\). Running diagonal-preconditioned \href{https://docs.scipy.org/doc/scipy/reference/generated/scipy.sparse.linalg.lobpcg.html}{SciPy LOBPCG}~\cite[Section~5]{K01} on \(A_0\) with known low-subspace rank \(k_{\mathrm{low}}=20\) produces an orthonormal basis \(\widehat{V}\in\mathbb{R}^{260\times20}\), Rayleigh quotient \(H=\widehat{V}^*A_0\widehat{V}\), and residual \(R=A_0\widehat{V}-\widehat{V}H\) (implementation settings, preconditioner, and thread-count protocol appear in the reproducibility archive). Because every eigenvalue of \(A_0\) on \(\R(E_t)\) lies in \([t,\infty)\) while every eigenvalue of \(H\) lies in \((-\infty,\lambda_{\max}(H)]\) with one-sided separation \(\delta_{\mathrm{gap}}=t-\lambda_{\max}(H)>0\), and \(\widehat{V}\) matches the known rank of \(I-E_t\), the equal-rank projector identity and the one-sided residual Davis--Kahan \(\sin\Theta\) theorem~\cite[\(\sin\Theta\) Theorem, Section~2]{DK} yield, for \(\widehat{E}=\widehat{V}\widehat{V}^*\),
+\[
+ \|\widehat{E}-(I-E_t)\|_2=\|\sin\Theta\|_2\leq\|R\|_2/\delta_{\mathrm{gap}}=e,\qquad
+ \zeta=\|\widehat{E}|_{\N_0}\|_2=\|\widehat{V}^*V_{\N_0}\|_2,
+\]
+and~\eqref{eq:inexact-kt} gives \(\underline{\kappa}_t=\sqrt{\max(0,1-\min(1,\zeta+e)^2)}\) (using reference \(b,V_{\N_0}\), and known rank \(k_{\mathrm{low}}\), plus \(\|A_h^\dagger\|^{-1},\kappa\) for the two-threshold curve; the one-cut curve \(r(t,t\underline{\kappa}_t^2)\) omits the latter two). While Proposition~\ref{prop:inexact} is an exact conditional theorem, the curves in Figure~\ref{fig:darcy}(b) are IEEE-754 double-precision floating-point diagnostics without directed-rounding interval arithmetic, and iterative residuals vary mildly with BLAS thread count (recovering \(96\%\text{--}99\%\) of \(\ell_{0.99}\) across \(1,2,4\) OpenBLAS threads). On~the reference two-thread run, excluding the shared dense setup (\(16\)\,ms), \(32\) maximum LOBPCG iterations (\(720\) column applications of \(A_0\) including residual evaluation, \(48\)\,ms, \(e=0.0065\)) give the computed lower estimate \(0.3194\) (\(98.3\%\) of exact \(\ell_{0.99}=0.3251\)) and \(0.1646\) for the one-cut bound (\(8.9\times\) above KSZ \(0.0185\)), compared with \(47\)\,ms for the \(56\)-point sampled and combined cap search (\(\widehat{r}_{\mathrm{cap}}=0.3528\), \(\widehat{\ell}_{\mathrm{comb}}=0.3558\)), \(58\)\,ms for benchmark rootfinding via Brent's method (\(L=0.3559\)), and \(10\)\,ms for a dense full eigensolve of \(\K_h\) (\(\lambda_{\min}^+=0.3617\)). At \(408\) unknowns dense LAPACK is faster in wall-clock time, whereas LOBPCG needs only \(O(k_{\mathrm{low}})\) operator applications per iteration without diagonalizing~\(A_0\).
+
+\section{Discussion and conclusions}\label{sec:next}
+The~reduced minimum gap of~\cite[Theorem~4.4]{K07} and the block constants give a sharp two-sided enclosure for the coupled operator (Theorem~\ref{thm:gap}). Additional positive-side information enters either as a lower bound \(\underline{\gamma}\) on the spectral-mass profile of unit vectors in \(\N_0\) or as exact coercivities across spectral caps: one integral test~\eqref{eq:inttest} and one scalar resolvent~\eqref{eq:Fmu} govern the sharp finite-step endpoints (Theorems~\ref{thm:sharpbands} and~\ref{thm:multi}), the sharp combined-cap endpoint (Proposition~\ref{prop:combcaps}), and the general-profile \(L^2(\mu)\) extremizer (Theorem~\ref{thm:profile}), while Theorem~\ref{thm:benchmark} supplies the positive-side ceiling~\(L\) and Proposition~\ref{prop:inexact} preserves conditional rigor under approximate subspaces. On~the negative side, Theorem~\ref{thm:negthresh} uses low-subspace mass on \(\PP\). Table~\ref{tab:hierarchy} summarizes the data, extremizers, and contrast behavior of each estimate.
+
+\medskip\noindent\textbf{Subspace invariance and Krylov convergence.}
+A~complementary mechanism for bypassing small eigenvalues is exact subspace invariance. For \(A=A_D+\omega D^\perp\) with closed \(\D=\R(A_D)\), \(D=P_\D\), \(A_D\geq0\), and \(0<\omega\leq\|A_D\|\), assume \(\N_D=Q\D\ne\{0\}\) and \(\alpha_D=\inf_{\|v\|=1,\,v\in\N_D}(A_Dv,v)>0\) (denoted \(\kappa_D\) in~\cite[eq.~(3.12)]{K92}). It was proved in~\cite[Theorem~3.2, eqs.~(3.11)--(3.12)]{K92} that \(\N_D\) is \(QA\)-invariant, contains \(-QAPf\) when \(g=0\), and yields \(\omega\)-independent convergence of projected Richardson iteration~\cite[Section~3, eq.~(3.2)]{K92} (applying \(P=B^\dagger B\), which reduces to the full-rank formula of~\cite[Theorem~2.1]{K92} when \(B^*\) is injective, with \(q^0\in\N_D\), step \(1/\|A_D\|\), and factor \(1-\alpha_D/\|A_D\|\); the estimate deteriorates if \(\alpha_D/\|A_D\|\to0\)). On~\eqref{eq:full}, every \(z\in S_D=\N(A_D)\cap\N\) obeys \(\K(z,0)=\omega(z,0)\), so by self-adjointness \(\mathcal{U}_D=S_D^\perp\oplus\VV_0\) is \(\K\)-invariant; exact-arithmetic MINRES with initial residual in \(\mathcal{U}_D\) (in particular for \(g=0\) and zero initial guess) bypasses \(S_D\oplus\{0\}\), and Lemma~\ref{lem:chord} with \(C=A_D|_{S_D^\perp}\) yields the \(\omega\)-independent positive bound \(r(\|A_D\|,\alpha_D)\) on \(\spc(\K|_{\mathcal{U}_D})\). Because roundoff or general loads can excite \(S_D\oplus\{0\}\) (no finite-precision analysis is given here), worst-case guarantees over arbitrary data require our full-operator spectral enclosures; similarly, \(\nu_t=0\) limits what Theorem~\ref{thm:negthresh} certifies, while whether a particular Krylov run sees a small negative edge also depends on its initial residual.
+
+\medskip\noindent\textbf{Choosing an estimate in practice.}
+The~right estimate depends on which geometric data can be obtained and which signed edge governs \(\|\K^\dagger\|\). Exact cap coercivity \(\alpha_t\) retains joint information lost by pointwise projection infima (so \(\widehat{\ell}_{\mathrm{comb}}>\widehat{r}_{\mathrm{cap}}>\ell_{0.99}\) on Darcy, with combined caps nearly reaching \(L\)), whereas multi-level resolvent bounds avoid compressing distinct spectral clusters into one cap (so \(\ell_4\) strictly beats every individual capped cubic in Section~\ref{sec:strict}, including for \(\|\K^\dagger\|\)) and need only low spectral subspaces computed iteratively by LOBPCG. Across high-contrast problems, contrast-uniform stability in the product norm requires both sides: the Galerkin family satisfies \(\nu_1=1\) on \(\PP\) and admits a contrast-uniform two-sided bound, whereas on Darcy, Proposition~\ref{prop:darcy-decay} proves \(\nu_{t_{\mathrm{neg}}}=0\) and fixed-mesh inverse-contrast decay of the negative edge governing~\(\|\K_h^\dagger\|\).
+
+\begin{table}[tb]
+\caption{Summary of nonzero spectral lower bounds for \(\K\) on \(\HH\oplus\VV\), with \(b=\|B^\dagger\|^{-1}\geq b_0>0\) and \(\N_0=\N(B)\ominus S\). Constants \(t_0,k_0,a,n_0>0\) and finite \(T\) are contrast-independent.}
+\label{tab:hierarchy}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Prescribed data & Bound & Extremizer & Sufficient conditions or limiting behavior\\
+\midrule
+\(\|A\|,\alpha,b\) & KSZ \(r(\|A\|,\alpha)\) & \(3\times3\) & \(r\leq b\sqrt{\alpha/\|A\|}\); decays if \(b^2\alpha/\|A\|\to0\)\\
+\(\|A^\dagger\|^{-1},\|A\|,b,\kappa\) & \((-d_-,\,r)\) (Thm.~\ref{thm:gap}) & \(5\times5\) joint & \(r\leq\|A^\dagger\|^{-1}\kappa^2\); \(d_-\leq b^2/\|A\|\)\\
+Caps \(\{\alpha_t\}\) & \(r_{\mathrm{cap}}\) (Thm.~\ref{thm:cap}) & Cap family & Unif.\ if some cap has \(t\leq T\), \(\alpha_t\geq a\)\\
+\(\{t_j,\alpha_{t_j}\}_{j=1}^k,b\) & \(\ell_{\mathrm{comb}}\) (Prop.~\ref{prop:combcaps}) & \((2k{+}1)\)D & Beats sampled cubics; unif.\ via any \((t_j,\alpha_{t_j})\)\\
+\(\|A^\dagger\|^{-1},t,\kappa,\kappa_t,b\) & \(\ell_t\) (Thm.~\ref{thm:sharpbands}) & \(5\times5\) (\(7\times7\)) & Can beat \(r_{\mathrm{cap}}\); unif.\ if \(t\geq t_0\), \(\kappa_t\geq k_0\)\\
+\(\{t_j,\kappa_{t_j}\}_{j=1}^k,b\) & \(\ell_{t_1,\dots,t_k}\) (Thm.~\ref{thm:multi}) & \((2k{+}1)\)D & Closed \(\R(A)\) unnec.; unif.\ via one \((t_j,\kappa_j)\)\\
+\(\underline{\gamma},\Lambda,b\) & \(\ell_{\underline{\gamma}}\) (Thm.~\ref{thm:profile}) & \(L^2(\mu)\) & Closed \(\R(A)\) unnec.; strict test at \(b_0\)\\
+\(t,\|A\|,\nu_t,b\) & \(d_-(t,\nu_t)\) (Thm.~\ref{thm:negthresh}) & \(3\times3\) & Unif.\ in \(\|A\|\) if \(t\leq T\), \(\nu_t\geq n_0\)\\
+\(A|_{\HH_0},\N_0,b\) & \(L\) (Thm.~\ref{thm:benchmark}) & \(B_{\mathrm{ext}}=bWP\) & Ceiling for positive lower bounds\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\appendix
+
+\section{Normalized eigenspace-angle comparison and the sharp constant 4/5}\label{app:rst}
+To relate Theorem~\ref{thm:sharpbands} directly to low-eigenspace angle bounds in the matrix literature, consider the normalized class \(A>0\), \(\|A\|=1\), \(BB^*=I\) (so \(b=\kappa=1\) and \(\|A^\dagger\|^{-1}=\lambda_1\), where \(\lambda_1\leq\dots\leq\lambda_n\) are the eigenvalues of \(A\)) studied by Ruiz, Sartenaer, and Tannier~\cite[Theorems~3.8 and~4.1]{RST}. Their bound uses the least cosine \(c_p\) of principal angles between the span \(U\) of the first \(p\) eigenvectors and \(\PP\). For \(U=\R(I-E_t)\) on \(\HH_0\) with \(U,\N_0\) nonzero, taking adjoints gives
+\begin{equation}\label{eq:rst-id}
+ \inf_{\substack{z\in U\\\|z\|=1}}\|Pz\|^2
+ =1-\|Q|_U\|^2
+ =1-\|P_U|_{\N_0}\|^2
+ =\kappa_t^2 .
+\end{equation}
+Setting \(t=\lambda_{p+1}\) for any admissible \(p\) in~\cite[Theorem~4.1]{RST} gives \(\R(I-E_t)\subseteq U\) (equality at a strict cut), hence \(c_p\leq\kappa_t\) even across repeated eigenvalues.
+
+Writing \(z=\kappa_t^2\) and \(\lambda_1=\|A^\dagger\|^{-1}\), clearing denominators in~\eqref{eq:Ft} for \(\lambda_1\leq s\leq t\), \(s<1\) gives \(F_t(s)\leq1\) if and only if \((s-\lambda_1)[1+s(t-s)]\leq z(t-\lambda_1)\). Since \(s(t-s)\leq t^2/4\leq1/4\), evaluating at \(s=\lambda_1+\tfrac45 z(t-\lambda_1)\) satisfies it, yielding
+\begin{equation}\label{eq:rst-compare}
+ \ell_t\ \geq\ \|A^\dagger\|^{-1}+\tfrac45\kappa_t^2\big(t-\|A^\dagger\|^{-1}\big)
+ \ \geq\ \frac{\|A^\dagger\|^{-1}+\tfrac45 c_p^2 t}{1+\tfrac45 c_p^2} .
+\end{equation}
+The rightmost expression is the second argument of the minimum in~\cite[eq.~(4.1)]{RST}, and the final inequality is strict whenever \(t>\|A^\dagger\|^{-1}\) and \(c_p>0\) (at a tied bottom cut \(t=\|A^\dagger\|^{-1}\), we assign the one-level value \(r(\|A^\dagger\|^{-1},\|A^\dagger\|^{-1})=\|A^\dagger\|^{-1}\), which is at least their candidate). Maximizing over the same admissible indices therefore yields a bound at least as large as~\cite[Theorem~4.1]{RST}, with strict improvement whenever a maximizing index of~\cite[eq.~(4.1)]{RST} satisfies \(t>\|A^\dagger\|^{-1}\) and \(c_p>0\) (at the boundary \(c_p=\kappa_t=0\), equality can occur: setting \(z=0\) in the family below gives \(A=\diag(1/4,1,1,1)\), \(B=[e_3^T;\,e_2^T]\), \(p=1\), \(t=1\), and common value \(1/4\)), while also permitting singular \(A\) and \(\K\) and admitting an exact extremizer.
+
+Moreover, in the normalized class \(A>0\), \(\|A\|=1\), \(BB^*=I\), \(4/5\) is the largest universal constant \(C\) such that \(\ell_t\geq\|A^\dagger\|^{-1}+C\kappa_t^2(t-\|A^\dagger\|^{-1})\). Indeed, with \(e_j\) denoting the \(j\)th standard basis vector of \(\mathbb{R}^4\), take \(A=\diag(1/4,1,1,1)\) and let the rows of \(B\) be \((\sqrt{z}\,e_1+\sqrt{1-z}\,e_3)^T\) and \(e_2^T\) for \(0<z<1\). Then \(BB^*=I\) and \(\N=\operatorname{span}\{\sqrt{1-z}\,e_1-\sqrt{z}\,e_3,\,e_4\}\), giving \(\kappa_1^2=z\) at \(t=1\) (the sole admissible index \(p=1\)). The \((1,3)\)-primal and first-multiplier block has characteristic polynomial
+\[
+ \chi_z(s)=s^3-\tfrac54 s^2-\tfrac34 s+\tfrac14+\tfrac34 z,\qquad
+ \chi_{5/12}(s)=(s+\tfrac34)(s-\tfrac12)(s-\tfrac32),
+\]
+while the remaining positive eigenvalues are \(1\) and \((1+\sqrt5)/2\). At \(z=5/12\), the exact positive edge is \(1/2\), forcing \(1/4+5C/16\leq1/2\) and hence \(C\leq4/5\) (a plot comparing these bounds across \(z\in(0,1)\) is archived in the repository).
+
+\section*{Acknowledgments}
+Portions of the literature verification, \LaTeX\ editing, proof auditing, Lean~4 formalization, and Python scripts were prepared with assistance from Google Gemini (via Antigravity) and OpenAI ChatGPT under the author's direction; the author verified and takes full responsibility for all results, proofs, code, and data.
+
+\section*{Code and data availability}
+The source, Python scripts (\texttt{run\_\allowbreak experiments.py}), tests, SHA-256 manifest (\texttt{SHA256SUMS.txt}), and \href{https://github.com/lobpcg/math/tree/main/2026_Spectral_bounds_for_degenerate_saddle_point_operators/lean_certificate}{Lean~4 formalization} (\texttt{lean\_\allowbreak certificate/}, containing 851 kernel-checked theorems across 63 proof modules in stock Mathlib) are archived at \href{https://github.com/lobpcg/math/tree/main/2026_Spectral_bounds_for_degenerate_saddle_point_operators}{\texttt{github.com/\allowbreak lobpcg/\allowbreak math}} (archive revision verified by \texttt{SHA256SUMS.txt}). Specifically, the formalization certifies Propositions~\ref{prop:reduction}, \ref{prop:combcaps}, and~\ref{prop:inexact}, Lemma~\ref{lem:chord}, Corollaries~\ref{cor:load} and~\ref{cor:openrange}, and Theorems~\ref{thm:gap}, \ref{thm:cap}, \ref{thm:sharpbands}, \ref{thm:multi}, \ref{thm:profile}, \ref{thm:negthresh}, and~\ref{thm:benchmark} in general real Hilbert spaces (including the finite-dimensional matrix extremizers of Theorems~\ref{thm:gap}, \ref{thm:sharpbands}, \ref{thm:multi}, and~\ref{thm:negthresh} and Proposition~\ref{prop:combcaps}, and the infinite-dimensional \(\ell^2\) and \(L^2(\mu)\) extremizers of Corollary~\ref{cor:openrange} and Theorems~\ref{thm:profile} and~\ref{thm:benchmark}), together with the finite-dimensional \(\mathrm{RT}_0\)--\(P_0\) witnesses and inverse-contrast growth bounds of Proposition~\ref{prop:darcy-decay}, the exact rational examples of Sections~\ref{sec:intro} and~\ref{sec:strict}, the subspace-invariance estimates of Section~\ref{sec:next}, and Appendix~\ref{app:rst}; floating-point Darcy numerics and LOBPCG timings are verified solely by the Python scripts. Detailed declaration mappings and hypothesis checks are recorded in \texttt{lean\_\allowbreak certificate/\allowbreak records/}.
+
+\renewcommand{\refname}{References\reffn}
+\begin{thebibliography}{13}
+\emergencystretch=1em
+
+\bibitem{ACG}
+\footnotetext{Edition conventions: citations for~\cite{K07,KSZ} refer to the linked arXiv v1 preprints, those for~\cite{ACG,BG,BG24,DK,GS,KL,K01,RST,RW} to the journal articles, and~\cite{K92} to the 1992 proceedings chapter. Citations of~\cite{HM} refer to Assumption~3.2, Theorem~3.4, and Remark~3.5(1) of the November~22, 2013 preprint.}
+M.~L. Arias, G.~Corach, and M.~C. Gonzalez,
+\emph{Saddle point problems, Bott--Duffin inverses, abstract splines and oblique projections},
+Linear Algebra Appl. \textbf{457} (2014), 61--75,
+\href{https://doi.org/10.1016/j.laa.2014.05.006}{doi:10.1016/j.laa.2014.05.006}.
+
+\bibitem{BG}
+S.~Bradley and C.~Greif,
+\emph{Eigenvalue bounds for saddle-point systems with singular leading blocks},
+J. Comput. Appl. Math. \textbf{424} (2023), art.~114996,
+\href{https://doi.org/10.1016/j.cam.2022.114996}{doi:10.1016/j.cam.2022.114996}.
+Earlier version: \href{https://arxiv.org/abs/2205.15430v1}{arXiv:2205.15430v1}, 2022.
+
+\bibitem{BG24}
+\bysame,
+\emph{Augmentation-based preconditioners for saddle-point systems with singular leading blocks},
+Electron. Trans. Numer. Anal. \textbf{60} (2024), 221--237,
+\href{https://doi.org/10.1553/etna_vol60s221}{doi:10.1553/etna\_vol60s221}.
+
+\bibitem{DK}
+C.~Davis and W.~M. Kahan,
+\emph{The rotation of eigenvectors by a perturbation. III},
+SIAM J. Numer. Anal. \textbf{7} (1970), 1--46,
+\href{https://doi.org/10.1137/0707001}{doi:10.1137/0707001}.
+
+\bibitem{GS}
+N.~I.~M. Gould and V.~Simoncini,
+\emph{Spectral analysis of saddle point matrices with indefinite leading blocks},
+SIAM J. Matrix Anal. Appl. \textbf{31} (2009), 1152--1171,
+\href{https://doi.org/10.1137/080733413}{doi:10.1137/080733413}.
+
+\bibitem{HM}
+R.~Herzog and S.~Mach,
+\emph{Preconditioned solution of state gradient constrained elliptic optimal control problems},
+SIAM J. Numer. Anal. \textbf{54} (2016), 688--718,
+\href{https://doi.org/10.1137/130948045}{doi:10.1137/130948045}.
+Preprint version: November~22, 2013.
+
+\bibitem{KL}
+A.~Kaur and S.~H. Lui,
+\emph{New lower bounds on the minimum singular value of a matrix},
+Linear Algebra Appl. \textbf{666} (2023), 62--95,
+\href{https://doi.org/10.1016/j.laa.2023.02.013}{doi:10.1016/j.laa.2023.02.013}.
+
+\bibitem{K92}
+A.~V. Knyazev,
+\emph{Iterative solution of PDE with strongly varying coefficients: algebraic version},
+in \emph{Iterative Methods in Linear Algebra} (R.~Beauwens and P.~de~Groen, eds.),
+Elsevier Science Publishers B.V.\ (North-Holland), Amsterdam, 1992, pp.~85--89,
+ISBN~0-444-89248-6, \href{https://zbmath.org/440640}{Zbl~0785.65098}.
+
+\bibitem{K01}
+\bysame,
+\emph{Toward the optimal preconditioned eigensolver: Locally optimal block preconditioned conjugate gradient method},
+SIAM J. Sci. Comput. \textbf{23} (2001), 517--541,
+\href{https://doi.org/10.1137/S1064827500366124}{doi:\allowbreak 10.1137/\allowbreak S1064827500366124}.
+
+\bibitem{K07}
+\bysame,
+\emph{Observations on degenerate saddle point problems},
+Comput.\ Methods Appl.\ Mech.\ Engrg. \textbf{196} (2007), no.~37--40, 3742--3749,
+\href{https://doi.org/10.1016/j.cma.2006.10.019}{doi:\allowbreak 10.1016/\allowbreak j.cma.2006.10.019}.
+Open version: \href{https://arxiv.org/abs/0704.1066v1}{arXiv:\allowbreak 0704.1066v1}.
+
+\bibitem{KSZ}
+W.~Krendl, V.~Simoncini, and W.~Zulehner,
+\emph{Stability estimates and structural spectral properties of saddle point problems},
+Numer. Math. \textbf{124} (2013), 183--213,
+\href{https://doi.org/10.1007/s00211-012-0507-3}{doi:10.1007/s00211-012-0507-3}.
+Open version: \href{https://arxiv.org/abs/1202.3330v1}{arXiv:1202.3330v1}.
+
+\bibitem{RST}
+D.~Ruiz, A.~Sartenaer, and C.~Tannier,
+\emph{Refining the lower bound on the positive eigenvalues of saddle point matrices with insights on the interactions between the blocks},
+SIAM J. Matrix Anal. Appl. \textbf{39} (2018), 712--736,
+\href{https://doi.org/10.1137/16M108152X}{doi:10.1137/16M108152X}.
+
+\bibitem{RW}
+T.~Rusten and R.~Winther,
+\emph{A preconditioned iterative method for saddlepoint problems},
+SIAM J. Matrix Anal. Appl. \textbf{13} (1992), 887--904,
+\href{https://doi.org/10.1137/0613054}{doi:10.1137/0613054}.
+
+\end{thebibliography}
+
+\end{document}

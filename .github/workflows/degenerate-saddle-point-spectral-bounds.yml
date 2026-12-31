@@ -1,0 +1,55 @@
+name: Degenerate saddle point spectral bounds
+
+on:
+  push:
+    paths:
+      - "2026_Spectral_bounds_for_degenerate_saddle_point_operators/**"
+      - ".github/workflows/degenerate-saddle-point-spectral-bounds.yml"
+  pull_request:
+    paths:
+      - "2026_Spectral_bounds_for_degenerate_saddle_point_operators/**"
+      - ".github/workflows/degenerate-saddle-point-spectral-bounds.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  manuscript:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: 2026_Spectral_bounds_for_degenerate_saddle_point_operators
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Install verification dependencies
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install -r requirements.txt
+      - name: Check paper, examples and coverage
+        run: make verify PYTHON=.venv/bin/python
+      - name: Install TeX Live
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends texlive-latex-base texlive-latex-recommended texlive-fonts-recommended texlive-latex-extra texlive-science texlive-lang-english
+      - name: Rebuild the manuscript
+        run: |
+          make pdf
+          test -s build/saddle_point_spectral_bounds.pdf
+          if grep -E 'undefined references|Citation .* undefined|Reference .* undefined|Missing character:' build/saddle_point_spectral_bounds.log; then exit 1; fi
+
+  lean:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1
+        with:
+          lake-package-directory: 2026_Spectral_bounds_for_degenerate_saddle_point_operators/lean_certificate
+          auto-config: "false"
+          use-github-cache: "false"
+          use-mathlib-cache: "false"
+      - name: Replay and audit the proof package
+        working-directory: 2026_Spectral_bounds_for_degenerate_saddle_point_operators/lean_certificate
+        run: bash verify.sh

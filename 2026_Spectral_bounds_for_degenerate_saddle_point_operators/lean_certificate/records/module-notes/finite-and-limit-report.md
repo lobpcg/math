@@ -1,0 +1,13 @@
+# Scalar comparisons, optimal splitting and the infinite tail
+
+`CapMaximum` treats first-root continuity up to a multiple endpoint by a compact closed-graph proof, proves strict increase in the coercivity argument, and proves the existence and fixed-shift feasibility test for the optimized cap. The canonical/operator instantiations are in the cap modules.
+
+`OptimalSplitting` proves equality of the directed projection gaps for equal finite dimensions, constructs and checks the rank and form inequalities of the actual summand, and proves its optimal directional gap over the specified rank-restricted competitors. Its independent `complementary_gap_identity` is an infinite-dimensional adjoint-restriction identity with both spheres nonempty.
+
+`DiscussionDetails` verifies the two derivatives of the reciprocal kernel and the initial derivative of the entire angular envelope. The same module checks the equivalence obtained by clearing the normalized denominators and the weighted-projection trace, determinant and shifted determinant identity. `PublishedComparisons` verifies the Gould–Simoncini polynomial difference and strict root separation, RST scalar comparison, the strict example and the one-angle augmentation lower bound. The normalized matrix and RST index modules provide the physical realizations. `WitnessCorollaries` supplies the Herzog–Mach assertions from their source equations.
+
+`NonclosedTail` constructs the positive injective diagonal on actual square-summable sequences with nonclosed range, proves a spectral exclusion for its complete saddle tail and proves preservation of a least positive spectral value after adjoining that tail. `TailWitness` then constructs the same pair of operators with prescribed actual block and angle infima and proves the claimed optimality. `ExceptionalBlocks` identifies the squared nonzero spectrum at zero leading block with the Gram spectrum, proves the zero-constraint case, and handles the empty reduced constraint kernel and zero inverse.
+
+`ManyThresholds` constructs the actual bounded inverse of the positively shifted leading operator and gives its successive-difference estimate for any finite number of nested bands. In `many_canonical_thresholds` each high space is the canonical inclusive cut of the given real Hilbert operator. The mass inputs are lower bounds on the projections of the same unit vector. The implementation and threshold-selection studies in §9 are prospective.
+
+`EndpointLimits` certifies the small-angle limit of the ratio to m times the squared angle and the vanishing negative endpoint as the leading norm grows with the constraint gap fixed. Both are filter limits in the parameter appearing in the TeX.

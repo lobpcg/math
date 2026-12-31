@@ -1,0 +1,11 @@
+{
+  "tex_sha256": "af8f54e9b1cd33358fe9e0c2a0cb23dd4a911c7c81766b8556cd74d02670b996",
+  "pdf_sha256": "445c76ff7a58d8e80aff6a34793b22cc33ae8df4f988a48005243504570a04cf",
+  "individual_source_uses": 95,
+  "citation_commands": 85,
+  "bibliography_entries": 13,
+  "status_counts": {
+    "verified": 80,
+    "verified-edition": 15
+  }
+}

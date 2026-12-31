@@ -1,0 +1,40 @@
+Authoritative earlier certificate saddle_point_lean_certification.zip
+SHA256 073b5b3bcf772fba3f2114c7ee271686d4d08805ac71a82ed57548b814fa689c
+patching file AuditAll.lean
+patching file Saddle.lean
+patching file Saddle/BGExample.lean
+patching file Saddle/CapMaximum.lean
+patching file Saddle/CapOperators.lean
+patching file Saddle/CertifiedInputs.lean
+patching file Saddle/ChordFactor.lean
+patching file Saddle/ContinuousGalerkin.lean
+patching file Saddle/ContinuousMultiplier.lean
+patching file Saddle/DiscussionDetails.lean
+patching file Saddle/EndpointLimits.lean
+patching file Saddle/ExceptionalBlocks.lean
+patching file Saddle/FixedMultiplier.lean
+patching file Saddle/GalerkinCompression.lean
+patching file Saddle/GalerkinFamily.lean
+patching file Saddle/GalerkinLimits.lean
+patching file Saddle/HilbertCap.lean
+patching file Saddle/JointWitness.lean
+patching file Saddle/LoadResponse.lean
+patching file Saddle/ManyThresholds.lean
+patching file Saddle/NonclosedTail.lean
+patching file Saddle/NormalizedEdge.lean
+patching file Saddle/NormalizedMatrix.lean
+patching file Saddle/OptimalSplitting.lean
+patching file Saddle/OriginalCap.lean
+patching file Saddle/OriginalGeometry.lean
+patching file Saddle/ProductInverse.lean
+patching file Saddle/PublishedComparisons.lean
+patching file Saddle/RSTIndices.lean
+patching file Saddle/RealPolynomialBridge.lean
+patching file Saddle/SpectralBridge.lean
+patching file Saddle/SplitCap.lean
+patching file Saddle/TailWitness.lean
+patching file Saddle/WitnessCorollaries.lean
+patching file Saddle/ZeroModes.lean
+patching file negative-controls.py
+patching file verify.py
+PASS all 62 proof source, toolchain, dependency and verifier files match byte for byte.

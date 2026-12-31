@@ -1,0 +1,4 @@
+proved: expected accept observed (PASS 1 named declarations)
+placeholder: expected reject observed (Forbidden proof shortcut)
+type_error: expected reject observed (type mismatch)
+extra_axiom: expected reject observed (Tripwire.trigger)

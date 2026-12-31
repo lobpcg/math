@@ -1,0 +1,36 @@
+{
+  "tex_sha256": "af8f54e9b1cd33358fe9e0c2a0cb23dd4a911c7c81766b8556cd74d02670b996",
+  "exact_pdf_sha256": "445c76ff7a58d8e80aff6a34793b22cc33ae8df4f988a48005243504570a04cf",
+  "author": "Andrew V. Knyazev",
+  "pinned_Lean": "v4.36.0",
+  "pinned_mathlib": "fc4f59e577feb1a4956671bc04ac18aaaf8cd842",
+  "source_modules": 63,
+  "independent_kernel_replays": 63,
+  "baseline_modules_byte_preserved": 22,
+  "new_modules": 41,
+  "named_declarations": 1103,
+  "declaration_kinds": {
+    "def": 225,
+    "theorem": 850,
+    "lemma": 1,
+    "abbrev": 18,
+    "structure": 4,
+    "instance": 5
+  },
+  "audited_environment_constants_including_generated": 2612,
+  "observed_transitive_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+  ],
+  "scoped_assertion_groups": {
+    "PROVED": 109,
+    "EXTERNAL": 4,
+    "REMOVED": 5,
+    "INTERPRETATION": 2
+  },
+  "numbered_results": {
+    "PROVED": 14
+  },
+  "indexed_TeX_body_lines": 578
+}

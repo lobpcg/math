@@ -1,0 +1,64 @@
+{
+  "tex_sha256": "af8f54e9b1cd33358fe9e0c2a0cb23dd4a911c7c81766b8556cd74d02670b996",
+  "pdf_sha256": "445c76ff7a58d8e80aff6a34793b22cc33ae8df4f988a48005243504570a04cf",
+  "synctex_sha256": "42c2b7b4026cd1888b8ca294c3036a1482b06616a82104b5173d023eaed31c7d",
+  "body_bounds_inclusive": [
+    62,
+    723
+  ],
+  "nonblank_body_lines": 578,
+  "same_text_as_review": 0,
+  "reviewed_legacy_groups": 101,
+  "repair_supplements": 9,
+  "simax_rewrite_supplements": 5,
+  "mcom_darcy_supplements": 1,
+  "mcom_invariance_supplements": 1,
+  "mcom_profile_supplements": 1,
+  "mcom_review_closure_supplements": 2,
+  "total_groups": 120,
+  "visible_source_node_lines": 488,
+  "structural_or_display_lines_anchored_by_synctex_view": 90,
+  "new_group_ids": [
+    "NEW01",
+    "NEW02",
+    "NEW03",
+    "NEW04",
+    "NEW05",
+    "NEW06",
+    "NEW07",
+    "NEW08",
+    "NEW09",
+    "NEW10",
+    "NEW11",
+    "NEW12",
+    "NEW13",
+    "NEW14",
+    "NEW15",
+    "NEW16",
+    "NEW17",
+    "NEW18",
+    "NEW19"
+  ],
+  "supplement_breakdown": {
+    "new_or_clarified_in_repaired_manuscript": 7,
+    "previously_present_endpoint_limits_separately_inventoried": 2,
+    "added_in_simax_rewrite": 5,
+    "added_in_mcom_darcy_formalization": 1,
+    "added_in_mcom_invariance_formalization": 1,
+    "added_in_mcom_profile_formalization": 1,
+    "added_in_mcom_review_closure_combined_caps_and_darcy_decay": 2
+  },
+  "current_status_counts": {
+    "EXTERNAL": 4,
+    "INTERPRETATION": 2,
+    "PROVED": 109,
+    "REMOVED": 5
+  },
+  "numbered_result_counts": {
+    "PROVED": 14
+  },
+  "scoped_declarations_used": 587,
+  "source_modules_used": 62,
+  "numbered_results": 14,
+  "unlinked_structural_or_navigation_lines": 267
+}

@@ -1,0 +1,86 @@
+Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+Saddle/ContinuousMultiplier.lean  PASS  1f5feebc10b6676cf3685932b6e2d843b8c648cbc904cc7078caacefbcd0169f
+Saddle/Operators.lean  PASS  c225c506b30ea6f84914ae509b65fa19d717ff68f0c7391e2dc5c2212c884aab
+Saddle/Scalar.lean  PASS  470e8b6fa7b1cac6081eb10c01e4715732d19a490b9be9114a179ce69c25db1f
+Saddle/CapExample.lean  PASS  41f8236b9f0cea79435ba2f4d4416daf85e20dd8ebdd73f64c308ac09efa7b19
+Saddle/CapMaximum.lean  PASS  70abdb421839688ec639b9c6dc890a46b452cf6f8101efe6dbca02856797142c
+Saddle/Coercivity.lean  PASS  4884b651b75d00e60aaab986d9b4d6b461379f3a862c6ce19145645c97abe597
+Saddle/Envelope.lean  PASS  bb1c22deeee926b4fab729dc22eed02419644d683ac41d9d74167be23f6eb322
+Saddle/EndpointLimits.lean  PASS  cc5f2dc757a73fef9e42a35e27faa8dde4228ea6d8ee48cba13edb84cd87165c
+Saddle/Resolvent.lean  PASS  cb34f8eb52aabd61d639ca4d67a2c22d3d5af8f3948feadcc64ed50763b26cfc
+Saddle/Witness.lean  PASS  73b52c565c8d5075cf548955b95578bdcfea583032cf385c72346f9978186ede
+Saddle/Edge.lean  PASS  ffe8c4ad344e1196b6e72191ca83f9ef0c5f2a30af1ea711b9a57c4a7ec4f021
+Saddle/Exact.lean  PASS  6da70d3c8c80014c56a831ebd25ab8d5cba0ad5c2300d7bfc3e1d9754d84e19d
+Saddle/Geometry.lean  PASS  075e82e821c2462418e10f82668b6e5ea8cb2dfd66badfa7ef90da6be53333ba
+Saddle/Invariance.lean  PASS  96ec7b6b8cdc83a85dbc31e30a001cc5512e1291a3ad47db3a575fe4a5d007cf
+Try this:
+  [apply] ring_nf
+  
+  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.
+    
+  Note that `ring` works primarily in *commutative* rings. If you have a noncommutative ring, abelian group or module, consider using `noncomm_ring`, `abel` or `module` instead.
+Saddle/Negative.lean  PASS  db45530d2d8b4dd27d21b804d00120201a17dccd59cdab567de9557fff29a34f
+Saddle/TwoBands.lean  PASS  78dd9ce0ad775325948958b426228b873eb01533ceb5cfbba3a9aa0e1ae1f9b6
+Saddle/Comparison.lean  PASS  ce3e786113ef9373e585c442469b5ecd4be9e7c1c3a2546e6c85e0d810bddd9c
+Saddle/NormalizedEdge.lean  PASS  0e998a4da977f26f6fe961239a5c90669d6e100ad6b0f76f90067963c0ca145c
+'SaddleReview.q' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SaddleReview.normalized_clearing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SaddleReview.normalized_feasible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SaddleReview.arrowhead_determinant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SaddleReview.exact_factor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SaddleReview.smallest_positive_root' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SaddleReview.coefficient_obstruction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SaddleReview.bracket_signs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SaddleReview.normalized_slope' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SaddleReview.edge_root_if_below_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SaddleReview.normalized_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SaddleReview.exact_scalar_edge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SaddleReview.optimal_scalar_coefficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SaddleReview.cubic_strict_on_unit_interval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SaddleReview.bracket_least_root' depends on axioms: [propext, Classical.choice, Quot.sound]
+Saddle/Reduction.lean  PASS  5b7553086f3716965a13e0eae5093eed294d15c24db473a8d793972fdeb7093d
+Saddle/Benchmark.lean  PASS  488adcac476466e3e85a50066ab2ab668ce82f3f7b76e62ca2ef7eab96a22777
+Saddle/Projections.lean  PASS  1bcbea67a940904dd4d7a2ed9eabbc58b49140c7ca412316d6872917d785f6ea
+Saddle/PublishedComparisons.lean  PASS  0477925793036aa74280dbca2d7c267b97d8d89a056ba1badcc98cc06df2492e
+Saddle/Cut.lean  PASS  88fa83a619c09526719657d35cbe233dc10610cccae9f5c12397e2fd2412ca1b
+Saddle/DiscussionDetails.lean  PASS  9202797bb5c197a7e1c066ebe6fb2794d06dde730908e35cd34d40977928040e
+Saddle/NonclosedTail.lean  PASS  dd8bc56921a226885ca959da2ffae78db0b9d3e099434e2507faedc6ec419231
+Saddle/Applications.lean  PASS  469d9433e6a4be3995de215e1afc81c4876f3a36475ed96be7bb75c4afa7a8a0
+Saddle/ExceptionalBlocks.lean  PASS  cbd8fe87135f8c0d22a14c4c1141ced5f9212102dae37b9efde610a38cadc57d
+Saddle/RealPolynomialBridge.lean  PASS  0fa0151482ac4ae6c281824ef83269b969ca73e22fc705bce3d5c90efcb9bec3
+Saddle/Flatten.lean  PASS  714194b7fbb0d0bbc7265333d5e077fd44f6814e021ce56e0f637ee759cb0433
+Saddle/GalerkinFamily.lean  PASS  55ef6add2fe28f343793ce5234f24f27f34e04a4a814f3d7e98912d603a65056
+Saddle/NewWitnesses.lean  PASS  e0d7b720e90ab589db22a178795528735c4597c228ad7bb0a63593ca0a0ba2ff
+Saddle/GalerkinCompression.lean  PASS  bf1e59a0ef1812f9d05d75aea8b1ef04e38ae75b1dc65c8362729f8ef51c81e9
+Saddle/WitnessData.lean  PASS  3ae586932b8fd09cf598f7eb41663a0a731ac25bca333994f3f1d73e6884d5ad
+Saddle/ContinuousGalerkin.lean  PASS  7749330a430dad99eb20f53fbeeaee6b495fe8149de9852f5c1b4b2ea5a9a99a
+Saddle/Original.lean  PASS  bf68ac447cf6fd9f24a519d1cdb59fee828a493aa05d75033fffae409849bcdd
+Saddle/Angle.lean  PASS  a609800443d3bf21c3b881abb90595088f3d09275e2294f22d8106b9c4fe1a03
+Saddle/GalerkinLimits.lean  PASS  cbdd554f132165316ba2b85bd20831d9ebf98c452b86059eb288efd181a9f08b
+Saddle/CapOperators.lean  PASS  f6abb01ce0826b2047ae2b4973f03341c5ca6acfb7006e65014f302b0eada593
+Saddle/CertifiedInputs.lean  PASS  8caef3a4091832913065ddb7866a098ef16387626f3d36386d2f8eb73a757b6a
+Saddle/LoadResponse.lean  PASS  f8379eac2eee20ae353bdf73c45c3370d012f32a39c61e023ff6d30c028b58db
+Saddle/NormalizedMatrix.lean  PASS  ef743466b7aec6713e00646a9e7bae8aea07f6aa6a62e58e55113a1a2430d277
+Saddle/OptimalSplitting.lean  PASS  814764bd058fcff977360c956fd0693cd106291f70a8911916fcf645e6cd54ee
+Saddle/ProductInverse.lean  PASS  5278f8e59a05c9f84d8129fd1e90a95278b7e6536c60665ba2a7375033528a3d
+Saddle/SpectralBridge.lean  PASS  347f7517879177e0c9d47f12d1deeefb8c19b848935c95efc24e772dd073e04a
+Saddle/FixedMultiplier.lean  PASS  6dfdf8186abe25dda4fe73fed3e735294d532f585c89a4faf0fd75df2e902463
+Saddle/JointWitness.lean  PASS  5fbb4d08e279929b7394bd06d093b6f29678c207bd4bd9b249e06fae72ae50f1
+Saddle/ManyThresholds.lean  PASS  eb4a283b14fa3fff0a2e9a4eec85736a7b672c113132d10f8033985577260a14
+Saddle/NegativeThreshold.lean  PASS  a6ca94e5220584fcc8bbe205ae4923c79e9d984b88e14723713079df2c1740ac
+Saddle/OriginalGeometry.lean  PASS  fc10aff4cf1f843e8ded09a2cfc398e839767dd10975c9112e6253e949d7ce46
+Saddle/RSTIndices.lean  PASS  a0282e8b89dff629f7a610fea33986f9ba1bcd534f7e2e9c818cabbab06c06d3
+Saddle/SplitCap.lean  PASS  262992a1e996d41a2785cebd8e77e1b1bb163263761a89065c49162e9e3ce45d
+Saddle/ZeroModes.lean  PASS  37845b2e6156a6e2a317c91aa64323a8e5a7944aa4fa844f5684c5b50f0ed569
+Saddle/BGExample.lean  PASS  2dce5057294062b9af280d804e96490d42fcb0c582ff6025cc9b6f0adcedd070
+Saddle/ChordFactor.lean  PASS  0ba65ec58cfc06ee57dfeff5815be36e8a4766a6a9f0d544dd3505a98f1975b0
+Saddle/HilbertCap.lean  PASS  fac0020239fcb910880cb0f5088805386d8bf7bf13b133d7374c51e01535aacc
+Saddle/MultiThreshold.lean  PASS  1152a324ab2f244cd5990fd8b93b211550ca11b1d9feb5421278a3f5dd1ad18f
+Saddle/WitnessCorollaries.lean  PASS  11dcdd81a745a4543e4870c97a506d41ef98acf50a0ffe5019ee57c22d86d8ff
+Saddle/OriginalCap.lean  PASS  fbf29b90e37a20114878b9e0c2ac86daa49f262afe303603fbab8a252a900d1b
+Saddle/Profile.lean  PASS  13c121b95227437e78f839c25b08f8c60b129c10713b415f216203baf3691c47
+Saddle/TailWitness.lean  PASS  a907290a25afb8e2452e8624bc507c257c820e564b32a616859c1c2ef84d55ec
+Saddle/DarcyWitness.lean  PASS  4e774330d9a372b1fa99bfbb9e419f9bf7dffff90729e92e3eb9f90ace0c598d
+Saddle/ProfileSharpness.lean  PASS  682ac6c8eaffe0f5fe44008b4bd2ad1280b7c1a64ed8a4c80e5059c32086a95d
+Saddle/CombinedCaps.lean  PASS  22af253f2e09344515b150a6895a5e026e741741ee320dc4f93978e14e31652d
+Saddle.lean  PASS  374df643b84c399fe285a699276aa13c8a304a4572a4bc90997717d0b478bcd6

@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "Please cite the accompanying manuscript when using the results or the verification code."
+type: software
+title: "Sharp two-sided spectral bounds for degenerate saddle point problems"
+authors:
+  - family-names: Knyazev
+    given-names: Andrew V.
+version: "6"
+date-released: 2026-12-13
+repository-code: "https://github.com/lobpcg/math"
+url: "https://github.com/lobpcg/math/tree/main/2026_Spectral_bounds_for_degenerate_saddle_point_operators"
+preferred-citation:
+  type: unpublished
+  authors:
+    - family-names: Knyazev
+      given-names: Andrew V.
+  title: "Sharp two-sided spectral bounds for degenerate saddle point problems"
+  year: 2026
+  url: "https://github.com/lobpcg/math/tree/main/2026_Spectral_bounds_for_degenerate_saddle_point_operators"

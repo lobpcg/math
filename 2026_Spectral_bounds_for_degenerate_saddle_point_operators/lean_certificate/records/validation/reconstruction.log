@@ -1,0 +1,37 @@
+Warnings: ['Underfull \\vbox (badness 1365) has occurred while \\output is active []']
+16 pages
+01-angle-lower-bound-domain.patch patching file saddle_point_spectral_bounds.tex
+02-uniform-positive-certificate.patch patching file saddle_point_spectral_bounds.tex
+03-nonempty-reduced-kernel.patch patching file saddle_point_spectral_bounds.tex
+04-finite-stability-constant.patch patching file saddle_point_spectral_bounds.tex
+05-benchmark-data-in-abstract.patch patching file saddle_point_spectral_bounds.tex
+06-section-five-hypotheses.patch patching file saddle_point_spectral_bounds.tex
+07-projected-kernel-symbol.patch patching file saddle_point_spectral_bounds.tex
+08-bg-printed-index.patch patching file saddle_point_spectral_bounds.tex
+09-rusten-winther-attribution.patch patching file saddle_point_spectral_bounds.tex
+10-ksz-domain.patch patching file saddle_point_spectral_bounds.tex
+11-herzog-mach-scope.patch patching file saddle_point_spectral_bounds.tex
+12-kaur-lui-geometry.patch patching file saddle_point_spectral_bounds.tex
+13-knyazev-locators.patch patching file saddle_point_spectral_bounds.tex
+14-arias-closed-range-locator.patch patching file saddle_point_spectral_bounds.tex
+15-initial-space-conventions.patch patching file saddle_point_spectral_bounds.tex
+16-early-coercivity-notation.patch patching file saddle_point_spectral_bounds.tex
+17-define-cap.patch patching file saddle_point_spectral_bounds.tex
+18-bradley-greif-dimensions.patch patching file saddle_point_spectral_bounds.tex
+19-exact-angles-and-witness-notation.patch patching file saddle_point_spectral_bounds.tex
+20-define-angular-factor.patch patching file saddle_point_spectral_bounds.tex
+21-galerkin-compressions.patch patching file saddle_point_spectral_bounds.tex
+22-rst-order-and-basis.patch patching file saddle_point_spectral_bounds.tex
+23-first-pseudoinverse.patch patching file saddle_point_spectral_bounds.tex
+24-elasticity-locator.patch patching file saddle_point_spectral_bounds.tex
+25-certificate-necessity.patch patching file saddle_point_spectral_bounds.tex
+26-heading-punctuation.patch patching file saddle_point_spectral_bounds.tex
+27-regression-tests.patch patching file test_spectral_bounds.py
+28-test-entrypoint.patch patching file Makefile
+29-verification-notes.patch patching file README.md
+30-spectral-cut-characterization.patch patching file saddle_point_spectral_bounds.tex
+31-sole-author.patch patching file saddle_point_spectral_bounds.tex
+patching file README.md
+32-strict-herzog-mach.patch patching file saddle_point_spectral_bounds.tex
+Manuscript hashes: 4b41f1503e084cb9bb38d5146c0c89bea914cd8337f4ee107405964a09acc904 4b41f1503e084cb9bb38d5146c0c89bea914cd8337f4ee107405964a09acc904
+Independent renders: all 16 pages match, all text within page boxes, no embedded raster.

@@ -1,0 +1,15 @@
+key,version,publication_DOI,source_inside_reading_zip_or_URL,SHA256_of_inspected_PDF_or_local_record,evidence
+ACG,"LAA 457 (2014), 61–75",10.1016/j.laa.2014.05.006,papers/01_Arias_Corach_Gonzalez_2014.pdf,42b75387c17cd8492fe6e4c2d4c9eefbf12092d5eb49b90121a756f0e7afbb97,PDF inspected
+BG,"JCAM 424 (2023), 114996",10.1016/j.cam.2022.114996,papers/02_Bradley_Greif_2023.pdf,727daff489f26df6da811fc8145564484a1d9cf8256a27a0667a00b162e7cda6,PDF inspected
+BGv1,arXiv:2205.15430v1 (2022),10.1016/j.cam.2022.114996,papers/02b_Bradley_Greif_2022_arXiv_v1.pdf,26e9ae361aee48b7836bd874ee502aa2b7fda90f2bc10d379e62fed7eeeed394,PDF inspected
+BG24,"ETNA 60 (2024), 221–237",10.1553/etna_vol60s221,papers/03_Bradley_Greif_2024.pdf,ec971e9fe2e213f38b405903b09a5417cba8389135e1abc640583b8830ce0bca,PDF inspected
+DK,"SINUM 7 (1970), 1–46",10.1137/0707001,https://doi.org/10.1137/0707001,publisher-doi-verified,Publisher DOI and theorem record verified
+GS,"SIMAX 31 (2009), 1152–1171",10.1137/080733413,papers/05_Gould_Simoncini_2009.pdf,8164e99c491bc7af58f11274cddb0170eac433f73a359d81573dbe881d701a26,PDF inspected
+HM,"Herzog–Mach author manuscript, 2013-11-22; journal version 2016",10.1137/130948045,papers/06_Herzog_Mach_2013_preprint.pdf,217d3d8c5e6bcb4dfd5c5aeb607e43e8b84079ab0293eb8983e2a494a526c65c,PDF inspected
+KL,"LAA 666 (2023), 62–95",10.1016/j.laa.2023.02.013,papers/07_Kaur_Lui_2023.pdf,9b413c98da4213a42a6ab7cd6a360926f438e534c698efde298925d3307806d3,PDF inspected
+K92,"Iterative Methods in Linear Algebra (Elsevier/North-Holland, 1992), 85–89",ISBN 0-444-89248-6; Zbl 0785.65098,references/Knyazev_1992.pdf,bf06f2185e9e6cf8f6f42584d5c62a4eb55ed231874546a2e4c633b2c8d5c69a,PDF inspected
+K01,"SISC 23 (2001), 517–541",10.1137/S1064827500366124,https://doi.org/10.1137/S1064827500366124,publisher-doi-verified,Publisher DOI and algorithm record verified
+K07,arXiv:0704.1066v1 (2007),10.1016/j.cma.2006.10.019,papers/09_Knyazev_2007_arXiv_v1.pdf,c7637f1c81cd6ffaac32f91ee73e7ca9117b681c89792688e5af3d4fdfba7846,PDF inspected
+KSZ,arXiv:1202.3330v1 (2012),10.1007/s00211-012-0507-3,papers/10_Krendl_Simoncini_Zulehner_2012_arXiv_v1.pdf,7db1464ede5aff0d6ac2873f64249bd9bff91b6118dda48518a9cf17b8b528d9,PDF inspected
+RST,"SIMAX 39 (2018), 712–736",10.1137/16M108152X,papers/11_Ruiz_Sartenaer_Tannier_2018.pdf,e893d9c97f92fb7a7ca9fe9067f8078f73b79d516ddd636f89eb4ba8e5a5d2f3,PDF inspected
+RW,"SIMAX 13 (1992), 887–904",10.1137/0613054,references/Rusten_Winther_1992.pdf,9f64aa6d71ade5a12f04d8dc1329b01ac30e8e2f54c95626a6f44beaecf2035a,PDF inspected

@@ -1,0 +1,10 @@
+Final coverage reconciliation
+
+Manuscript TeX SHA-256  af8f54e9b1cd33358fe9e0c2a0cb23dd4a911c7c81766b8556cd74d02670b996
+Manuscript PDF SHA-256  445c76ff7a58d8e80aff6a34793b22cc33ae8df4f988a48005243504570a04cf
+
+120 claim groups (109 proved, 4 external, 2 interpretation, 5 removed).
+All 14 numbered statements matched their formal evidence.
+All 578 nonblank body lines matched the final TeX, linked pages, and current group statuses.
+The unresolved mathematical-exception table contains no rows.
+A clean Lean 4.36.0 compiler and leanchecker kernel replay resolved all 587 distinct names linked to current and archived groups in 62 modules. Their transitive axioms were confined to propext, Classical.choice, and Quot.sound. The release-wide clean build and kernel replays have their own records.

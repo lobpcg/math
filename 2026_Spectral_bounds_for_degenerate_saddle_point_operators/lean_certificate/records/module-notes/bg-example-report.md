@@ -1,0 +1,5 @@
+# Bradley–Greif, published equation (14)
+
+`Saddle/BGExample.lean` compiles warning-free and passes independent kernel replay with the pinned toolchain. All ten declarations, including six theorems, passed individual axiom checks against the standard allowlist. The checked source SHA-256 is `2dce5057294062b9af280d804e96490d42fcb0c582ff6025cc9b6f0adcedd070`.
+
+The file specifies the printed row order B = [(0,0,1);(1,0,0)] and constructs the saddle matrix with A = diag(1,a,0) for 0 < a < 1. Theorem `bg_example_spectrum` computes the real characteristic equation, and `bg_example_edge` proves invertibility, attainment of the least positive eigenvalue a, and equality of the cubic root to a. Theorems `bg_example_data` and `bg_example_support` compute the orthonormal rows, second-axis constraint kernel, leading-block support projection, its action on that kernel, and the extremal leading values a and 1. Theorem `bg_example_splittings` proves that the two matrix summands are positive semidefinite of rank one, gives both principal cosines with the actual row space as maxima, and evaluates the two angular bounds to zero and a.
