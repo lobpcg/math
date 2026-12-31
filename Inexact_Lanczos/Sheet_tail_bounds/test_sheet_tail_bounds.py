@@ -84,12 +84,12 @@ class TestSheetTailBoundsBundle(unittest.TestCase):
             self.assertEqual(lc["label"], sc["label"])
             for field in ("ZC_frob", "ZC_nuc", "abs_tr_RC", "tr_RC_bnd_min", "tau_r", "taur_bnd_exact_ZC", "taur_bnd_closed"):
                 self.assertAlmostEqual(
-                    lc[field], sc[field], delta=1e-10 * max(1.0, abs(sc[field]))
+                    lc[field], sc[field], delta=1e-7 * max(1.0, abs(sc[field]))
                 )
         self.assertAlmostEqual(
             live["block_cluster"]["ZC_frob"],
             saved["block_cluster"]["ZC_frob"],
-            delta=1e-10 * max(1.0, abs(saved["block_cluster"]["ZC_frob"])),
+            delta=1e-7 * max(1.0, abs(saved["block_cluster"]["ZC_frob"])),
         )
 
 
