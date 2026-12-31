@@ -1,0 +1,48 @@
+name: 1986 Mesh Eigenproblems Monograph Translation
+
+on:
+  push:
+    paths:
+      - "2026_Computation_of_Eigenvalues_and_Eigenvectors_in_Mesh_Problems_1986/**"
+      - ".github/workflows/monograph-1986-mesh-eigenproblems.yml"
+  pull_request:
+    paths:
+      - "2026_Computation_of_Eigenvalues_and_Eigenvectors_in_Mesh_Problems_1986/**"
+      - ".github/workflows/monograph-1986-mesh-eigenproblems.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  monograph:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: 2026_Computation_of_Eigenvalues_and_Eigenvectors_in_Mesh_Problems_1986
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Install XeLaTeX, BibTeX, TikZ, and CMU fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            texlive-xetex texlive-latex-recommended texlive-latex-extra \
+            texlive-fonts-recommended texlive-fonts-extra texlive-pictures \
+            texlive-lang-english fonts-cmu
+          fc-cache -fv
+      - name: Rebuild monograph from source in isolated build directory
+        run: |
+          rm -rf /tmp/texbuild
+          cp -a . /tmp/texbuild
+          cd /tmp/texbuild
+          doc=k_translation_en
+          rm -f "${doc}.aux" "${doc}.bbl" "${doc}.blg" "${doc}.log" "${doc}.out" "${doc}.toc" "${doc}.pdf"
+          xelatex -interaction=nonstopmode -halt-on-error "${doc}.tex"
+          bibtex "${doc}"
+          xelatex -interaction=nonstopmode -halt-on-error "${doc}.tex"
+          xelatex -interaction=nonstopmode -halt-on-error "${doc}.tex"
+          test -s "${doc}.pdf"
+          if grep -E 'undefined references|Citation .* undefined|Reference .* undefined|Missing character:' "${doc}.log"; then
+            exit 1
+          fi

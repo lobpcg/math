@@ -1,0 +1,74 @@
+name: Inexact Lanczos — Improved Backward Error
+
+on:
+  push:
+    paths:
+      - "Inexact_Lanczos/Backward_error_improved/**"
+      - ".github/workflows/inexact-lanczos-backward-error.yml"
+  pull_request:
+    paths:
+      - "Inexact_Lanczos/Backward_error_improved/**"
+      - ".github/workflows/inexact-lanczos-backward-error.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python-and-manuscript:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: Inexact_Lanczos/Backward_error_improved
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Install Python dependencies
+        run: |
+          python3 -m venv /tmp/venv
+          /tmp/venv/bin/python -m pip install -r requirements.txt
+      - name: Run unit tests and fast verification suite
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+          OPENBLAS_NUM_THREADS: "1"
+          OMP_NUM_THREADS: "1"
+        run: |
+          /tmp/venv/bin/python -m unittest discover -v
+          /tmp/venv/bin/python verify_backward_error_lanczos.py --fast
+      - name: Install TeX Live
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            texlive-latex-base texlive-latex-recommended texlive-fonts-recommended \
+            texlive-latex-extra texlive-science texlive-lang-english
+      - name: Rebuild manuscript in isolated build directory
+        run: |
+          rm -rf /tmp/texbuild
+          cp -a . /tmp/texbuild
+          cd /tmp/texbuild
+          doc=simax_backward_error_lanczos
+          rm -f "${doc}.aux" "${doc}.bbl" "${doc}.blg" "${doc}.log" "${doc}.out" "${doc}.pdf"
+          pdflatex -interaction=nonstopmode -halt-on-error "${doc}.tex"
+          bibtex "${doc}"
+          pdflatex -interaction=nonstopmode -halt-on-error "${doc}.tex"
+          pdflatex -interaction=nonstopmode -halt-on-error "${doc}.tex"
+          pdflatex -interaction=nonstopmode -halt-on-error "${doc}.tex"
+          test -s "${doc}.pdf"
+          if grep -E 'undefined references|Citation .* undefined|Reference .* undefined|Missing character:' "${doc}.log"; then
+            exit 1
+          fi
+
+  lean:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1
+        with:
+          lake-package-directory: Inexact_Lanczos/Backward_error_improved/lean_certificate
+          auto-config: "false"
+          use-github-cache: "false"
+          use-mathlib-cache: "false"
+      - name: Build and audit Lean 4 certificate
+        working-directory: Inexact_Lanczos/Backward_error_improved/lean_certificate
+        run: bash verify.sh

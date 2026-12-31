@@ -1,0 +1,77 @@
+name: 2023 Majorization Cluster-Robust Bounds
+
+on:
+  push:
+    paths:
+      - "2023_Majorization-type_cluster_robust_bounds_for_block_filters_and_eigensolvers/**"
+      - ".github/workflows/majorization-cluster-robust-bounds.yml"
+  pull_request:
+    paths:
+      - "2023_Majorization-type_cluster_robust_bounds_for_block_filters_and_eigensolvers/**"
+      - ".github/workflows/majorization-cluster-robust-bounds.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  octave-checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: 2023_Majorization-type_cluster_robust_bounds_for_block_filters_and_eigensolvers
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Install GNU Octave
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends octave
+      - name: Syntax-check all MATLAB scripts and verify Theorems 3.5 and 3.8
+        run: |
+          mkdir -p /tmp/octave_deps
+          cat <<'EOF' > /tmp/octave_deps/clc.m
+          function clc
+          end
+          EOF
+          cat <<'EOF' > /tmp/octave_deps/subspacea.m
+          function theta = subspacea(A, B)
+            Q1 = orth(A);
+            Q2 = orth(B);
+            if size(Q1, 2) < size(Q2, 2)
+              tmp = Q1; Q1 = Q2; Q2 = tmp;
+            end
+            s = svd(Q1' * Q2);
+            s = min(1, max(0, real(s)));
+            theta = acos(s);
+            small = s > 1 / sqrt(2);
+            if any(small)
+              s_sin = svd(Q2 - Q1 * (Q1' * Q2));
+              s_sin = sort(min(1, max(0, real(s_sin))), 'ascend');
+              k = sum(small);
+              theta(small) = asin(s_sin(1:k));
+            end
+          end
+          EOF
+          cat <<'EOF' > /tmp/octave_deps/majle.m
+          function res = majle(x, y, tol)
+            if nargin < 3
+              tol = 0;
+            end
+            sx = cumsum(sort(x(:), 'descend'));
+            sy = cumsum(sort(y(:), 'descend'));
+            res = double(all(sx <= sy + tol));
+          end
+          EOF
+          octave --no-gui --quiet --eval "
+            addpath('/tmp/octave_deps', pwd);
+            for f = {'example1', 'example2', 'thm3_5', 'thm3_8'}
+              assert(nargin(f{1}) == 0, ['Failed to parse ', f{1}]);
+            end
+            rand('seed', 2023); randn('seed', 2023);
+            out35 = evalc('thm3_5');
+            assert(isempty(strtrim(out35)), ['Theorem 3.5 violation: ', out35]);
+            out38 = evalc('thm3_8');
+            assert(isempty(strtrim(out38)), ['Theorem 3.8 violation: ', out38]);
+            disp('All 4 MATLAB files parsed and Theorems 3.5 & 3.8 passed 1000 trials each.');
+          "
