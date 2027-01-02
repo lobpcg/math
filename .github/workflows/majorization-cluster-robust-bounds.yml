@@ -75,3 +75,41 @@ jobs:
             assert(isempty(strtrim(out38)), ['Theorem 3.8 violation: ', out38]);
             disp('All 4 MATLAB files parsed and Theorems 3.5 & 3.8 passed 1000 trials each.');
           "
+
+  python-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: 2023_Majorization-type_cluster_robust_bounds_for_block_filters_and_eigensolvers
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Verify SHA-256 manifest before running scripts
+        run: sha256sum -c SHA256SUMS.txt
+      - name: Install Python dependencies in isolated venv
+        run: |
+          python3 -m venv /tmp/venv
+          /tmp/venv/bin/python -m pip install -r requirements.txt
+      - name: Run Python unit tests and verification driver
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+          OPENBLAS_NUM_THREADS: "1"
+          OMP_NUM_THREADS: "1"
+        run: |
+          /tmp/venv/bin/python -B -m unittest discover -v
+          /tmp/venv/bin/python -B verify_majorization_bounds.py
+
+  lean:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1
+        with:
+          lake-package-directory: 2023_Majorization-type_cluster_robust_bounds_for_block_filters_and_eigensolvers/lean_certificate
+          auto-config: "false"
+          use-github-cache: "false"
+          use-mathlib-cache: "false"
+      - name: Build and audit Lean 4 certificate
+        working-directory: 2023_Majorization-type_cluster_robust_bounds_for_block_filters_and_eigensolvers/lean_certificate
+        run: bash verify.sh
